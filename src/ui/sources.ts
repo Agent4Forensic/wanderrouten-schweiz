@@ -150,6 +150,6 @@ const METHOD_HINT: Record<Route["track_method"], string> = {
   relation: "Der Verlauf stammt direkt aus einer in OpenStreetMap erfassten Wanderroute.",
   clipped: "Ausschnitt einer OSM-Wanderroute zwischen Start und Ziel.",
   routed:
-    "Kürzester Weg im OSM-Wegnetz zwischen Start und Ziel – kann von der signalisierten Route abweichen.",
+    "Weg im OSM-Wegnetz zwischen Start und Ziel, mit Vorrang für das signalisierte Wanderwegnetz (swisstopo swissTLM3D) – vor Ort mit der Wegweisung abgleichen.",
   none: "Für diese Route wurde kein gesicherter Verlauf gefunden.",
 };

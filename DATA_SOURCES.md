@@ -49,4 +49,5 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | OpenStreetMap natural=peak, tourism=viewpoint | Filter „Aussicht“ | ODbL 1.0 | wie oben |
 | OpenStreetMap railway=station/halt | Startorte (`data/places.json`) | ODbL 1.0 | wie oben |
 | swisstopo swissBOUNDARIES3D Kantone (`api3.geo.admin.ch`, Layer `ch.swisstopo.swissboundaries3d-kanton-flaeche.fill`) | Kanton und Region je Route, Filter „in der Schweiz“ | swisstopo OGD, Quellenangabe | 2026-12-12 |
+| swisstopo swissTLM3D Wanderwege (STAC `ch.swisstopo.swisstlm3d-wanderwege`, GeoPackage LV95, Stand 2026-07-28, SHA-256 geprüft) | Abgleich jeder Route mit dem signalisierten Netz (`trail_network`), Routing-Vorrang; einmal geladen, nicht versioniert (`pipeline/cache/tlm/`) | swisstopo OGD, Quellenangabe „© swisstopo“ | 2026-12-12 |
 | Kuratierte Empfehlungen (`pipeline/seed_routes_more.yaml`) | Stufe „empfohlen“: nur Name, Start/Ziel und Quellen-URL der empfehlenden Stelle | Verweis, keine Inhalte übernommen | 2026-12-12 |

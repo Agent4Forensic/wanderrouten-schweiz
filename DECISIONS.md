@@ -383,6 +383,56 @@ begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.g
 Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
 29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
 
+64. **Abgleich mit dem offiziellen Wanderwegnetz (swissTLM3D Wanderwege)** (Vorgabe Jan, 2026-12-12: „Die
+    Routenführung muss auf Basis von echten Daten erfolgen … es darf niemals geraten werden, das ist
+    sicherheitsrelevant.“).
+    - **Quelle:** swisstopo swissTLM3D Wanderwege (STAC-Collection `ch.swisstopo.swisstlm3d-wanderwege`,
+      GeoPackage LV95, Stand 2026-07-28, SHA-256 geprüft), OGD, © swisstopo. Das ist dasselbe Netz wie die
+      Kartenebene „Wanderwegnetz“. 409'276 Linien mit der Kategorie Wanderweg / Bergwanderweg / Alpinwanderweg.
+      Wird einmal geladen und einmal in ein kompaktes Format umgewandelt (`pipeline/cache/tlm/`, nicht
+      versioniert). Gerechnet wird in LV95 (Meter); die Tracks werden mit pyproj nach LV95 projiziert.
+    - **Anteil auf dem Netz (`trail_network` in `routes.json`):** Der begangene Track wird alle 10 m
+      abgetastet. Ein Punkt höchstens 15 m vom offiziellen Netz entfernt gilt als „auf dem Wanderweg“.
+      Ausgewiesen werden:
+      - der Anteil 0–1;
+      - Abschnitte abseits des Netzes ab 50 m Länge als km-Bereiche (Lücken unter 30 m werden zusammengefasst);
+      - die km je Kategorie.
+      Abschnitte ausserhalb der Schweiz ohne Netztreffer zählen nicht mit (`outside_km`), denn swissTLM3D
+      endet an der Grenze. Unter 90 % kommt der Hinweis „x km nicht auf signalisiertem Wanderweg (swissTLM3D) –
+      Verlauf vor Ort prüfen“ in `checks`, dazu eine Quellenangabe `field: trail_network`.
+    - **Routing mit Vorrang für das offizielle Netz:** Eine OSM-Kante gilt als offizielles Netz, wenn ≥ 80 %
+      ihrer 10-m-Punkte höchstens 10 m vom Netz liegen. Kostenfaktoren: offizielles Netz ×0,6; abseits davon
+      Wanderrelation ×1,3, Pfad ×1,7, Nebenstrasse ×2,6, Hauptstrasse ×4,0. Start, Zwischenpunkte und Ziel
+      bleiben gleich. Ist die Variante auf dem offiziellen Netz mehr als 15 % (mindestens 500 m) länger als
+      der kürzeste Weg, bleibt der kürzeste Weg mit Hinweis im Report: Sonst würde aus der Route ein anderer Weg,
+      z. B. beim Hardergrat (+6,2 km), weil der Grat in swissTLM3D nicht als Wanderweg geführt ist. Gerade
+      Verbindungslinien werden nie gezeichnet. Ist ein Punkt nicht über echte Wege erreichbar, bleibt die Route
+      offen (`unverified`).
+    - **Fehler behoben:** Der Router nutzte bisher auch Mitgliedswege der Kandidaten-Relationen ohne
+      Fussweg-Tag, z. B. Fähren (`route=ferry`), Seilbahnen, Klettersteige, Bahnsteige und `foot=no`. Eine
+      Seilbahn wäre dann als gerade Linie durch das Gelände gezeichnet worden. Jetzt sind nur begehbare
+      `highway=*`-Wege erlaubt (`route_graph.routable`).
+      Seed `kaiseregg`: „Kaiseregg“ fand die Sesselbahn statt des Gipfels, die Route führte nicht hinauf. Neu
+      steht „Hauptgipfel: Kaiseregg“ im Seed (jetzt 9,8 km, 915 m Aufstieg statt 5,7 km, 214 m).
+    - **Formauffälligkeiten** (`detect_artifacts`, nur im Report): gerade Abschnitte ≥ 150 m, Hin-und-her-Spitzen
+      (> 162°) und Zickzack (≥ 6 Knicke > 60° auf 200 m), jeweils nur, wenn das offizielle Netz die Stelle nicht
+      abdeckt. Echte Spitzkehren und Gipfelstiche auf dem Netz zählen nicht.
+    - **Relationen bleiben unverändert.** Ihre Linie besteht immer aus OSM-Wegen. Abweichungen kommen von
+      grob erfasster OSM-Geometrie (z. B. Trans Swiss Trail Chézard–Neuchâtel: OSM-Weg mit 400 m und 650 m langen
+      geraden Kanten), von Wegen ausserhalb des signalisierten Netzes oder von Schiffsstrecken in der Relation
+      (ViaJacobi Interlaken–Spiez: Fähre Spiez–Merligen). Sie werden ausgewiesen, nicht verändert.
+    - **Cache:** Netz einmal umgewandelt. OSM-Kanten-Flags je (OSM-Auszug, Wegmenge, Netzversion). Routing- und
+      Abgleichsergebnisse je Route mit Schlüssel aus Eingaben + Netzversion + Algorithmusversion
+      (`pipeline/cache/tlm/*.json.gz`). Das Build-Log zeigt die Cache-Treffer. Die App rechnet nichts nach.
+    - **Ergebnis (Auszug 2026-12-12):**
+      - 998 Tracks geprüft; Median 98,6 %;
+      - 878 Routen ≥ 90 %, 120 darunter (105 Relationen, 14 geroutet, 1 Teilstück);
+      - 73 geroutete Routen neu berechnet; Anteil der gerouteten Routen im Mittel 90 % → 95 %, unter 90 % von
+        31 → 14;
+      - Top-1000-Auswahl unverändert.
+    - **Anzeige in der App:** Kennzahl „Auf signalisiertem Wanderweg“ mit Anteil, km je Kategorie, Abschnitten
+      abseits (km-Bereiche) und km ausserhalb der Schweiz; unter 90 % hervorgehoben.
+
 65. **«Mein Wanderjahr»: mehrere Wanderungen je Route, Auswertung nur aus eigenen Einträgen**
 
 - **Datenmodell:** `UserRouteData.hikes: Hike[]` mit `{date, note?, rating?, withWhom?, durationH?}`, nach Datum sortiert. Eine Route kann mehrfach gelaufen werden. `doneOn` bleibt als abgeleiteter Spiegel des letzten Eintrags bestehen. So funktionieren Filter «Erledigt», Routenkarten und Vergleich unverändert. Der Store hält beides synchron (`normalizeEntry`).

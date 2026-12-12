@@ -7,13 +7,14 @@ Phase 3: swisstopo elevation profile, walking time, POIs → data/routes.json; r
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
 import time
 from dataclasses import dataclass, field
 
-from . import catalog, osm_extract, scenery
+from . import catalog, osm_extract, scenery, trail_network
 from . import routes as routes_mod
 from .assemble import member_way_ids
 from .cantons import canton_at, region_for
@@ -25,7 +26,7 @@ from .http_cache import OfflineCacheMiss
 from .match import MAX_CANDIDATES, Candidate, choose, evaluate, name_candidates
 from .pois import PoiGrid, cached_pois
 from .report import write_report
-from .route_graph import WayGraph
+from .route_graph import ROUTING_ALGO, RouteResult, WayGraph, choose_route
 from .sac import max_grade, sac_of
 from .seed import Seed, load_seeds
 
@@ -234,7 +235,11 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     ways = osm_extract.cached_ways(checksum, need_ids, boxes)
 
     print("[4/4] Abgleich und Tracks")
-    graph = WayGraph(ways, hiking_way_ids)
+    net = trail_network.load_network()
+    graph = WayGraph(ways, hiking_way_ids, trail_network.cached_edge_flags(ways, net, checksum))
+    route_cache = trail_network.ResultCache(trail_network.TLM_DIR / "routing_results.json.gz")
+    ways_key = hashlib.sha256(",".join(map(str, sorted(ways))).encode()).hexdigest()[:16]
+    route_keys: set[str] = set()
     outcomes: list[Outcome] = []
     for s in seeds:
         pl = places[s.id]
@@ -279,16 +284,24 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
             if s.type_hint == "loop" and dist_m(start, end) < 50 and len(waypoints) < 3:
                 o.note = f"{note}; Rundweg ohne Zwischenpunkte nicht routbar"
                 continue
-            res = graph.route(waypoints)
+            res, rnote = _cached_route(graph, waypoints, route_cache,
+                                       (checksum, ways_key, net.version), route_keys)
             if isinstance(res, str):
                 o.note = f"{note}; Routing: {res}"
                 continue
             o.status = "routed"
             o.segments = [res.coords]
             o.way_ids = res.way_ids
-            o.note = f"{note}; kürzester Weg im OSM-Wegnetz über {len(waypoints)} Punkte"
+            o.note = (f"{note}; Weg im OSM-Wegnetz über {len(waypoints)} Punkte, Vorrang für das "
+                      "offizielle Wanderwegnetz (swissTLM3D)" + (f"; {rnote}" if rnote else ""))
         o.sac_osm, o.sac_share = _sac_stats(o.way_ids, ways)
         _write_track(o, extract_ts)
+    if not only:
+        route_cache.save(route_keys)
+    else:
+        route_cache.save()
+    print(f"  Routing (Vorrang offizielles Wanderwegnetz): {route_cache.hits} aus Cache, "
+          f"{route_cache.misses} neu berechnet")
 
     print("[5/5] Höhenprofile, Gehzeit, POIs → data/routes.json")
     routes, feats = [], {}
@@ -331,15 +344,37 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     feats = {k: v for k, v in feats.items() if k in keep}
     cat_stats.update({f"top_{k}": v for k, v in sel.items()})
     print(f"  Auswahl: {sel}")
+    print("  Abgleich mit dem offiziellen Wanderwegnetz (swissTLM3D)")
+    tn_found = trail_network.annotate(routes, feats, net)
     disp_stats = routes_mod.write_outputs(routes, feats, aerial)
     print(f"  Anzeige-Geometrie: {disp_stats}")
     cat_stats.update({f"anzeige_{k}": v for k, v in disp_stats.items()})
     for tag in scenery.TAGS:
         cat_stats[f"landschaft_{tag}"] = sum(1 for r in routes if tag in (r.get("scenery") or []))
     write_places(pois_all)
-    write_report(outcomes, extract_ts, checksum, cat_stats, routes)
+    write_report(outcomes, extract_ts, checksum, cat_stats, routes,
+                 trail_network.report_lines(routes, tn_found, net))
     print(f"fertig in {time.time() - t0:.0f}s → {REPORT.relative_to(REPORT.parent.parent)}")
     return outcomes
+
+
+def _cached_route(graph: WayGraph, waypoints: list[Coord], cache: trail_network.ResultCache,
+                  inputs: tuple, used: set[str]) -> tuple[RouteResult | str, str]:
+    """graph.route with a per-route result cache (key: waypoints, OSM extract and way set,
+    swissTLM3D version, routing algorithm)."""
+    key = cache.key("route", [[round(x, 7), round(y, 7)] for x, y in waypoints], *inputs,
+                    ROUTING_ALGO)
+    used.add(key)
+    hit = cache.get(key)
+    if hit is not None:
+        if "error" in hit:
+            return hit["error"], hit.get("note", "")
+        return (RouteResult([tuple(c) for c in hit["coords"]], hit["way_ids"], hit["snap_m"]),
+                hit.get("note", ""))
+    res, note = choose_route(graph, waypoints)
+    cache.put(key, {"error": res, "note": note} if isinstance(res, str) else
+              {"coords": res.coords, "way_ids": res.way_ids, "snap_m": res.snap_m, "note": note})
+    return res, note
 
 
 def write_places(pois_all: list) -> None:

@@ -1,3 +1,4 @@
+import { walkedProfile } from "../ui/profile";
 import * as maplibregl from "maplibre-gl";
 import type {
   ExpressionSpecification,
@@ -21,7 +22,7 @@ import {
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
-import type { Route, Sac, TrackFeature } from "../types";
+import type { Profile, Route, Sac, TrackFeature } from "../types";
 
 type Overview = GeoJSON.FeatureCollection<
   GeoJSON.LineString | GeoJSON.MultiLineString,
@@ -73,6 +74,8 @@ const L = {
 
 let mapRef: MlMap | null = null;
 let selTrack: TrackFeature | null = null;
+/** profile of the whole walk (there-and-back: incl. the way back), matches the profile chart */
+let selProfile: Profile | null = null;
 let selBounds: maplibregl.LngLatBounds | null = null;
 let hlPoi: number | null = null;
 let popup: maplibregl.Popup | null = null;
@@ -564,7 +567,10 @@ function src(id: string): GeoJSONSource | undefined {
 }
 
 function updateCursor(km: number | null): void {
-  const p = km != null && selTrack ? interpolateAt(selTrack.properties.profile, km * 1000) : null;
+  const p =
+    km != null && selTrack
+      ? interpolateAt(selProfile ?? selTrack.properties.profile, km * 1000)
+      : null;
   src("profile-cursor")?.setData(
     p
       ? {
@@ -583,6 +589,7 @@ function updateCursor(km: number | null): void {
 
 function clearSelection(): void {
   selTrack = null;
+  selProfile = null;
   selBounds = null;
   hlPoi = null;
   popup?.remove();
@@ -633,6 +640,7 @@ async function select(id: string | null): Promise<void> {
   }
   if (token !== selToken) return;
   selTrack = track;
+  selProfile = track.properties.profile ? walkedProfile(track.properties.profile, route) : null;
   selBounds = trackBounds(track);
   map.setPaintProperty(L.selLine, "line-color", sacColor(route.sac));
   map.setPaintProperty(

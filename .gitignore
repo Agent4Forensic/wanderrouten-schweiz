@@ -28,3 +28,5 @@ pipeline/cache/tlm/
 # Playwright / Screenshots aus Tests
 test-results/
 playwright-report/
+# swissTLM3D Wanderwege (≈ 200 MB Download, umgewandeltes Netz, Abgleich-Caches): nicht versionieren
+pipeline/cache/tlm/

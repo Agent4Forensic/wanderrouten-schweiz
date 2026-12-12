@@ -219,7 +219,8 @@ def build_route(
          "note": {
              "relation": f"OSM-Relation r{rel['id']} v{rel['version']}" if rel else "",
              "clipped": f"Teilstück der OSM-Relation r{rel['id']}" if rel else "",
-             "routed": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)",
+             "routed": "Weg im OSM-Wegnetz zwischen den Ortspunkten, Vorrang für das offizielle "
+                       "Wanderwegnetz swissTLM3D (Routing, Sichtprüfung offen)",
          }[method]},
         {"field": "distance_km", "url": track_src, "retrieved": extract_ts[:10],
          "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"

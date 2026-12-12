@@ -27,7 +27,7 @@ import {
   TIER_HINT,
   TIER_LABEL,
 } from "./labels";
-import { createProfileChart, type ProfileChart } from "./profile";
+import { createProfileChart, type ProfileChart, profileSplit, walkedProfile } from "./profile";
 import { renderPoiSection } from "./pois";
 import { fieldValue, officialText, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
@@ -131,6 +131,31 @@ function ptHtml(r: Route): string {
   return row("ÖV am Start", r.pt_start) + (r.type === "one-way" ? row("ÖV am Ziel", r.pt_end) : "");
 }
 
+/** Share on the signposted network (swisstopo swissTLM3D) with categories and off-network stretches. */
+function trailFig(r: Route): string {
+  const t = r.trail_network;
+  if (!t || t.share == null) return "";
+  const pct = Math.floor(t.share * 100);
+  const c = t.categories;
+  const cats = [
+    c.wanderweg >= 0.1 ? `Wanderweg ${fmtKm(c.wanderweg)}` : "",
+    c.bergwanderweg >= 0.1 ? `Bergwanderweg ${fmtKm(c.bergwanderweg)}` : "",
+    c.alpinwanderweg >= 0.1 ? `Alpinwanderweg ${fmtKm(c.alpinwanderweg)}` : "",
+  ].filter(Boolean);
+  const off = t.off_km
+    .slice(0, 4)
+    .map(([a, b]) => `km ${a.toFixed(1)}–${b.toFixed(1)}`)
+    .join(", ");
+  const notes = [
+    cats.join(" · "),
+    off ? `abseits: ${off}${t.off_km.length > 4 ? " …" : ""}` : "",
+    t.outside_km >= 0.1 ? `${fmtKm(t.outside_km)} ausserhalb der Schweiz nicht geprüft` : "",
+    "Abgleich mit swisstopo swissTLM3D",
+  ].filter(Boolean);
+  const value = pct >= 99 ? "fast ganz (≥ 99 %)" : `${pct} %`;
+  return `<div class="fig fig-wide${pct < 90 ? " fig-warn" : ""}"><dt>Auf signalisiertem Wanderweg</dt><dd>${escapeHtml(value)}<small>${escapeHtml(notes.join(" · "))}</small></dd></div>`;
+}
+
 function figuresHtml(r: Route): string {
   const fig = (label: string, value: string, note = "", wide = false) =>
     `<div class="fig${wide ? " fig-wide" : ""}"><dt>${label}</dt><dd>${escapeHtml(value)}${note ? `<small>${note}</small>` : ""}</dd></div>`;
@@ -146,6 +171,7 @@ function figuresHtml(r: Route): string {
       ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${nfM.format(r.low_point_m)} m ü. M.`)}
       ${fig("Saison", fieldValue(r, "season"), seasonNow(r))}
       ${fig("Familientauglich", fieldValue(r, "family_friendly"), "T1/T2, bis 3 h, je ≤ 500 m")}
+      ${trailFig(r)}
       ${fig("Routenform", TYPE_LABEL[r.type], "", true)}
       ${ptHtml(r)}
       <div class="fig fig-wide"><dt>Start → Ziel</dt><dd>${escapeHtml(r.start?.name ?? "–")} <span aria-hidden="true">→</span><span class="visually-hidden">bis</span> ${escapeHtml(r.type === "loop" ? (r.start?.name ?? "–") : (r.end?.name ?? "–"))}</dd></div>
@@ -382,16 +408,28 @@ export function mountDetail(
   mq.addEventListener("change", placeProfile);
 
   function showProfile(r: Route, t: TrackFeature): void {
-    const p = t.properties.profile;
-    if (!p || p.d.length < 2) return;
-    chart = createProfileChart(p, t.properties.pois, (km) => {
-      if (getState().profileHoverKm !== km) setState({ profileHoverKm: km });
-    });
+    const one = t.properties.profile;
+    if (!one || one.d.length < 2) return;
+    // there-and-back: the way back too, so the turnaround and what follows are visible
+    const p = walkedProfile(one, r);
+    const turn =
+      p !== one
+        ? ([one.lon[one.lon.length - 1], one.lat[one.lat.length - 1]] as [number, number])
+        : t.properties.display?.turnaround;
+    chart = createProfileChart(
+      p,
+      t.properties.pois,
+      (km) => {
+        if (getState().profileHoverKm !== km) setState({ profileHoverKm: km });
+      },
+      p !== one
+        ? { km: one.d[one.d.length - 1] / 1000, z: one.z[one.z.length - 1], kind: "turnaround" }
+        : profileSplit(p, turn),
+    );
     cardHost.replaceChildren(chart.el);
     const lenKm = p.d[p.d.length - 1] / 1000;
-    const oneWay = r.type === "out-and-back";
     card.querySelector(".profile-sum")!.textContent =
-      `${r.name} · ${fmtKm(lenKm)}${oneWay ? " (einfache Strecke)" : ""}`;
+      `${r.name} · ${fmtKm(lenKm)}${p !== one ? " (hin und zurück)" : ""}`;
     let hi = -Infinity;
     for (const z of p.z) hi = Math.max(hi, z);
     card.querySelector(".profile-desc")!.textContent =

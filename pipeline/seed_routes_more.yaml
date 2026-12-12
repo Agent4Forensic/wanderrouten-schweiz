@@ -389,7 +389,9 @@ routes:
     region: Freiburg
     start: Riggisalp
     end: "Ort: Schwarzsee"
-    via: [Kaiseregg]
+    # "Kaiseregg" allein fand die Sesselbahn statt des Gipfels (Route führte nicht hinauf,
+    # 2026-12-12, Abgleich swissTLM3D): Objektart vorgeben (swisstopo: "Hauptgipfel Kaiseregg")
+    via: ["Hauptgipfel: Kaiseregg"]
     osm_name: "kaiseregg"
     type_hint: one-way
     sac_hint: T3

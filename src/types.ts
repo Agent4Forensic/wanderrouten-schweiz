@@ -78,6 +78,8 @@ export interface Route {
   /** nearest named station/stop at start / end (≤ ~600 m), null if none */
   /** landscape highlights near the track (pipeline): lake, glacier, waterfall, summit, panorama */
   scenery?: SceneryTag[] | null;
+  /** match with the official hiking network swissTLM3D (pipeline/trail_network.py), null without track */
+  trail_network?: TrailNetwork | null;
   pt_start: string | null;
   pt_end: string | null;
   /** reason when there is no track (verification "unverified") */
@@ -142,6 +144,17 @@ export interface Profile {
   z: number[];
   lon: number[];
   lat: number[];
+}
+
+export interface TrailNetwork {
+  /** share of the walked track (within Switzerland) on the signposted network, 0–1; null if too little in CH */
+  share: number | null;
+  /** stretches ≥ 50 m off the network, [from km, to km] */
+  off_km: [number, number][];
+  /** km per category */
+  categories: { wanderweg: number; bergwanderweg: number; alpinwanderweg: number };
+  /** km outside Switzerland (no network data there) */
+  outside_km: number;
 }
 
 /** Detail file data/tracks/<id>.geojson → features[0] */

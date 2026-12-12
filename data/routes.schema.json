@@ -102,7 +102,8 @@
         "pt_end",
         "status_note",
         "score",
-        "scenery"
+        "scenery",
+        "trail_network"
       ],
       "properties": {
         "id": {
@@ -431,6 +432,80 @@
             },
             {
               "type": "null"
+            }
+          ]
+        },
+        "trail_network": {
+          "description": "Abgleich des begangenen Tracks mit dem offiziellen Wanderwegnetz swissTLM3D Wanderwege (pipeline/trail_network.py, DECISIONS.md 64); null ohne Track",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "share",
+                "off_km",
+                "categories",
+                "outside_km"
+              ],
+              "properties": {
+                "share": {
+                  "description": "Anteil (0..1) der Tracklänge ≤ 15 m vom offiziellen Netz, bezogen auf den Teil in der Schweiz; null, wenn fast alles ausserhalb liegt",
+                  "oneOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "off_km": {
+                  "description": "Abschnitte abseits des Netzes ≥ 50 m als [von_km, bis_km] entlang des Tracks",
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "categories": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "wanderweg",
+                    "bergwanderweg",
+                    "alpinwanderweg"
+                  ],
+                  "properties": {
+                    "wanderweg": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "bergwanderweg": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "alpinwanderweg": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "outside_km": {
+                  "description": "km ausserhalb der Schweiz ohne Netzdaten (nicht im Anteil enthalten)",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
             }
           ]
         }

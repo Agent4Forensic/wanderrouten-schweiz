@@ -125,6 +125,82 @@ export interface ProfileChart {
 }
 
 /**
+ * Whole walk of a there-and-back route whose profile covers only the way there (the pipeline stores
+ * one direction): the way back is the same samples in reverse – real data, no estimate. Other
+ * routes are returned unchanged.
+ */
+export function walkedProfile<T extends Pick<Profile, "d" | "z" | "lon" | "lat">>(
+  p: T,
+  route: { type?: string | null; distance_km?: number | null },
+): T {
+  const n = p.d.length;
+  const L = p.d[n - 1] ?? 0;
+  const oneWayOnly =
+    route.type === "out-and-back" &&
+    n > 1 &&
+    route.distance_km != null &&
+    L / 1000 < route.distance_km * 0.7;
+  if (!oneWayOnly) return p;
+  const d = [...p.d];
+  const z = [...p.z];
+  const lon = [...(p.lon ?? [])];
+  const lat = [...(p.lat ?? [])];
+  for (let i = n - 2; i >= 0; i--) {
+    d.push(2 * L - p.d[i]);
+    z.push(p.z[i]);
+    if (p.lon) lon.push(p.lon[i]);
+    if (p.lat) lat.push(p.lat[i]);
+  }
+  return { ...p, d, z, lon, lat };
+}
+
+/** Where the way there ends: turnaround (B) of a there-and-back route, else the highest point. */
+export interface ProfileSplit {
+  km: number;
+  z: number;
+  kind: "turnaround" | "summit";
+}
+
+/**
+ * Split point of a profile. With a turnaround coordinate: the nearest profile sample (searched away
+ * from start and end, so start = end routes do not match their own start); else the highest sample.
+ * Null for flat or too short profiles (no meaningful "after the top").
+ */
+export function profileSplit(
+  p: Pick<Profile, "d" | "z" | "lon" | "lat">,
+  turnaround: [number, number] | null | undefined,
+): ProfileSplit | null {
+  const n = p.d.length;
+  if (n < 3) return null;
+  let best = -1;
+  if (turnaround && p.lon?.length === n && p.lat?.length === n) {
+    const [tx, ty] = turnaround;
+    const k = Math.cos((ty * Math.PI) / 180);
+    let bd = Infinity;
+    for (let i = Math.floor(n * 0.15); i < Math.ceil(n * 0.85); i++) {
+      const dd = ((p.lon[i] - tx) * k) ** 2 + (p.lat[i] - ty) ** 2;
+      if (dd < bd) {
+        bd = dd;
+        best = i;
+      }
+    }
+    if (best >= 0) return { km: p.d[best] / 1000, z: p.z[best], kind: "turnaround" };
+  }
+  let zMax = -Infinity;
+  let zMin = Infinity;
+  for (let i = 0; i < n; i++) {
+    if (p.z[i] > zMax) {
+      zMax = p.z[i];
+      best = i;
+    }
+    if (p.z[i] < zMin) zMin = p.z[i];
+  }
+  // summit at the very start or end, or hardly any climb: nothing to split
+  if (best <= 0 || best >= n - 1 || zMax - zMin < 30) return null;
+  return { km: p.d[best] / 1000, z: zMax, kind: "summit" };
+}
+
+/**
  * Elevation profile as responsive SVG. Pointer/touch scrubbing and keyboard (role="slider")
  * report the hovered position in km via `onHover` (null when leaving).
  */
@@ -132,6 +208,7 @@ export function createProfileChart(
   profile: Profile,
   pois: Poi[],
   onHover: (km: number | null) => void,
+  split: ProfileSplit | null = null,
 ): ProfileChart {
   const { d, z } = profile;
   const totalM = d[d.length - 1] ?? 0;
@@ -191,11 +268,29 @@ export function createProfileChart(
     const plotW = width - M.left - M.right;
     const base = HEIGHT - M.bottom;
     const idx = sampleIndices(d.length, Math.max(2, Math.round(plotW * 1.5)));
+    // way there (accent) and, after the split point, the way on/back (second colour)
+    const cut = split ? split.km * 1000 : Infinity;
     let line = "";
+    let back = "";
+    let prev = "";
     for (const [j, i] of idx.entries()) {
-      line += `${j ? "L" : "M"}${xOf(d[i] / 1000).toFixed(1)},${yOf(z[i]).toFixed(1)}`;
+      const pt = `${xOf(d[i] / 1000).toFixed(1)},${yOf(z[i]).toFixed(1)}`;
+      if (d[i] <= cut) line += `${j ? "L" : "M"}${pt}`;
+      else back += `${back ? "L" : `M${prev || pt}L`}${pt}`;
+      prev = pt;
     }
-    const area = `${line}L${xOf(totalKm).toFixed(1)},${base}L${M.left},${base}Z`;
+    const xCut = split ? xOf(split.km).toFixed(1) : xOf(totalKm).toFixed(1);
+    const area = `${line}L${xCut},${base}L${M.left},${base}Z`;
+    const areaBack = back ? `${back}L${xOf(totalKm).toFixed(1)},${base}L${xCut},${base}Z` : "";
+    let splitMark = "";
+    if (split) {
+      const label = `${split.kind === "turnaround" ? "Umkehrpunkt" : "Höchster Punkt"} · ${nfM.format(split.z)} m`;
+      const right = xOf(split.km) > width - M.right - 120;
+      splitMark =
+        `<line class="profile-split" x1="${xCut}" x2="${xCut}" y1="${M.top}" y2="${base}"/>` +
+        `<circle class="profile-split-dot" cx="${xCut}" cy="${yOf(split.z).toFixed(1)}" r="4"/>` +
+        `<text class="profile-split-label" x="${xCut}" y="${M.top + 10}" dx="${right ? -6 : 6}" text-anchor="${right ? "end" : "start"}">${label}</text>`;
+    }
 
     const xTicks = niceTicks(0, totalKm, Math.max(2, Math.min(8, Math.floor(plotW / 70))));
     let grid = "";
@@ -222,6 +317,10 @@ export function createProfileChart(
     plot.innerHTML =
       grid +
       `<path class="profile-area" d="${area}"/><path class="profile-line" d="${line}"/>` +
+      (back
+        ? `<path class="profile-area profile-area-back" d="${areaBack}"/><path class="profile-line profile-line-back" d="${back}"/>`
+        : "") +
+      splitMark +
       `<line class="profile-axis" x1="${M.left}" x2="${width - M.right}" y1="${base}" y2="${base}"/>` +
       marks;
     const cl = cursor.firstElementChild as SVGLineElement;

@@ -25,7 +25,8 @@ def _km(m: float) -> str:
 
 
 def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str,
-                 cat_stats: dict[str, int] | None = None, routes: list[dict] | None = None) -> None:
+                 cat_stats: dict[str, int] | None = None, routes: list[dict] | None = None,
+                 extra: list[str] | None = None) -> None:
     counts: dict[str, int] = {}
     for o in outcomes:
         counts[o.status] = counts.get(o.status, 0) + 1
@@ -132,4 +133,5 @@ def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str,
             "Nach Region: " + ", ".join(f"{k}: {v}" for k, v in sorted(regions.items())),
             "",
         ]
+    lines += extra or []
     REPORT.write_text("\n".join(lines), encoding="utf-8")
