@@ -1151,6 +1151,73 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Rothenegg“ (121), Abfahrten (eine einzige Anfrage, erst auf Klick), Route bleibt gewählt, keine Fehler.
       **Nicht geprüft:** Desktop-App (Tauri), 3D-Ansicht, Handy, Dunkelmodus, `vite build` (nur Kopierliste ergänzt).
 
+82. **Wegart, Belag und Steigung im Wegnetz-Graph; Planer-Vorlieben; Ebene „Steigung der Wege“** (Wunsch Jan,
+    2026-12-12, TODO „Wanderwege auf der taktischen Karte eindeutig lesbar“, offener Unterpunkt; setzt den Entwurf
+    aus Nr. 78 um).
+    - **Graph Format 2** (`pipeline/trailgraph.py`, `GRAPH_FORMAT = 2`; die Decoder in Python und TypeScript lesen
+      Format 1 weiter – die neuen Werte sind dann „ungeprüft“). Je Kante, nach der Geometrie angehängt:
+      - **Wegart** aus swissTLM3D `objektart` (Werte im lokalen Datensatz Stand 2026-07-28 geprüft): „1m Weg“ →
+        Pfad, „2m Weg“ → Fahrweg, „3m/4m/6m/8m/10m Strasse“ und Ein-/Ausfahrt → Strasse, „Markierte Spur“ →
+        Wegspur, „Platz“, „Verbindung“; anderes/leer → ungeprüft (kommt nicht vor).
+      - **Belag** aus swissTLM3D `belagsart`: „Hart“ → Hartbelag, „Natur“ → Naturbelag, „k_W“ (keine Wertangabe)
+        → ungeprüft.
+      - Wegart und Belag als **Abschnitte entlang der Kante** (Länge in dm + Byte), nicht im Attributbyte wie im
+        Entwurf: Kanten sind nach Kategorie zusammengefasst und wechseln oft die Wegart (35'536 von 64'886 Kanten
+        haben mehr als einen Abschnitt, 186'621 Abschnitte). So bleiben Knoten, Kanten und Kanten-IDs genau wie in
+        Format 1 (geprüft: alle 72'476 Kanteneinträge der 573 Kacheln in Geometrie, Zeiten, Höhen gleich;
+        `access.json.gz`, `targets.json.gz` byte-gleich; Snapping-Cache Nr. 72 bleibt gültig).
+      - **Steigung** aus den Z-Werten in voller Auflösung (swissTLM3D-3D-Linien, Höhen aus swissALTI3D, nicht
+        geglättet): steilste 50 m der Kante (gleitend alle 10 m, in 0,1 %) und eine Klasse je ≈ 50-m-Fenster (Kante
+        in n = round(L/50) gleiche Fenster, mittlere Steigung je Fenster), lauflängenkodiert. Klassen wie die
+        Klick-Info Nr. 78: unter 5 % flach, 5–15 % mässig steil, 15–25 % steil, 25–40 % sehr steil, ab 40 % extrem
+        steil. Kanten unter 20 m: ungeprüft (2'319 Kanten, 24 km).
+    - **Ergebnis (swissTLM3D Stand 2026-07-28, 67'019 km):**
+      - Wegart: Pfad 25'880 km (38,6 %), Fahrweg 25'016 km (37,3 %), Strasse 14'411 km (21,5 %), Wegspur 1'682 km
+        (2,5 %), Platz 27 km, Verbindung 3 km; ungeprüft 0 km.
+      - Belag: Hartbelag 17'883 km (26,7 %), Naturbelag 47'449 km (70,8 %), ungeprüft 1'687 km (2,5 %) → Belag für
+        97,5 % der km bekannt.
+      - Steigung: flach 25'080 km (37,4 %), mässig steil 25'374 km (37,9 %), steil 10'931 km (16,3 %), sehr steil
+        5'009 km (7,5 %), extrem steil 601 km (0,9 %), ungeprüft 24 km. Median der steilsten 50 m je Kante 16,7 %.
+      - Kacheln 10,02 → 11,33 MB (+13 %), Median 16 → 19 KB, grösste 50 → 56 KB; Ordner `data/trailgraph`
+        12,3 → 13,6 MB. Neubau 2 min 23 s (davon Graph 85 s, Ziele/Zugänge 57 s), 2,1 GB RAM.
+      - `index.json` neu: `km_way`, `km_surface`, `km_grade`, `grade_rules`.
+    - **Planer „Eigene Route“** (`src/ownroute/ways.ts`, `graph.ts`, `ui.ts`):
+      - Jede Teilstrecke (`Leg.ways`) trägt die Wegstücke in Gehrichtung (Kategorie, Wegart, Belag,
+        Steigungsklasse), geschnitten an Wegart-Abschnitten und Steigungsfenstern.
+      - Zusammenfassung je Route: km und % je Wegart, Belag (Hartbelag-Anteil an der Strecke mit bekanntem Belag),
+        Steigungsverteilung als Balken und Liste, „ungeprüft“ eigens ausgewiesen; aufklappbare Liste
+        „Wegstücke“ (km von–bis, Kategorie, Wegart, Belag, steilste Klasse). Bei „Wege hierher“ je Weg eine kurze
+        Zeile (Hauptwegarten, Hartbelag-Anteil).
+      - **Vorlieben** „Hartbelag meiden“ und „Fahrwege und Strassen meiden“ (Standard aus): ein gemiedenes Stück
+        zählt im A* (und in „Wege hierher“) **1,5-fach**, längengewichtet je Kante; beide an → trotzdem 1,5 (nicht
+        2,25). **Nie verboten:** Viele Ziele (Dörfer, Talböden, Pässe, Bergstationen) sind nur über Strassen oder
+        Fahrwege erreichbar; ein Verbot gäbe dort keine Route oder unsinnige Umwege. Mit 1,5 wird ein Pfad
+        genommen, solange er höchstens 50 % mehr Gehzeit kostet. „Ungeprüft“ wird nie gemieden (nichts
+        angenommen). Die A*-Schätzung bleibt zulässig (Faktoren ≥ 1).
+      - Beispiel First → Faulhorn hin und zurück: Standard 11,2 km, 3 h 35 min, Fahrweg 91 %, Pfad 9 %; mit
+        „Fahrwege und Strassen meiden“ 12,4 km, 3 h 55 min, Pfad 49 %, Fahrweg 51 %.
+      - Gespeicherte Routen legen die Wegstücke nicht ab (Format `wr.ownroutes.v1` und Rust-`user.db`
+        unverändert); dort steht „beim Planen angezeigt“.
+    - **Ebene „Steigung der Wege“** (`src/map/trailslope.ts`, eigene Datei; Einhängen in `app.ts`/`layers.ts`
+      offen, siehe Bericht): GeoJSON aus den Graph-Kacheln der Ansicht (höchstens 36 Kacheln, je Kante einmal
+      berechnet, Kacheln mit der Klick-Info geteilt), ab Zoom 13, Band 4–9 px unter den dünnen Weglinien
+      (Kategorie und Linienart bleiben obenauf lesbar), ruhige Lila-Abstufung hell → dunkel (kein Gelb/Rot/Blau,
+      das sind die Kategorien). Fenster „ungeprüft“ ohne Farbe. Legendenabschnitt nur bei eingeschalteter Ebene.
+    - **Klick auf einen Weg** (`trailinfo.ts` `graphFactsAt`, `tactical.ts`): Wegart und Belag aus swissTLM3D
+      (mit Originalwert, z. B. „Fahrweg (swissTLM3D «2m Weg»)“) statt aus den Vektorkacheln, wenn der Graph sie
+      hat; neue Zeile „Steilste 50 m … bis zur nächsten Verzweigung“.
+    - **Tests:** pytest `test_trailgraph.py` (Codes nur aus echten Werten, Abschnitte über zusammengefasste
+      Ketten ohne neue Kanten, Abschnittslängen exakt, Steigungsfenster und steilste 50 m, kurze Kanten
+      ungeprüft, Format 2 hin und zurück, Format 1 lesbar, unbekanntes Format abgelehnt, echtes Netz); Vitest
+      `ways.test.ts` (Decoder v1/v2, Wegstücke in Gehrichtung, Zusammenfassung mit „ungeprüft“, Kostenfaktoren,
+      A* nimmt Pfad statt Strasse bei Vorliebe und behält die Strasse ohne vernünftigen Umweg, Karten-Ebene,
+      Legende, echte Daten First → Faulhorn).
+    - **Nicht umgesetzt (Vorschlag):** Routen-Zeichnung Nr. 72 „Pfad gestrichelt, Fahrweg durchgezogen“ – siehe
+      Bericht. Untergrund Geröll/Fels und Umgebung (Wald) sind nicht im Graph (Klick-Info nutzt weiter die
+      Kartenflächen).
+    - **Eingehängt (Integration):** Schalter „Steigung der Wege“ unter „Ebenen“ > „Taktik“ (`src/map/mapControls.ts`,
+      `overlays.ts`), gespeichert in `wr.map.v3`; Legendenabschnitt wird erst eingefügt, wenn die Legende steht.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

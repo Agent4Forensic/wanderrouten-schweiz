@@ -19,6 +19,7 @@ import {
   type Figures,
   type SimpleProfile,
 } from "./stats";
+import { summarize, type WaySummary } from "./ways";
 
 export const CAT_FACTOR = [1, 1.15, 1.6];
 export const MAX_OVERLAP = 0.7;
@@ -46,6 +47,8 @@ export interface WayOption {
   hardest: CategoryKey;
   kletter: boolean;
   steepest: { grade: number; km: number } | null;
+  /** kind of way, surface, gradient (graph format 2) */
+  ways: WaySummary;
 }
 
 export function catKmOf(pieces: Piece[]): Record<CategoryKey, number> {
@@ -131,6 +134,7 @@ export function chooseOptions(
       hardest: hardestOf(pieces),
       kletter: pieces.some((p) => p.attr & FLAG_KLETTER),
       steepest: steepest(s.profile),
+      ways: summarize(s.c.leg.ways ?? []),
     };
   });
 }

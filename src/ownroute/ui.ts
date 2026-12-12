@@ -19,6 +19,20 @@ import { figuresOf, profileOf, steepest, type Coord3, type SimpleProfile } from 
 import { KIND_LABEL, parseCoordinates, type Target } from "./search";
 import { FLAG_KLETTER } from "./graphcodec";
 import {
+  GRADE_COLOR,
+  GRADE_LABEL,
+  GRADE_RANGE,
+  PREF_FACTOR,
+  SURF_HART,
+  SURF_LABEL,
+  SURF_NATUR,
+  WAY_LABEL,
+  joinSegs,
+  reverseSegs,
+  summarize,
+  type WaySeg,
+} from "./ways";
+import {
   attachOwnLayers,
   clearOwn,
   fitTo,
@@ -78,6 +92,8 @@ interface Walk {
   mode: "back" | "other" | "oneway";
   catKm: Record<(typeof CAT_KEYS)[number], number>;
   kletter: boolean;
+  /** kind of way, surface, gradient in walking order (null: stored route, not kept) */
+  ways: WaySeg[] | null;
 }
 
 const S = {
@@ -92,6 +108,8 @@ const S = {
   optDir: "up" as "up" | "down",
   hl: null as number | null,
   avoidAlpine: true,
+  avoidHard: false,
+  avoidRoads: false,
   msg: null as string | null,
   busy: false,
   savedId: null as string | null,
@@ -146,7 +164,12 @@ export function mountOwnRoute(
         </div>
         <p class="own-q-hint">… oder in die Karte klicken.</p>
       </div>
-      <label class="own-alpine"><input type="checkbox" checked /> Alpinwanderwege meiden (nur wenn es keinen anderen Weg gibt)</label>
+      <div class="own-prefs" role="group" aria-label="Vorlieben">
+        <label class="own-alpine"><input type="checkbox" checked /> Alpinwanderwege meiden (nur wenn es keinen anderen Weg gibt)</label>
+        <label class="own-pref"><input type="checkbox" data-pref="avoidHard" /> Hartbelag meiden</label>
+        <label class="own-pref"><input type="checkbox" data-pref="avoidRoads" /> Fahrwege und Strassen meiden</label>
+        <p class="own-small own-pref-note">Gemiedene Wegstücke zählen ${String(PREF_FACTOR).replace(".", ",")}-fach (swissTLM3D Wegart und Belag) – nie verboten, sonst gäbe es oft keine Route.</p>
+      </div>
       <div class="own-content" aria-live="polite"></div>
     </div>`;
   contentEl = view.querySelector(".own-content")!;
@@ -160,6 +183,13 @@ export function mountOwnRoute(
     S.avoidAlpine = alp.checked;
     void recompute();
   });
+  view.querySelectorAll<HTMLInputElement>("[data-pref]").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      if (inp.dataset.pref === "avoidHard") S.avoidHard = inp.checked;
+      else S.avoidRoads = inp.checked;
+      void recompute();
+    }),
+  );
   wireSearch();
   contentEl.addEventListener("click", onContentClick);
   contentEl.addEventListener("mouseover", (e) => {
@@ -505,7 +535,7 @@ async function loadOptions(dir: "up" | "down"): Promise<void> {
       type: "options",
       target: target.snap,
       dir,
-      opts: { avoidAlpine: S.avoidAlpine },
+      opts: routeOpts(),
     });
     if (my !== S.token) return;
     S.options = opts;
@@ -591,7 +621,7 @@ async function routeAB(): Promise<void> {
     type: "route",
     from: S.a.snap,
     to: S.b.snap,
-    opts: { avoidAlpine: S.avoidAlpine },
+    opts: routeOpts(),
   });
   if (my !== S.token) return;
   S.busy = false;
@@ -617,7 +647,7 @@ async function routeBC(): Promise<void> {
     type: "route",
     from: S.b.snap,
     to: S.c.snap,
-    opts: { avoidAlpine: S.avoidAlpine },
+    opts: routeOpts(),
   });
   if (my !== S.token) return;
   S.busy = false;
@@ -636,7 +666,11 @@ async function routeBC(): Promise<void> {
   showWalk(true);
 }
 
-/** recompute after the "avoid alpine" switch */
+function routeOpts(): { avoidAlpine: boolean; avoidHard: boolean; avoidRoads: boolean } {
+  return { avoidAlpine: S.avoidAlpine, avoidHard: S.avoidHard, avoidRoads: S.avoidRoads };
+}
+
+/** recompute after the "avoid alpine" / preference switches */
 async function recompute(): Promise<void> {
   if (S.step === "options" && S.b) return loadOptions("up");
   if (S.step === "other" && S.options) return loadOptions("down");
@@ -667,6 +701,7 @@ function currentWalk(): Walk | null {
       mode: r.mode,
       catKm: r.catKm,
       kletter: false,
+      ways: null,
     };
   }
   if (!S.leg1) return null;
@@ -674,12 +709,16 @@ function currentWalk(): Walk | null {
   const l1 = S.leg1;
   let coords = [...l1.coords];
   let pieces = [...l1.pieces];
+  let ways = l1.ways ? [l1.ways] : null;
   if (mode === "back") {
     coords = coords.concat([...l1.coords].reverse().slice(1));
     pieces = pieces.concat(reversePieces(l1.pieces));
+    if (ways && l1.ways) ways.push(reverseSegs(l1.ways));
   } else if (mode === "other" && S.leg2) {
     coords = coords.concat(S.leg2.coords.slice(1));
     pieces = pieces.concat(S.leg2.pieces);
+    if (ways && S.leg2.ways) ways.push(S.leg2.ways);
+    else ways = null;
   }
   // drawn once: merged intervals per edge, as geometry from the legs (coordinates already real)
   const drawn = drawnOf(mode === "other" && S.leg2 ? [l1, S.leg2] : [l1]);
@@ -691,6 +730,7 @@ function currentWalk(): Walk | null {
     mode,
     catKm: catKmOf(pieces),
     kletter: pieces.some((p) => p.attr & FLAG_KLETTER),
+    ways: ways ? joinSegs(ways) : null,
   };
 }
 
@@ -776,11 +816,22 @@ function optionsHtml(opts: WayOption[], dir: "up" | "down"): string {
           <span class="own-opt-name">${escapeHtml(name)}</span>${o.access.near ? `<span class="own-opt-near">bei ${escapeHtml(o.access.near)}</span>` : ""}</span>
         <span class="own-opt-figs"><strong>${fmtDuration(o.fig.minutes / 60)} ${verb}</strong> · ${fmtDuration(o.minutesReverse / 60)} ${back} · ${fmtKm(o.fig.km)} · ${dir === "up" ? "↑" : "↓"} ${fmtM(dir === "up" ? o.fig.up : o.fig.down)}</span>
         <span class="own-opt-meta"><span class="own-cat own-cat-${hard}">${CAT_LABEL[hard]}${o.kletter ? " mit gesicherter Kletterpartie" : ""}</span> · höchster Punkt ${fmtM(o.fig.high)}${st ? ` · ${st}` : ""}</span>
-        ${also}</button></li>`;
+        ${optWays(o.ways)}${also}</button></li>`;
     })
     .join("")}</ol>
     <p class="own-rule">Reihenfolge: kürzeste Gehzeit (Schweizer Formel), Bergwanderweg-Abschnitte +${Math.round((CAT_FACTOR[1] - 1) * 100)} %, Alpinwanderweg +${Math.round((CAT_FACTOR[2] - 1) * 100)} % abgewertet; fast gleiche Wege (über 70 % gemeinsam) nur einmal. Zugänge: Haltestellen, Bergbahnen (swissNAMES3D), Bahnhöfe und öffentliche Parkplätze (OpenStreetMap) bis 20 km.</p>
     <p class="own-disclaimer">Aus Daten berechnet – keine Empfehlung und keine Sicherheitsbeurteilung. Wetter, Verhältnisse und eigenes Können vor Ort prüfen.</p>`;
+}
+
+/** short line per option: main kinds of way and hard surface (only with graph format 2) */
+function optWays(w: WayOption["ways"] | undefined): string {
+  if (!w || w.km <= 0 || w.way[0] >= w.km - 0.005) return "";
+  const top = [1, 2, 3, 4]
+    .filter((i) => w.way[i] / w.km >= 0.1)
+    .sort((a, b) => w.way[b] - w.way[a])
+    .map((i) => `${WAY_LABEL[i]} ${pct(w.way[i], w.km)}`);
+  const hard = w.hardShare == null ? "Belag ungeprüft" : `Hartbelag ${pct(w.hardShare, 1)}`;
+  return `<span class="own-opt-ways">${[...top, hard].join(" · ")}</span>`;
 }
 
 function figuresHtml(w: Walk, prof: SimpleProfile): string {
@@ -810,7 +861,76 @@ function figuresHtml(w: Walk, prof: SimpleProfile): string {
           ? `<p class="own-hint">Bergwanderweg (weiss-rot-weiss): Trittsicherheit und gutes Schuhwerk nötig.</p>`
           : ""
     }
+    ${waysHtml(w.ways)}
     <p class="own-small">Gehzeit nach der Formel von SchweizMobil/Schweizer Wanderwege, ohne Pausen. Höhen aus swissTLM3D.</p>`;
+}
+
+const pct = (part: number, total: number): string =>
+  total > 0 ? `${nf0.format((part / total) * 100)} %` : "–";
+
+/** Kind of way, surface and gradient of the walk (graph format 2) – only real values. */
+export function waysHtml(segs: WaySeg[] | null): string {
+  if (!segs)
+    return `<p class="own-small">Wegart, Belag und Steigung: beim Planen angezeigt, in gespeicherten Routen nicht abgelegt.</p>`;
+  const s = summarize(segs);
+  if (s.km <= 0) return "";
+  const kv = (label: string, km: number, muted = false) =>
+    km >= 0.05
+      ? `<li${muted ? ' class="muted"' : ""}>${label} <strong>${fmtKm(km)}</strong> <span class="muted">(${pct(km, s.km)})</span></li>`
+      : "";
+  const wayOrder = [1, 2, 3, 4, 5, 6, 0];
+  const ways = wayOrder.map((i) => kv(WAY_LABEL[i], s.way[i], i === 0)).join("");
+  const surf = [SURF_HART, SURF_NATUR, 0]
+    .map((i) => kv(SURF_LABEL[i], s.surf[i], i === 0))
+    .join("");
+  const hard =
+    s.hardShare == null
+      ? "Belag ungeprüft"
+      : `Hartbelag ${pct(s.hardShare, 1)} der Strecke mit bekanntem Belag`;
+  const bar = [1, 2, 3, 4, 5, 0]
+    .filter((i) => s.grade[i] > 0.005)
+    .map(
+      (i) =>
+        `<span class="own-gbar-part" style="flex:${s.grade[i].toFixed(3)};background:${GRADE_COLOR[i]}" title="${GRADE_LABEL[i]}${GRADE_RANGE[i] ? ` (${GRADE_RANGE[i]})` : ""}: ${fmtKm(s.grade[i])}"></span>`,
+    )
+    .join("");
+  const grades = [1, 2, 3, 4, 5, 0]
+    .map((i) =>
+      s.grade[i] >= 0.05
+        ? `<li${i === 0 ? ' class="muted"' : ""}><span class="own-gsw" style="background:${GRADE_COLOR[i]}" aria-hidden="true"></span>${GRADE_LABEL[i]}${GRADE_RANGE[i] ? ` <span class="muted">${GRADE_RANGE[i]}</span>` : ""} <strong>${fmtKm(s.grade[i])}</strong></li>`
+        : "",
+    )
+    .join("");
+  // stretches (kind of way + surface + category), in walking order
+  const rows: { from: number; to: number; seg: WaySeg }[] = [];
+  let run = 0;
+  for (const g of segs) {
+    const last = rows[rows.length - 1];
+    const same =
+      last && last.seg.way === g.way && last.seg.surf === g.surf && last.seg.cat === g.cat;
+    if (same) {
+      last.to = run + g.m;
+      last.seg = { ...last.seg, grade: Math.max(last.seg.grade, g.grade) };
+    } else rows.push({ from: run, to: run + g.m, seg: { ...g } });
+    run += g.m;
+  }
+  const merged = rows.filter((r) => r.to - r.from >= 20 || rows.length === 1);
+  const list = merged
+    .map(
+      (r) =>
+        `<li><span class="own-seg-km">${fmtKm(r.from / 1000)} – ${fmtKm(r.to / 1000)}</span> <span class="own-cat own-cat-${r.seg.cat}">${CAT_LABEL[r.seg.cat]}</span> · ${WAY_LABEL[r.seg.way]} · ${SURF_LABEL[r.seg.surf]}${r.seg.grade ? ` · bis ${GRADE_LABEL[r.seg.grade]}` : ""}</li>`,
+    )
+    .join("");
+  return `<div class="own-ways">
+      <h4 class="own-h4">Wegart</h4><ul class="own-kv" aria-label="Wegart">${ways}</ul>
+      <h4 class="own-h4">Belag</h4><ul class="own-kv" aria-label="Belag">${surf}</ul>
+      <p class="own-small">${hard}.</p>
+      <h4 class="own-h4">Steigung je 50 m</h4>
+      <div class="own-gbar" role="img" aria-label="Steigungsverteilung">${bar}</div>
+      <ul class="own-kv own-grades" aria-label="Steigung">${grades}</ul>
+      <details class="own-segs"><summary>Wegstücke (${merged.length})</summary><ol>${list}</ol></details>
+      <p class="own-small">Wegart (objektart), Belag (belagsart) und Steigung aus swissTLM3D (© swisstopo); Steigung = Mittel je ≈ 50 m aus den Höhen der 3D-Linien, eigene Klassen. Fehlt ein Wert: «ungeprüft».</p>
+    </div>`;
 }
 
 function render(): void {
@@ -829,7 +949,9 @@ function render(): void {
             ? "Anderes Ziel"
             : "Ziel";
   viewEl.querySelector<HTMLInputElement>(".own-alpine input")!.checked = S.avoidAlpine;
-  (viewEl.querySelector(".own-alpine") as HTMLElement).hidden = !!S.stored;
+  viewEl.querySelector<HTMLInputElement>('[data-pref="avoidHard"]')!.checked = S.avoidHard;
+  viewEl.querySelector<HTMLInputElement>('[data-pref="avoidRoads"]')!.checked = S.avoidRoads;
+  (viewEl.querySelector(".own-prefs") as HTMLElement).hidden = !!S.stored;
   let html = "";
   if (S.msg) html += `<p class="own-msg" role="alert">${escapeHtml(S.msg)}</p>`;
   if (S.busy) html += `<p class="own-busy">Wird berechnet …</p>`;

@@ -11,6 +11,7 @@ import {
   type OverlayKey,
 } from "./overlays";
 import { setSlopeLegend } from "./tactical";
+import { attachTrailSlope } from "./trailslope";
 
 type MlMap = maplibregl.Map;
 
@@ -25,7 +26,7 @@ const KEYS = Object.keys(DEFAULT_OVERLAYS) as OverlayKey[];
 /** layer toggles in the panel: map content first, then the tactical and check layers */
 const GROUPS: { title: string; keys: OverlayKey[] }[] = [
   { title: "Auf der Karte", keys: ["trails", "huts", "water", "rail", "roads", "names"] },
-  { title: "Taktik", keys: ["slope"] },
+  { title: "Taktik", keys: ["slope", "trailslope"] },
   { title: "Prüfen", keys: ["luftbild"] },
 ];
 
@@ -67,6 +68,7 @@ function saveMapPrefs(p: MapPrefs): void {
  */
 export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: () => void } {
   const prefs = loadMapPrefs();
+  const trailSlope = attachTrailSlope(map, { legend: document.getElementById("legend") });
 
   void loadMask(map);
 
@@ -99,6 +101,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       saveMapPrefs(prefs);
       setOverlayVisible(map, k, b.checked);
       if (k === "slope") setSlopeLegend(b.checked);
+      if (k === "trailslope") trailSlope.setVisible(b.checked);
     });
   });
   const open = (on: boolean) => {
@@ -124,11 +127,18 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
   // initial state
   for (const k of KEYS) setOverlayVisible(map, k, prefs.overlays[k]);
   setSlopeLegend(prefs.overlays.slope);
+  trailSlope.setVisible(prefs.overlays.trailslope);
   void applyMapLook(map);
   if (prefs.threeD) {
     setTerrainOn(map, true, false);
     map.jumpTo({ pitch: 30, bearing: 0 });
   } else terrainBtn.setAttribute("aria-pressed", "false");
 
-  return { afterRoutes: () => raiseLabels(map) };
+  return {
+    afterRoutes: () => {
+      raiseLabels(map);
+      // the route layers build the legend: add the trail-slope section now that it exists
+      trailSlope.setVisible(prefs.overlays.trailslope);
+    },
+  };
 }

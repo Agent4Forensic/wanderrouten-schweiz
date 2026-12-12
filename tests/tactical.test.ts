@@ -118,7 +118,7 @@ describe("one tactical map", () => {
   });
   it("every toggled layer exists in the style (or is added later from the light base map)", () => {
     const ids = new Set(style.layers.map((l) => l.id));
-    const later = /^(lifts|pt-stops)-/;
+    const later = /^(lifts|pt-stops|trailslope)-/;
     for (const list of Object.values(OVERLAY_LAYERS))
       for (const id of list) if (!later.test(id)) expect(ids.has(id), id).toBe(true);
   });

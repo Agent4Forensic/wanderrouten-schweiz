@@ -136,3 +136,105 @@ def test_built_network_size_and_topology():
     assert sizes[len(sizes) // 2] < 300e3 and sizes[-1] < 600e3
     assert idx["largest_component_share"] > 0.99
     assert 50_000 < sum(idx["km"].values()) < 80_000  # Swiss hiking network ≈ 65'000 km
+
+
+# ---------------------------------------------------------------- format 2 (DECISIONS.md 82)
+
+
+def test_way_and_surface_codes_only_from_real_values():
+    assert tg.way_code("1m Weg") == tg.WAY_PFAD
+    assert tg.way_code("2m Weg") == tg.WAY_FAHRWEG
+    for v in ("3m Strasse", "4m Strasse", "6m Strasse", "10m Strasse", "Ausfahrt", "Einfahrt"):
+        assert tg.way_code(v) == tg.WAY_STRASSE
+    assert tg.way_code("Markierte Spur") == tg.WAY_SPUR
+    assert tg.way_code("Platz") == tg.WAY_PLATZ
+    assert tg.way_code("Verbindung") == tg.WAY_VERBINDUNG
+    assert tg.way_code(None) == tg.way_code("etwas Neues") == tg.WAY_UNCHECKED
+    assert tg.surface_code("Hart") == tg.SURF_HART
+    assert tg.surface_code("Natur") == tg.SURF_NATUR
+    assert tg.surface_code("k_W") == tg.surface_code(None) == tg.SURF_UNCHECKED  # keine Wertangabe
+    k = tg.kind_of("2m Weg", "Hart")
+    assert k & 7 == tg.WAY_FAHRWEG and k >> tg.SURF_SHIFT == tg.SURF_HART
+
+
+def test_kind_runs_follow_the_merged_chain_and_do_not_split_edges():
+    fahr = tg.kind_of("2m Weg", "Natur")
+    pfad = tg.kind_of("1m Weg", "k_W")
+    lines = [
+        tg.Line([(0.0, 0.0, 0.0), (100.0, 0.0, 0.0)], 0, fahr),
+        tg.Line([(100.0, 0.0, 0.0), (130.0, 0.0, 0.0)], 0, fahr),
+        tg.Line([(130.0, 0.0, 0.0), (330.0, 0.0, 0.0)], 0, pfad),
+    ]
+    g = tg.build_graph(lines)
+    assert len(g.edges) == 1  # same category: one edge as in format 1
+    e = g.edges[0]
+    runs = e.runs if e.pts[0][0] == 0 else [(m, k) for m, k in reversed(e.runs)]
+    assert [k for _, k in runs] == [fahr, pfad]
+    assert runs[0][0] == pytest.approx(130) and runs[1][0] == pytest.approx(200)
+
+
+def test_quantise_runs_add_up_exactly():
+    assert tg.quantise_runs([(130.0, 2), (200.0, 1)], 3301) == [(1300, 2), (2001, 1)]
+    assert tg.quantise_runs([(0.01, 2), (100.0, 1)], 1000) == [(1000, 1)]
+    assert tg.quantise_runs([], 50) == [(50, 0)]
+    r = tg.quantise_runs([(10.0, 1), (10.0, 1), (10.0, 2)], 300)
+    assert r == [(200, 1), (100, 2)]
+
+
+def test_gradient_windows_and_steepest_50_m():
+    # 100 m flat, 100 m at 30 %, 100 m at 10 %
+    pts = [(0.0, 0.0, 1000.0), (100.0, 0.0, 1000.0), (200.0, 0.0, 1030.0), (300.0, 0.0, 1040.0)]
+    e = tg.Edge(0, 1, pts, 0)
+    tg.edge_figures(e)
+    assert e.grade_max_pct == pytest.approx(30)
+    assert e.grade_win == [1, 1, 4, 4, 2, 2]  # flach, flach, sehr steil ×2, mässig ×2
+    # downhill counts as steep, too
+    back = tg.Edge(1, 0, list(reversed(pts)), 0)
+    tg.edge_figures(back)
+    assert back.grade_win == [2, 2, 4, 4, 1, 1]
+
+
+def test_gradient_short_edges_and_classes():
+    e = tg.Edge(0, 1, [(0.0, 0.0, 0.0), (15.0, 0.0, 5.0)], 0)
+    tg.grade_figures(e)
+    assert e.grade_max_pct is None and e.grade_win == [0]  # < 20 m: ungeprüft
+    e = tg.Edge(0, 1, [(0.0, 0.0, 0.0), (40.0, 0.0, 8.0)], 0)
+    tg.grade_figures(e)
+    assert e.grade_max_pct == pytest.approx(20) and e.grade_win == [3]
+    assert [tg.grade_class(v) for v in (0, 4.9, 5, 14.9, 15, 25, 39.9, 40, -60)] == [
+        1, 1, 2, 2, 3, 4, 4, 5, 5]
+
+
+def test_format_2_round_trip_and_format_1_still_readable():
+    e = q(3, 0, 1, [8_050_000, 8_060_000], [46_550_000, 46_550_000])
+    e.runs = [(400, tg.kind_of("2m Weg", "Hart")), (600, tg.kind_of("1m Weg", "Natur"))]
+    e.grade_max = 287
+    e.grade_win = [1, 1, 3, 3, 3, 0, 5]
+    _, _, (d,) = tg.decode_tile(tg.encode_tile(80, 465, [e]))
+    assert d.runs == e.runs and d.grade_max == 287 and d.grade_win == e.grade_win
+    raw1 = tg.encode_tile(80, 465, [e], fmt=1)
+    _, _, (d1,) = tg.decode_tile(raw1)
+    assert d1.runs == [] and d1.grade_max == 0 and d1.grade_win == []  # = ungeprüft
+    assert (d1.lon, d1.lat, d1.attr, d1.t_fwd_s) == (d.lon, d.lat, d.attr, d.t_fwd_s)
+    assert raw1[4] == 1 and tg.encode_tile(80, 465, [e])[4] == 2
+    with pytest.raises(ValueError):
+        tg.decode_tile(tg.MAGIC + bytes([3, 0, 0, 0]))
+
+
+@pytest.mark.skipif(not INDEX.exists(), reason="Wegnetz nicht gebaut")
+def test_built_network_has_kind_surface_and_gradient():
+    idx = json.loads(INDEX.read_text())
+    if idx["format"] < 2:
+        pytest.skip("Wegnetz noch im Format 1")
+    way, surf, grade = idx["km_way"], idx["km_surface"], idx["km_grade"]
+    total = sum(idx["km"].values())
+    for d in (way, surf, grade):
+        assert abs(sum(d.values()) - total) < 0.01 * total
+    assert way["pfad"] > 0 and way["fahrweg"] > 0 and way["strasse"] > 0
+    assert surf["hart"] > 0 and surf["natur"] > 0
+    # one real tile: runs cover the edge exactly, window classes valid
+    k = next(iter(idx["tiles"]))
+    _, _, edges = tg.decode_tile((INDEX.parent / "t" / f"{k}.bin.gz").read_bytes())
+    for e in edges:
+        assert sum(m for m, _ in e.runs) == e.length_dm
+        assert e.grade_win and all(0 <= c <= 5 for c in e.grade_win)

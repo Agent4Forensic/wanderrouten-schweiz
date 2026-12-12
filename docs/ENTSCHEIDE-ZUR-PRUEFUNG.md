@@ -99,3 +99,22 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 34. **Haltestellen (Nr. 81):** **Zoomstufen:** Bahn/Metro/Schiff ab 10,5, Bus/Tram/Bergbahn ab 13 (wie die bisherigen Bus-Quadrate).
 35. **Haltestellen (Nr. 81):** **Linienmarke:** reine Zahlen bei Zügen mit Kategorie („S 5“, „CC 64“), bei Bus/Tram nur die Nummer; Bergbahnen
     und Schiffe tragen im Fahrplan interne Nummern (z. B. „GB 2444“, „BAT 3310“) – so gezeigt, nicht verschönert.
+36. **Wegnetz (Nr. 82):** **Wegart/Belag als Abschnitte statt im Attributbyte** – Nr. 82, `trailgraph.py`.
+    - Umgesetzt: Abschnitte entlang der Kante; Kanten und IDs bleiben wie Format 1.
+    - Alternative: Kanten an jedem Wegart-/Belagswechsel teilen (wie Entwurf Nr. 78).
+    - Folgen: deutlich mehr Kanten (≈ 3×), neue IDs → Snapping (Nr. 72), Zugänge und Ziele neu rechnen.
+37. **Wegnetz (Nr. 82):** **Zuordnung `objektart` → Wegart** – „2m Weg“ = Fahrweg, „1m Weg“ = Pfad, alle Strassenbreiten = Strasse.
+    - Alternative: Breite mitführen (z. B. „3m Strasse“ als Nebenstrasse getrennt) oder „2m Weg“ neutral als „Weg
+      2 m“ benennen.
+    - Hinweis: Viele bekannte Bergwege sind in swissTLM3D „2m Weg“ (First → Bachalpsee → Faulhorn 91 % Fahrweg).
+38. **Wegnetz (Nr. 82):** **Kostenfaktor 1,5 für „gemieden“, beide Vorlieben zusammen nicht multipliziert** – `ways.ts` `PREF_FACTOR`.
+    - Alternativen: 2 (stärker meiden), Produkt 2,25 für Hartbelag-Strassen, einstellbarer Regler.
+    - Folgen: Mit 1,5 bleiben Umwege moderat (≤ 50 % mehr Gehzeit).
+39. **Wegnetz (Nr. 82):** **Belag „ungeprüft“ wird nicht gemieden** – fehlender Wert ≠ Hartbelag.
+40. **Wegnetz (Nr. 82):** **Steigung: Mittel je ≈ 50-m-Fenster, Klassengrenzen wie Nr. 78, Rohhöhen ohne Glättung** – Kanten unter 20 m
+    ungeprüft.
+    - Alternative: geglättete Höhen (wie Gehzeit) – ruhiger, aber kurze steile Stufen verschwinden.
+41. **Wegnetz (Nr. 82):** **Farben der Steigungsebene: Lila-Abstufung, „flach“ fast unsichtbar** – damit Gelb/Rot/Blau eindeutig die
+    Kategorie bleiben.
+    - Alternative: Ampelfarben grün → rot (intuitiver, aber verwechselbar mit Bergwanderweg rot).
+42. **Wegnetz (Nr. 82):** **Wegstücke in gespeicherten Routen nicht abgelegt** – Speicherformat (Browser und Rust) unverändert.

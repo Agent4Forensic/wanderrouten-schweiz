@@ -17,6 +17,7 @@ import {
   type GraphEdge,
 } from "./graphcodec";
 import { minutesPerKm } from "../logic/hikingtime";
+import { joinSegs, partPrefFactor, segmentsOfPart, type WayPrefs, type WaySeg } from "./ways";
 import { metersPerDeg, type Coord3 } from "./stats";
 
 export interface SnapPoint {
@@ -47,12 +48,14 @@ export interface Leg {
   coords: Coord3[];
   /** routing cost in seconds (walking time, with penalties) */
   cost: number;
+  /** kind of way, surface, gradient along the leg (graph format 2; "ungeprüft" otherwise) */
+  ways?: WaySeg[];
 }
 
 export type RouteResult =
   { ok: true; leg: Leg } | { ok: false; reason: "unreachable" | "same-point"; message: string };
 
-export interface RouteOptions {
+export interface RouteOptions extends WayPrefs {
   /** Alpinwanderwege and secured climbing sections cost ×ALPINE_PENALTY (still allowed if needed) */
   avoidAlpine?: boolean;
 }
@@ -357,7 +360,11 @@ export class TrailGraph {
   partCost(e: GraphEdge, from: number, to: number, o: RouteOptions): number {
     const L = this.totalOf(e) || 1;
     const t = to >= from ? (e.tf * (to - from)) / L : (e.tb * (from - to)) / L;
-    return t * this.penalty(e, o);
+    const pref =
+      o.avoidHard || o.avoidRoads
+        ? partPrefFactor(e, Math.min(from, to) / L, Math.max(from, to) / L, o)
+        : 1;
+    return t * this.penalty(e, o) * pref;
   }
 
   private heuristic(lonQ: number, latQ: number, t: SnapPoint): number {
@@ -474,17 +481,20 @@ export class TrailGraph {
     const kept = pieces.filter((p) => Math.abs(p.to - p.from) > 0.01);
     const coords: Coord3[] = [];
     const parts: Coord3[][] = [];
+    const segs: WaySeg[][] = [];
     for (const p of kept) {
-      const part = this.slice(this.edges.get(p.edge)!, p.from, p.to);
+      const e = this.edges.get(p.edge)!;
+      const part = this.slice(e, p.from, p.to);
       parts.push(part);
       coords.push(...(coords.length ? part.slice(1) : part));
+      segs.push(segmentsOfPart(e, p.from, p.to, this.totalOf(e)));
     }
     if (!coords.length && pieces.length) {
       const p = pieces[0];
       const pt = this.pointAt(this.edges.get(p.edge)!, p.from);
       coords.push(pt, pt);
     }
-    return { pieces: kept, parts, coords, cost };
+    return { pieces: kept, parts, coords, cost, ways: joinSegs(segs) };
   }
 
   /**

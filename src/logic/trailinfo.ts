@@ -4,8 +4,23 @@
  *   (`ch.swisstopo.base.vt`, layer `transportation`, from swissTLM3D);
  * - gradient: heights of the swissTLM3D hiking network (3D lines, `data/trailgraph`);
  * - surroundings: landcover / rock / scree / glacier polygons of the swisstopo vector tiles.
+ * - kind of way, surface and gradient class from the routable graph (swissTLM3D `objektart`,
+ *   `belagsart`, 3D heights; `graphFactsAt`, format 2) where the tiles have them.
  * Anything missing is reported as "ungeprüft", never guessed.
  */
+import type { GraphEdge } from "../ownroute/graphcodec";
+import {
+  GRADE_LABEL,
+  GRADE_RANGE,
+  SURF_LABEL,
+  WAY_LABEL,
+  WAY_SOURCE,
+  gradeRuns,
+  hasWays,
+  kindRuns,
+  surfOf,
+  wayOf,
+} from "../ownroute/ways";
 
 export type TrailCat = 0 | 1 | 2;
 
@@ -230,4 +245,34 @@ export function surroundingsText(covers: Cover[]): string {
   const uniq = [...new Set(covers)];
   if (!uniq.length) return "kein Wald, Fels, Geröll oder Gletscher in den Kartendaten";
   return uniq.map((c) => COVER_LABEL[c]).join(", ");
+}
+
+/* ---------- values of the routable graph (format 2, DECISIONS.md 82) ---------- */
+
+/** What the swissTLM3D graph says at a fraction (0 = node a … 1 = node b) of an edge. */
+export interface GraphFacts {
+  /** kind of way with the swissTLM3D value, e.g. "Fahrweg (swissTLM3D «2m Weg»)"; null = ungeprüft */
+  way: string | null;
+  /** "Hartbelag" / "Naturbelag"; null = ungeprüft (no value in swissTLM3D) */
+  surface: string | null;
+  /** gradient class of the ≈ 50-m window at this spot; null = ungeprüft */
+  gradeClass: string | null;
+  /** steepest 50 m of the whole edge (to the next junction), percent; null = ungeprüft */
+  gradeMax: number | null;
+}
+
+/** null: tile of format 1 (no such values in the graph). */
+export function graphFactsAt(e: GraphEdge, frac: number): GraphFacts | null {
+  if (!hasWays(e)) return null;
+  const f = Math.max(0, Math.min(0.999999, frac));
+  const kr = kindRuns(e).find((r) => f < r.f1) ?? kindRuns(e).at(-1)!;
+  const gr = gradeRuns(e).find((r) => f < r.f1) ?? gradeRuns(e).at(-1)!;
+  const way = wayOf(kr.v);
+  const surf = surfOf(kr.v);
+  return {
+    way: way ? `${WAY_LABEL[way]} (swissTLM3D «${WAY_SOURCE[way]}»)` : null,
+    surface: surf ? SURF_LABEL[surf] : null,
+    gradeClass: gr.v ? `${GRADE_LABEL[gr.v]} (${GRADE_RANGE[gr.v]})` : null,
+    gradeMax: e.gradeMax ?? null,
+  };
 }

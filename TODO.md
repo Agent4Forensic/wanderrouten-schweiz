@@ -113,7 +113,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
         eigene Anzeige mit Gültigkeit und Volltext-Link).
   - [ ] Offen: Sperrungen/Umleitungen (ASTRA, nur WMS/identify; Desktop-Host und kurze Gültigkeit nötig).
   - [ ] Offen: Wegweiser-Standorte – keine offene Vektorquelle gefunden.
-- [ ] **Wanderwege auf der taktischen Karte eindeutig lesbar** (Wunsch Jan, 2026-12-12) – für alle Wege, nicht
+- [x] **Wanderwege auf der taktischen Karte eindeutig lesbar** (Wunsch Jan, 2026-12-12) – für alle Wege, nicht
       nur Katalogrouten, und als Grundlage für die Routenplanung:
   - Wegkategorie (Wanderweg / Bergwanderweg / Alpinwanderweg) wie Nr. 72, Wegart (Pfad, Fahrweg, Strasse)
     erkennbar.
@@ -128,8 +128,11 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - Braucht die Wegart/Untergrund-Felder im Wegnetz-Graph (siehe offener Punkt zu `objektart` bei Nr. 72).
   - Intuitiv: Legende mit wenigen, klaren Zeichen; nicht alles gleichzeitig – Detail erst bei Zoom/Klick.
   - Stand (Nr. 78): Kategorie als Farbe, Wegart als Linienart, Belag/Bauwerk/Umgebung/Steigung per Klick umgesetzt.
-  - [ ] Offen: Steigung je Wegstück als Kartenfarbe; Wegart/Belag/Steigung im Planer „Eigene Route“
-        (Graph-Erweiterung, Entwurf in Nr. 78).
+  - [x] Steigung je Wegstück als Kartenfarbe (Ebene „Steigung der Wege“ unter „Taktik“) und Wegart/Belag/Steigung
+        im Planer „Eigene Route“ mit Vorlieben „Hartbelag meiden“ / „Fahrwege meiden“ (Nr. 82)
+  - [ ] Routen-Zeichnung (Nr. 72): Pfad gestrichelt, Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2
+  - [ ] Wegstücke (Wegart/Belag/Steigung) in gespeicherten eigenen Routen ablegen
+  - [ ] Wegart/Belag/Steigung als Band unter dem Höhenprofil des Planers
 - [ ] **Fotorealistische Berge und Landschaft ohne Luftbild**
   - Gelände: prozedurale Einfärbung aus echten Daten statt Foto. Höhenmodell, Hangneigung, Ausrichtung und
     Bodenbedeckung (Wald, Wiese, Fels, Geröll, Gletscher, Wasser) mit Texturen, Licht und Schatten nach

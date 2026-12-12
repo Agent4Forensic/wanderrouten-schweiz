@@ -419,3 +419,76 @@
 .own-alpine[hidden] {
   display: none;
 }
+/* preferences and kind of way / surface / gradient (DECISIONS.md 82) */
+.own-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.own-prefs[hidden] {
+  display: none;
+}
+.own-pref {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+}
+.own-opt-ways {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.own-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.own-h4 {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
+}
+.own-kv {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.own-gbar {
+  display: flex;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+}
+.own-gbar-part {
+  min-width: 2px;
+}
+.own-gsw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.own-segs {
+  font-size: var(--fs-sm);
+}
+.own-segs summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.own-segs ol {
+  margin: var(--sp-1) 0 0;
+  padding-left: 1.2em;
+  max-height: 220px;
+  overflow: auto;
+}
+.own-seg-km {
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+}

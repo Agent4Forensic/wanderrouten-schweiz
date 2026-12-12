@@ -22,6 +22,12 @@ swissTLM3D line, nothing is guessed, no straight connectors. Steps:
    tile is loaded) and all edges passing through it (snapping). Binary, varint + zigzag deltas,
    gzip. Format documented in ``encode_tile``; decoder for tests in ``decode_tile`` and in
    ``src/ownroute/graphcodec.ts``.
+6. **Format 2 (DECISIONS.md 82):** per edge also the kind of way (swissTLM3D ``objektart``) and
+   the surface (``belagsart``) as runs along the edge – an edge (merged by category) may change
+   from cart track to path, so the runs keep the topology and the edge ids of format 1 – and the
+   gradient: the steepest 50-m window (sliding, every 10 m) and a class per ≈ 50-m window,
+   computed from the full-resolution heights of the 3D lines. Missing values stay 0 =
+   "ungeprüft"; nothing is guessed.
 
 Run: ``.venv/bin/python -m pipeline.trailgraph`` (≈ minutes, see the log). Output
 ``data/trailgraph/`` (index.json, targets.json, t/<x>_<y>.bin.gz).
@@ -29,6 +35,7 @@ Run: ``.venv/bin/python -m pipeline.trailgraph`` (≈ minutes, see the log). Out
 
 from __future__ import annotations
 
+import bisect
 import gzip
 import itertools
 import json
@@ -48,7 +55,8 @@ from .config import DATA
 from .elevation import ascent_descent, smooth
 from .trail_network import CATEGORIES, TLM_DIR, fetch
 
-GRAPH_FORMAT = 1  # bump when the tile layout changes (client checks it)
+GRAPH_FORMAT = 2  # bump when the tile layout changes (client checks it); decoders read 1 and 2
+READ_FORMATS = (1, 2)
 SNAP_M = 1.0
 SNAP_DZ_M = 3.0
 SIMPLIFY_XY_M = 3.0
@@ -60,6 +68,60 @@ TILE_Q = round(TILE_DEG * QUANT)
 FLAG_KLETTER = 4  # bit 2 of the attribute byte ("Gesicherte Kletterpartie")
 OUT_DIR = DATA / "trailgraph"
 MAGIC = b"WRG1"
+
+# Kind of way (swissTLM3D ``objektart``), 3 bits; 0 = ungeprüft (no value / format 1)
+WAY_UNCHECKED, WAY_PFAD, WAY_FAHRWEG, WAY_STRASSE, WAY_SPUR, WAY_PLATZ, WAY_VERBINDUNG = range(7)
+WAY_KEYS = ("ungeprueft", "pfad", "fahrweg", "strasse", "wegspur", "platz", "verbindung")
+
+
+def way_code(objektart: str | None) -> int:
+    """swissTLM3D ``objektart`` → kind code. "1m Weg" = Fussweg/Pfad, "2m Weg" = Fahrweg (cart
+    track), "3m … 10m Strasse" and motorway ramps = Strasse, "Markierte Spur" = Wegspur."""
+    if not objektart:
+        return WAY_UNCHECKED
+    if objektart == "1m Weg":
+        return WAY_PFAD
+    if objektart == "2m Weg":
+        return WAY_FAHRWEG
+    if objektart.endswith("Strasse") or objektart in ("Ausfahrt", "Einfahrt"):
+        return WAY_STRASSE
+    if objektart == "Markierte Spur":
+        return WAY_SPUR
+    if objektart == "Platz":
+        return WAY_PLATZ
+    if objektart == "Verbindung":
+        return WAY_VERBINDUNG
+    return WAY_UNCHECKED
+
+
+# Surface (swissTLM3D ``belagsart``), 2 bits at bit 3; 0 = ungeprüft ("k_W" = keine Wertangabe)
+SURF_UNCHECKED, SURF_HART, SURF_NATUR = 0, 1, 2
+SURF_KEYS = ("ungeprueft", "hart", "natur")
+SURF_SHIFT = 3
+
+
+def surface_code(belagsart: str | None) -> int:
+    return {"Hart": SURF_HART, "Natur": SURF_NATUR}.get(belagsart or "", SURF_UNCHECKED)
+
+
+def kind_of(objektart: str | None, belagsart: str | None) -> int:
+    return way_code(objektart) | surface_code(belagsart) << SURF_SHIFT
+
+
+# Gradient classes (absolute %, own classes like the click info of DECISIONS.md 78); 0 = ungeprüft
+GRADE_WINDOW_M = 50.0
+GRADE_MIN_M = 20.0  # shorter edges: no gradient (too few metres for a meaningful value)
+GRADE_STEP_M = 10.0
+GRADE_LIMITS = (5.0, 15.0, 25.0, 40.0)
+GRADE_KEYS = ("ungeprueft", "flach", "maessig", "steil", "sehr_steil", "extrem")
+
+
+def grade_class(pct: float) -> int:
+    a = abs(pct)
+    for i, lim in enumerate(GRADE_LIMITS):
+        if a < lim:
+            return i + 1
+    return 5
 
 _TO_WGS = Transformer.from_crs(2056, 4326, always_xy=True)
 _TO_LV95 = Transformer.from_crs(4326, 2056, always_xy=True)
@@ -123,6 +185,7 @@ def _wkb3(b: bytes, off: int) -> tuple[list[list[Pt3]], int]:
 class Line:
     pts: list[Pt3]  # LV95 metres + height
     attr: int  # category (bits 0–1) | FLAG_KLETTER
+    kind: int = 0  # way code | surface code << SURF_SHIFT (format 2), 0 = ungeprüft
 
 
 def read_lines(gpkg: Path) -> tuple[list[Line], dict]:
@@ -130,8 +193,11 @@ def read_lines(gpkg: Path) -> tuple[list[Line], dict]:
     table, col = con.execute("select table_name, column_name from gpkg_geometry_columns").fetchone()
     out: list[Line] = []
     stats = {"rows": 0, "ferries": 0, "no_category": 0, "kletter": 0}
-    q = f'select "{col}", wanderwege, objektart, verkehrsbeschraenkung from "{table}"'
-    for blob, cat, objektart, vb in con.execute(q):
+    cols = {r[1] for r in con.execute(f'pragma table_info("{table}")')}
+    belag = "belagsart" if "belagsart" in cols else "NULL"
+    q = (f'select "{col}", wanderwege, objektart, verkehrsbeschraenkung, {belag} '
+         f'from "{table}"')
+    for blob, cat, objektart, vb, bel in con.execute(q):
         stats["rows"] += 1
         if blob is None or cat not in CATEGORIES:
             stats["no_category"] += 1
@@ -146,7 +212,7 @@ def read_lines(gpkg: Path) -> tuple[list[Line], dict]:
         for pts in parse_gpkg_lines3d(blob):
             pts = [p for i, p in enumerate(pts) if i == 0 or p[:2] != pts[i - 1][:2]]
             if len(pts) >= 2:
-                out.append(Line(pts, attr))
+                out.append(Line(pts, attr, kind_of(objektart, bel)))
     con.close()
     return out, stats
 
@@ -272,7 +338,7 @@ def split_t_junctions(
                 if p[:2] != cur[-1][:2]:
                     cur.append(p)
                 if len(cur) >= 2:
-                    out.append(Line(cur, line.attr))
+                    out.append(Line(cur, line.attr, line.kind))
                     n_split += 1
                 cur = [p]
                 ci += 1
@@ -280,7 +346,7 @@ def split_t_junctions(
             if nxt[:2] != cur[-1][:2]:
                 cur.append(nxt)
         if len(cur) >= 2:
-            out.append(Line(cur, line.attr))
+            out.append(Line(cur, line.attr, line.kind))
     return out, n_split
 
 
@@ -301,6 +367,10 @@ class Edge:
     comp: int = 0
     simple: list[Pt3] = field(default_factory=list)
     qid: int = -1  # exported edge id (set by quantise)
+    # format 2: (metres, kind) along the edge from node a; gradient (see grade_figures)
+    runs: list[tuple[float, int]] = field(default_factory=list)
+    grade_max_pct: float | None = None
+    grade_win: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -345,9 +415,21 @@ def build_graph(lines: Sequence[Line], tol: float = SNAP_M, dz: float = SNAP_DZ_
     visited = [False] * len(pieces)
     edges: list[Edge] = []
 
+    def plen(line: Line) -> float:
+        return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in itertools.pairwise(line.pts))
+
+    def add_run(runs: list[tuple[float, int]], line: Line) -> None:
+        m = plen(line)
+        if runs and runs[-1][1] == line.kind:
+            runs[-1] = (runs[-1][0] + m, line.kind)
+        else:
+            runs.append((m, line.kind))
+
     def walk(start: int, pi: int, side: int) -> None:
         pts = oriented(pi, side)
         attr = pieces[pi][2].attr
+        runs: list[tuple[float, int]] = []
+        add_run(runs, pieces[pi][2])
         visited[pi] = True
         cur = pieces[pi][1] if side == 0 else pieces[pi][0]
         while through(cur) and cur != start:
@@ -357,13 +439,14 @@ def build_graph(lines: Sequence[Line], tol: float = SNAP_M, dz: float = SNAP_DZ_
                 break
             visited[nxt] = True
             more = oriented(nxt, ns)
+            add_run(runs, pieces[nxt][2])
             pts[-1] = nodes[cur]
             pts.extend(more[1:])
             pi = nxt
             cur = pieces[pi][1] if ns == 0 else pieces[pi][0]
         pts[0] = nodes[start]
         pts[-1] = nodes[cur]
-        edges.append(Edge(start, cur, pts, attr))
+        edges.append(Edge(start, cur, pts, attr, runs=runs))
 
     for n in range(len(nodes)):
         if through(n):
@@ -432,6 +515,56 @@ def edge_figures(e: Edge) -> None:
     e.t_bwd_s = round(duration.hiking_time_h([L - d for d in reversed(dist)], z[::-1]) * 3600)
     up, down = ascent_descent(z)
     e.up_m, e.down_m = round(up), round(down)
+    grade_figures(e)
+
+
+def _cum(pts: Sequence[Pt3]) -> list[float]:
+    out = [0.0]
+    for a, b in itertools.pairwise(pts):
+        out.append(out[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    return out
+
+
+def _height_at(cum: Sequence[float], pts: Sequence[Pt3], s: float) -> float:
+    if s <= 0:
+        return pts[0][2]
+    if s >= cum[-1]:
+        return pts[-1][2]
+    hi = bisect.bisect_right(cum, s)
+    lo = hi - 1
+    t = (s - cum[lo]) / ((cum[hi] - cum[lo]) or 1.0)
+    return pts[lo][2] + t * (pts[hi][2] - pts[lo][2])
+
+
+def grade_figures(e: Edge) -> None:
+    """Gradient from the full-resolution heights (swissTLM3D 3D lines, raw – not smoothed):
+
+    - ``grade_max_pct``: steepest 50-m window, sliding every 10 m (edges 20–50 m: whole edge);
+    - ``grade_win``: a class per window, the edge cut into n = round(L / 50) equal windows
+      (≈ 50 m each, 25–75 m); the class of a window = its mean gradient.
+
+    Edges shorter than 20 m: no value (``None`` / class 0 = ungeprüft), as are missing heights."""
+    pts = e.pts
+    cum = _cum(pts)
+    L = cum[-1]
+    if L < GRADE_MIN_M or any(math.isnan(p[2]) for p in pts):
+        e.grade_max_pct, e.grade_win = None, [0]
+        return
+    w = min(GRADE_WINDOW_M, L)
+    best = 0.0
+    s = 0.0
+    while True:
+        a = min(s, L - w)
+        g = abs(_height_at(cum, pts, a + w) - _height_at(cum, pts, a)) / w * 100
+        best = max(best, g)
+        if a >= L - w:
+            break
+        s += GRADE_STEP_M
+    e.grade_max_pct = best
+    n = max(1, round(L / GRADE_WINDOW_M))
+    step = L / n
+    hs = [_height_at(cum, pts, k * step) for k in range(n + 1)]
+    e.grade_win = [grade_class((hs[k + 1] - hs[k]) / step * 100) for k in range(n)]
 
 
 # ---------------------------------------------------------------- simplification
@@ -515,6 +648,11 @@ class QEdge:
     lat: list[int]
     z_dm: list[int]
     src: int = -1  # index in Graph.edges
+    # format 2: (length dm, kind) runs from node a (sum = length_dm); steepest 50 m in 0.1 %
+    # + 1 (0 = ungeprüft); class per ≈ 50-m window (0 = ungeprüft)
+    runs: list[tuple[int, int]] = field(default_factory=list)
+    grade_max: int = 0
+    grade_win: list[int] = field(default_factory=list)
 
 
 def edge_tiles(e: QEdge) -> set[tuple[int, int]]:
@@ -531,7 +669,17 @@ def edge_tiles(e: QEdge) -> set[tuple[int, int]]:
     return out
 
 
-def encode_tile(tx: int, ty: int, edges: Iterable[QEdge]) -> bytes:
+def _rle(classes: Sequence[int]) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
+    for c in classes:
+        if out and out[-1][1] == c:
+            out[-1] = (out[-1][0] + 1, c)
+        else:
+            out.append((1, c))
+    return out
+
+
+def encode_tile(tx: int, ty: int, edges: Iterable[QEdge], fmt: int = GRAPH_FORMAT) -> bytes:
     """Tile layout (all integers unsigned LEB128 varints; "z" = zigzag-encoded signed):
 
     ``"WRG1"``, format, tx, ty, edge count, then per edge (sorted by id):
@@ -539,10 +687,17 @@ def encode_tile(tx: int, ty: int, edges: Iterable[QEdge]) -> bytes:
     time backward [s], ascent [m], descent [m], vertex count n, then n × (z lon, z lat, z height dm)
     — the first vertex relative to the tile origin (tx·0.1°, ty·0.1°) and 0 m, the others relative
     to the previous vertex. Coordinates in 1e-6°.
+
+    Format 2 appends per edge (after the vertices):
+    run count r, r × (length [dm], kind byte: bits 0–2 kind of way ``WAY_*``, bits 3–4 surface
+    ``SURF_*``) from node a; steepest 50 m [0.1 %] + 1 (0 = ungeprüft); window-run count w,
+    w × (windows << 3 | gradient class) – the edge cut into ``sum(windows)`` equal windows.
     """
+    if fmt not in READ_FORMATS:
+        raise ValueError(f"Kachelformat {fmt} unbekannt")
     out = bytearray(MAGIC)
     es = sorted(edges, key=lambda e: e.id)
-    for v in (GRAPH_FORMAT, tx, ty, len(es)):
+    for v in (fmt, tx, ty, len(es)):
         _varint(out, v)
     prev = 0
     ox, oy = tx * TILE_Q, ty * TILE_Q
@@ -560,6 +715,17 @@ def encode_tile(tx: int, ty: int, edges: Iterable[QEdge]) -> bytes:
             _varint(out, _zz(y - py))
             _varint(out, _zz(z - pz))
             px, py, pz = x, y, z
+        if fmt >= 2:
+            runs = e.runs or [(e.length_dm, 0)]
+            _varint(out, len(runs))
+            for m, k in runs:
+                _varint(out, m)
+                out.append(k)
+            _varint(out, e.grade_max)
+            wr = _rle(e.grade_win or [0])
+            _varint(out, len(wr))
+            for cnt, c in wr:
+                _varint(out, cnt << 3 | c)
     return bytes(out)
 
 
@@ -582,7 +748,7 @@ def decode_tile(data: bytes) -> tuple[int, int, list[QEdge]]:
             shift += 7
 
     fmt = rd()
-    if fmt != GRAPH_FORMAT:
+    if fmt not in READ_FORMATS:
         raise ValueError(f"Kachelformat {fmt} unbekannt")
     tx, ty, n = rd(), rd(), rd()
     out: list[QEdge] = []
@@ -603,7 +769,17 @@ def decode_tile(data: bytes) -> tuple[int, int, list[QEdge]]:
             lon.append(px)
             lat.append(py)
             z.append(pz)
-        out.append(QEdge(eid, a, b, attr, comp, length, tf, tb, up, down, lon, lat, z))
+        q = QEdge(eid, a, b, attr, comp, length, tf, tb, up, down, lon, lat, z)
+        if fmt >= 2:
+            for _ in range(rd()):
+                m = rd()
+                q.runs.append((m, data[pos]))
+                pos += 1
+            q.grade_max = rd()
+            for _ in range(rd()):
+                v = rd()
+                q.grade_win += [v & 7] * (v >> 3)
+        out.append(q)
     return tx, ty, out
 
 
@@ -634,12 +810,42 @@ def quantise(graph: Graph, comps: list[int]) -> list[QEdge]:
         lat = [nq[e.a][1]] + [round(v * QUANT) for v in ilat[k : k + m]] + [nq[e.b][1]]
         k += m
         z = [round(p[2] * 10) for p in e.simple]
-        out.append(QEdge(0, new_id[e.a], new_id[e.b], e.attr, comps[e.a], round(e.length_m * 10),
-                         e.t_fwd_s, e.t_bwd_s, e.up_m, e.down_m, lon, lat, z, ei))
+        length_dm = round(e.length_m * 10)
+        gmax = 0 if e.grade_max_pct is None else round(e.grade_max_pct * 10) + 1
+        out.append(QEdge(0, new_id[e.a], new_id[e.b], e.attr, comps[e.a], length_dm,
+                         e.t_fwd_s, e.t_bwd_s, e.up_m, e.down_m, lon, lat, z, ei,
+                         runs=quantise_runs(e.runs, length_dm), grade_max=gmax,
+                         grade_win=list(e.grade_win) or [0]))
     out.sort(key=lambda q: (min(q.a, q.b), max(q.a, q.b), q.lon[1] if len(q.lon) > 2 else 0))
     for i, q in enumerate(out):
         q.id = i
         graph.edges[q.src].qid = i
+    return out
+
+
+def quantise_runs(runs: Sequence[tuple[float, int]], length_dm: int) -> list[tuple[int, int]]:
+    """(metres, kind) runs → (dm, kind), scaled so the lengths add up to ``length_dm`` exactly
+    (piece lengths and the edge length differ by the snapped end points only); empty runs
+    dropped, neighbours of the same kind merged."""
+    total = sum(m for m, _ in runs)
+    if not runs or total <= 0:
+        return [(length_dm, runs[0][1] if runs else 0)]
+    out: list[tuple[int, int]] = []
+    acc = 0.0
+    prev = 0
+    for m, k in runs:
+        acc += m
+        end = round(length_dm * acc / total)
+        if end <= prev:
+            continue
+        if out and out[-1][1] == k:
+            out[-1] = (out[-1][0] + end - prev, k)
+        else:
+            out.append((end - prev, k))
+        prev = end
+    if not out:
+        return [(length_dm, max(runs, key=lambda r: r[0])[1])]
+    out[-1] = (out[-1][0] + length_dm - prev, out[-1][1])
     return out
 
 
@@ -737,8 +943,17 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
     for c in comps:
         comp_sizes[c] = comp_sizes.get(c, 0) + 1
     cat_km = [0.0, 0.0, 0.0]
+    way_km = [0.0] * len(WAY_KEYS)
+    surf_km = [0.0] * len(SURF_KEYS)
+    grade_km = [0.0] * len(GRADE_KEYS)
     for e in graph.edges:
         cat_km[e.attr & 3] += e.length_m / 1000
+        run_m = sum(m for m, _ in e.runs) or 1.0
+        for m, k in e.runs:
+            way_km[k & 7] += e.length_m * m / run_m / 1000
+            surf_km[(k >> SURF_SHIFT) & 3] += e.length_m * m / run_m / 1000
+        for c in e.grade_win:
+            grade_km[c] += e.length_m / len(e.grade_win) / 1000
     index = {
         "format": GRAPH_FORMAT,
         "built": time.strftime("%Y-%m-%d"),
@@ -766,11 +981,18 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
         "largest_component_share": round(comp_sizes.get(0, 0) / max(1, len(comps)), 4),
         "km": {k: round(v) for k, v in zip(("wanderweg", "bergwanderweg", "alpinwanderweg"),
                                            cat_km, strict=True)},
+        "km_way": {k: round(v) for k, v in zip(WAY_KEYS, way_km, strict=True)},
+        "km_surface": {k: round(v) for k, v in zip(SURF_KEYS, surf_km, strict=True)},
+        "km_grade": {k: round(v) for k, v in zip(GRADE_KEYS, grade_km, strict=True)},
+        "grade_rules": {"window_m": GRADE_WINDOW_M, "min_m": GRADE_MIN_M,
+                        "limits_pct": list(GRADE_LIMITS)},
         "bytes_total": total,
         "tiles": sizes,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
+    _log(f"  Wegart km: {index['km_way']}; Belag km: {index['km_surface']}; "
+         f"Steigung km: {index['km_grade']}")
     _log(f"  Kacheln: {len(sizes)}, gesamt {total / 1e6:.1f} MB, Median {srt[len(srt) // 2] / 1e3:.0f}"
          f" KB, 90 % {srt[int(len(srt) * 0.9)] / 1e3:.0f} KB, max {srt[-1] / 1e3:.0f} KB; "
          f"{len(comp_sizes)} Komponenten, grösste {index['largest_component_share']:.1%} "

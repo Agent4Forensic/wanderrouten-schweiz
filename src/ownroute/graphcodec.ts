@@ -2,9 +2,12 @@
  * Decoder for the routable hiking-network tiles written by pipeline/trailgraph.py
  * (`data/trailgraph/t/<x>_<y>.bin.gz`). Layout (see `encode_tile` there): "WRG1", then unsigned
  * LEB128 varints; signed values zigzag-encoded; coordinates in 1e-6°, heights in decimetres.
+ * Format 2 (DECISIONS.md 82) adds per edge the kind of way / surface runs and the gradient; tiles
+ * of format 1 are still read (the new values are then "ungeprüft").
  */
 
-export const GRAPH_FORMAT = 1;
+export const GRAPH_FORMAT = 2;
+export const READ_FORMATS = [1, 2];
 export const QUANT = 1_000_000;
 export const TILE_Q = 100_000; // 0.1° in 1e-6° units
 
@@ -31,6 +34,16 @@ export interface GraphEdge {
   lon: Int32Array;
   lat: Int32Array;
   z: Int32Array;
+  /**
+   * Format 2: kind of way and surface along the edge from node a – run lengths in dm (sum = len)
+   * and kind bytes (bits 0–2 way, bits 3–4 surface, see ways.ts). Missing (format 1) = ungeprüft.
+   */
+  runLen?: Uint32Array;
+  runKind?: Uint8Array;
+  /** Format 2: steepest 50 m in % (null = ungeprüft, edge < 20 m) */
+  gradeMax?: number | null;
+  /** Format 2: gradient class per ≈ 50-m window from node a (0 = ungeprüft, 1–5 see ways.ts) */
+  gradeWin?: Uint8Array;
 }
 
 export interface DecodedTile {
@@ -63,7 +76,7 @@ export function decodeTile(buf: Uint8Array): DecodedTile {
     }
   };
   const fmt = rd();
-  if (fmt !== GRAPH_FORMAT) throw new Error(`Kachelformat ${fmt} unbekannt`);
+  if (!READ_FORMATS.includes(fmt)) throw new Error(`Kachelformat ${fmt} unbekannt`);
   const tx = rd();
   const ty = rd();
   const n = rd();
@@ -96,7 +109,29 @@ export function decodeTile(buf: Uint8Array): DecodedTile {
       lat[i] = py;
       z[i] = pz;
     }
-    edges.push({ id, a, b, attr, comp, len, tf, tb, up, down, lon, lat, z });
+    const edge: GraphEdge = { id, a, b, attr, comp, len, tf, tb, up, down, lon, lat, z };
+    if (fmt >= 2) {
+      const r = rd();
+      const runLen = new Uint32Array(r);
+      const runKind = new Uint8Array(r);
+      for (let i = 0; i < r; i++) {
+        runLen[i] = rd();
+        runKind[i] = buf[pos++];
+      }
+      const gm = rd();
+      const wr = rd();
+      const win: number[] = [];
+      for (let i = 0; i < wr; i++) {
+        const v = rd();
+        const cnt = Math.floor(v / 8);
+        for (let k = 0; k < cnt; k++) win.push(v & 7);
+      }
+      edge.runLen = runLen;
+      edge.runKind = runKind;
+      edge.gradeMax = gm === 0 ? null : (gm - 1) / 10;
+      edge.gradeWin = Uint8Array.from(win);
+    }
+    edges.push(edge);
   }
   return { tx, ty, edges };
 }
@@ -111,7 +146,12 @@ export async function gunzipIfNeeded(buf: Uint8Array): Promise<Uint8Array> {
 
 /* ---------- encoder (tests only; mirrors pipeline/trailgraph.encode_tile) ---------- */
 
-export function encodeTile(tx: number, ty: number, edges: GraphEdge[]): Uint8Array {
+export function encodeTile(
+  tx: number,
+  ty: number,
+  edges: GraphEdge[],
+  fmt = GRAPH_FORMAT,
+): Uint8Array {
   const out: number[] = [0x57, 0x52, 0x47, 0x31];
   const vi = (v: number) => {
     if (v < 0 || !Number.isInteger(v)) throw new Error(`varint ${v}`);
@@ -122,7 +162,7 @@ export function encodeTile(tx: number, ty: number, edges: GraphEdge[]): Uint8Arr
     out.push(v);
   };
   const zz = (v: number) => (v >= 0 ? v * 2 : -v * 2 - 1);
-  [GRAPH_FORMAT, tx, ty, edges.length].forEach(vi);
+  [fmt, tx, ty, edges.length].forEach(vi);
   let prev = 0;
   for (const e of [...edges].sort((p, q) => p.id - q.id)) {
     vi(e.id - prev);
@@ -141,6 +181,25 @@ export function encodeTile(tx: number, ty: number, edges: GraphEdge[]): Uint8Arr
       px = e.lon[i];
       py = e.lat[i];
       pz = e.z[i];
+    }
+    if (fmt >= 2) {
+      const lens = e.runLen ?? Uint32Array.of(Math.round(e.len * 10));
+      const kinds = e.runKind ?? Uint8Array.of(0);
+      vi(lens.length);
+      for (let i = 0; i < lens.length; i++) {
+        vi(lens[i]);
+        out.push(kinds[i]);
+      }
+      vi(e.gradeMax == null ? 0 : Math.round(e.gradeMax * 10) + 1);
+      const win = e.gradeWin?.length ? e.gradeWin : Uint8Array.of(0);
+      const rle: [number, number][] = [];
+      for (const c of win) {
+        const last = rle[rle.length - 1];
+        if (last && last[1] === c) last[0]++;
+        else rle.push([1, c]);
+      }
+      vi(rle.length);
+      for (const [cnt, c] of rle) vi(cnt * 8 + c);
     }
   }
   return new Uint8Array(out);

@@ -13,6 +13,7 @@ import type { MapGeoJSONFeature } from "maplibre-gl";
 import {
   coverOf,
   gradientAt,
+  graphFactsAt,
   nearestOnLine,
   slopeClass,
   surroundingsText,
@@ -386,7 +387,7 @@ export function addTacticalImages(map: MlMap): void {
 
 const graphTiles = new Map<string, Promise<GraphEdge[]>>();
 
-function loadGraphTile(tx: number, ty: number): Promise<GraphEdge[]> {
+export function loadGraphTile(tx: number, ty: number): Promise<GraphEdge[]> {
   const key = tileKey(tx, ty);
   let p = graphTiles.get(key);
   if (!p) {
@@ -411,6 +412,8 @@ export interface EdgeHit {
   line: Line3D;
   at: number;
   dist: number;
+  /** length of the (simplified) edge line in metres */
+  length: number;
 }
 
 /** Nearest edge of the swissTLM3D hiking network within `maxDist` metres (tile + close neighbours). */
@@ -431,7 +434,7 @@ export async function nearestEdge(lon: number, lat: number, maxDist = 12): Promi
       const line = asLine(edge);
       const n = nearestOnLine(line, lon, lat);
       if (n.dist <= maxDist && (!best || n.dist < best.dist))
-        best = { edge, line, at: n.at, dist: n.dist };
+        best = { edge, line, at: n.at, dist: n.dist, length: n.length };
     }
   return best;
 }
@@ -492,8 +495,8 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
   root.append(head);
   const dl = document.createElement("dl");
   dl.className = "lift-facts";
-  row(dl, "Wegart", facts.kindLabel, facts.kind == null);
-  row(dl, "Belag", facts.surface, facts.surface === "ungeprüft");
+  const kindDd = row(dl, "Wegart", facts.kindLabel, facts.kind == null);
+  const surfDd = row(dl, "Belag", facts.surface, facts.surface === "ungeprüft");
   if (facts.structure) row(dl, "Bauwerk", facts.structure);
   const cover = coversAt(map, map.project(at));
   if (facts.ground) cover.unshift(facts.ground === "über Fels" ? "fels" : "geroell");
@@ -529,11 +532,23 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
       return;
     }
     const g = gradientAt(hit.line, hit.at);
+    // graph format 2: kind of way and surface straight from swissTLM3D, class of the 50-m window
+    const gf = graphFactsAt(hit.edge, hit.length > 0 ? hit.at / hit.length : 0);
+    if (gf?.way) {
+      kindDd.textContent = gf.way;
+      kindDd.className = "";
+    }
+    if (gf?.surface) {
+      surfDd.textContent = `${gf.surface} (swissTLM3D)`;
+      surfDd.className = "";
+    }
     if (g == null) slope.textContent = "ungeprüft (Abschnitt zu kurz)";
     else {
       slope.textContent = `≈ ${fmtInt(Math.abs(g))} % (${slopeClass(g)}), gemessen über 50 m`;
       slope.className = "";
     }
+    if (gf?.gradeMax != null)
+      row(dl, "Steilste 50 m", `${fmtInt(gf.gradeMax)} % bis zur nächsten Verzweigung`);
     const e = hit.edge;
     stretch.textContent = `${fmtKm(e.len)} bis zur nächsten Verzweigung, ${fmtInt(e.up)} m auf und ${fmtInt(e.down)} m ab (in Gegenrichtung umgekehrt)`;
     stretch.className = "";
