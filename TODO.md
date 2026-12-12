@@ -56,6 +56,9 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - Lösung: Übersicht in Zoomstufen (grob für weit draussen, fein ab Zoom ~10); gemeinsam genutzte Wegstücke nur
     einmal zeichnen, auf das offizielle Wegnetz (swissTLM3D) eingerastet; Klick auf ein Stück zeigt alle Routen
     darauf; die gewählte Route bleibt hervorgehoben von A nach B.
+
+## Vor dem nächsten Release (v0.6.0)
+
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
 - [ ] Screenshots für das README (`docs/screenshots/uebersicht.png`, `route.png`)
 - [ ] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
