@@ -15,6 +15,8 @@ export interface WeatherDay {
   sunH: number | null;
   /** local time "HH:MM" */
   sunset: string | null;
+  /** local time "HH:MM" (optional: older stored answers have none) */
+  sunrise?: string | null;
 }
 export interface WeatherNow {
   temp: number | null;
@@ -36,7 +38,7 @@ export function weatherUrl(lat: number, lon: number, elevation: number | null): 
     longitude: lon.toFixed(4),
     current: "temperature_2m,weather_code,wind_speed_10m",
     daily:
-      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunshine_duration,sunset",
+      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunshine_duration,sunrise,sunset",
     timezone: "Europe/Zurich",
     forecast_days: "7",
   });
@@ -56,6 +58,7 @@ interface OmResponse {
     precipitation_probability_max?: (number | null)[];
     wind_gusts_10m_max?: (number | null)[];
     sunshine_duration?: (number | null)[];
+    sunrise?: (string | null)[];
     sunset?: (string | null)[];
   };
 }
@@ -84,6 +87,7 @@ export function parseWeather(j: OmResponse): Weather {
         gustKmh: at(d.wind_gusts_10m_max, i),
         sunH: sun == null ? null : sun / 3600,
         sunset: at(d.sunset, i)?.slice(11, 16) ?? null,
+        sunrise: at(d.sunrise, i)?.slice(11, 16) ?? null,
       };
     }),
   };

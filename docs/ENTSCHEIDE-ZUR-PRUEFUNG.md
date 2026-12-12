@@ -66,3 +66,21 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 18. **SLF-Lawinenbulletin und Sperrungen noch nicht eingebunden** – DECISIONS Nr. 78; Quellen geprüft, für die
     Desktop-App fehlen Host-Freigaben (Rust) bzw. kurze Cache-Gültigkeit. Offen in TODO.
 19. **Kartenvorlieben neu (`wr.map.v3`), nur die 3D-Wahl übernommen** – damit das Wegnetz bei allen sichtbar ist.
+20. **Wetter (Nr. 80):** **Open-Meteo statt MeteoSchweiz Open Data direkt** – MeteoSchweiz liefert ICON-CH nur als GRIB2 (Backend nötig).
+    Alternative: eigener Dienst/Rust-Dekoder in der Desktop-App.
+21. **Wetter (Nr. 80):** **Abfragepunkt = höchster Punkt je Abschnitt** – Gewitter/Wind/Kälte vorsichtig bewertet; Hitze in tieferen Teilen
+    eines steilen Abschnitts bis ~2 °C unterschätzt. Alternative: Mittelpunkt oder zwei Punkte je Abschnitt (doppelte
+    Datenmenge).
+22. **Wetter (Nr. 80):** **Abschnitte ~2,5 km, höchstens 12** – Alternative: feiner (mehr Punkte, mehr Daten) oder nach Gelände (Grat,
+    Pass) statt nach Länge.
+23. **Wetter (Nr. 80):** **Schwellen und Gewichte** (siehe Nr. 80) sind Faustregeln; UV nie „ungünstig“, Kälte als eigene Gefahr ergänzt
+    (Dezember-Planung), Schnee wie Regen gewichtet.
+24. **Wetter (Nr. 80):** **UV und Tage 6–7 aus `best_match`** (gröber, beschriftet). Alternative: Tage ohne ICON-CH gar nicht bewerten.
+25. **Wetter (Nr. 80):** **Empfehlung:** Suche 05:00–12:00, nicht vor Sonnenaufgang − 30 min, Ziel ≥ 30 min vor Sonnenuntergang, Vorschlag
+    erst ab 30 % und 1 Punkt weniger Risiko; „Übernehmen“ stellt auf „Am Start um“ um (auch wenn vorher „Losfahren
+    um“ gewählt war). Bei ÖV kann der tatsächliche Start durch den Fahrplan früher liegen.
+26. **Wetter (Nr. 80):** **Regler-Bereich 04:00–16:00** und Entprellung 0,45 s; Wetter folgt beim Ziehen sofort als Vorschau (verschobener
+    Plan), Verbindungen erst nach der Pause.
+27. **Wetter (Nr. 80):** **Profil-Band oben im Diagramm** (7 px), Liste im Tagesplaner bei „alles unauffällig“ eingeklappt.
+28. **Wetter (Nr. 80):** **Sonnenaufgang** zusätzlich in der bestehenden Tagesabfrage (`daily=…,sunrise,sunset`): verändert die URL, der
+    1-h-Cache lädt einmal neu.

@@ -2,6 +2,7 @@ import type { Poi, Profile } from "../types";
 import { escapeHtml } from "./format";
 import { POI_COLOR } from "./pois";
 import { POI_LABEL } from "./labels";
+import { levelColor, onWxBand, type BandSeg } from "./wxband";
 
 /* ------------------------------------------------------------------ */
 /* Pure helpers (unit-tested in tests/profile.test.ts)                 */
@@ -209,6 +210,8 @@ export function createProfileChart(
   pois: Poi[],
   onHover: (km: number | null) => void,
   split: ProfileSplit | null = null,
+  /** route id: draw the weather band of the day planner for this route (ui/wxband.ts) */
+  bandKey: string | null = null,
 ): ProfileChart {
   const { d, z } = profile;
   const totalM = d[d.length - 1] ?? 0;
@@ -256,6 +259,7 @@ export function createProfileChart(
 
   let width = 0;
   let curKm: number | null = null;
+  let wxSegs: BandSeg[] = [];
   const xOf = (km: number) =>
     M.left + (totalKm > 0 ? (km / totalKm) * (width - M.left - M.right) : 0);
   const yOf = (m: number) =>
@@ -316,7 +320,19 @@ export function createProfileChart(
       const name = escapeHtml(p.name ?? POI_LABEL[p.kind]);
       marks += `<path class="profile-poi" d="M${x},${base - 1}l-4,-7h8z" fill="${POI_COLOR[p.kind]}"><title>${name}</title></path>`;
     }
+    // weather per section along the top edge (coloured band, tooltip per section)
+    let wx = "";
+    if (wxSegs.length) {
+      wx = `<g class="profile-wx"><text class="profile-wx-label" x="${M.left - 6}" y="8" text-anchor="end">Wetter</text>`;
+      for (const sg of wxSegs) {
+        const x0 = xOf(Math.max(0, sg.fromKm));
+        const x1 = xOf(Math.min(totalKm, sg.toKm));
+        wx += `<rect x="${x0.toFixed(1)}" y="1" width="${Math.max(1, x1 - x0).toFixed(1)}" height="7" rx="1" fill="${levelColor(sg.level)}"><title>${escapeHtml(sg.label)}</title></rect>`;
+      }
+      wx += `</g>`;
+    }
     plot.innerHTML =
+      wx +
       grid +
       `<path class="profile-area" d="${area}"/><path class="profile-line" d="${line}"/>` +
       (back
@@ -418,10 +434,19 @@ export function createProfileChart(
     }
   });
   ro.observe(el);
+  const offBand = bandKey
+    ? onWxBand((b) => {
+        const next = b && b.routeId === bandKey ? b.segs : [];
+        if (!next.length && !wxSegs.length) return;
+        wxSegs = next;
+        render();
+      })
+    : () => undefined;
 
   return {
     el,
     destroy() {
+      offBand();
       ro.disconnect();
       if (raf) cancelAnimationFrame(raf);
       raf = 0;

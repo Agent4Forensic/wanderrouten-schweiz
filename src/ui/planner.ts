@@ -146,7 +146,7 @@ function render(
       body.querySelector<HTMLElement>(".trip")!,
       r,
       t,
-      { date: d.date, sunset: d.sunset },
+      { date: d.date, sunset: d.sunset, sunrise: d.sunrise ?? null },
       alive,
     );
 }

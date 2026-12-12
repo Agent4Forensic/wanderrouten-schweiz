@@ -1024,6 +1024,82 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       **Nicht geprüft:** Wahrheitsgehalt der OSM-Angaben; kantonale Feiertage; Kalender-Export (.ics) trägt die Zeile
       als Text mit.
 
+80. **Wetter unterwegs je Routenabschnitt, Startzeit-Regler** (Wunsch Jan, 2026-12-12; TODO „Wetter entlang der
+    geplanten Wanderung“).
+    - **Startzeit-Regler** (`src/logic/startdial.ts`, `src/ui/trip.ts`): Unter „Am Start um / Losfahren um“ ein
+      Schieber (04:00–16:00, eine gespeicherte Zeit ausserhalb erweitert den Bereich) mit grosser Zeitanzeige und
+      Knöpfen −1 h, −10, −5, +5, +10, +1 h (Touch-Grösse 44 px). Tastatur am Schieber: Pfeile ±5 min, mit Umschalt
+      ±10 min, Bild auf/ab ±1 h, Pos1/Ende an die Enden. Das Zeitfeld bleibt für die genaue Eingabe; beide sind
+      verbunden. Anzeige und Wetter je Abschnitt folgen sofort (ohne Anfrage, Vorschau um die Verschiebung);
+      Zeitplan und Verbindungen werden 0,45 s nach der letzten Änderung neu berechnet (Fahrplan Cache-First wie
+      Nr. 66), damit beim Ziehen keine Anfrageserie entsteht.
+    - **Quelle: Open-Meteo, Modell `meteoswiss_icon_seamless`** = MeteoSchweiz ICON-CH1 (1 km, 33 h) und danach
+      ICON-CH2 (2 km, 120 h). Begründung: stündliche Werte mit Höhenbezug (`elevation`, Temperatur auf die Höhe
+      umgerechnet), mehrere Koordinaten in einer Anfrage, JSON mit offenem CORS, schon in der App und in der
+      Desktop-Freigabe (`wr-net`) – kein neuer Host, kein Rust-Build. MeteoSchweiz Open Data liefert ICON-CH nur als
+      GRIB2-Dateien (STAC); das braucht einen Dekoder und grosse Downloads bzw. ein Backend – für eine reine
+      Browser-App ohne Server ungeeignet. Bedingungen Open-Meteo: nicht-kommerziell frei (< 10'000 Aufrufe/Tag),
+      Daten CC BY 4.0 mit Link „Weather data by Open-Meteo.com“ neben den Daten; MeteoSchweiz-Daten CC BY.
+      ICON-CH liefert keinen UV-Index und kein `lightning_potential`: UV kommt aus Open-Meteo `best_match` in
+      derselben Anfrage; Gewitter werden aus Wettercode und CAPE bewertet. Reicht ICON-CH nicht bis zum Tag (Tag 6/7
+      im Tagwähler), wird der ganze Tag aus `best_match` genommen und als „gröberes Globalmodell“ beschriftet.
+    - **Wenige Anfragen:** Route in gleich lange Abschnitte von ~2,5 km (höchstens 12; längere Routen bekommen
+      längere Abschnitte). Je Abschnitt ein Punkt: der **höchste Profilpunkt** mit seiner Höhe (Gewitter, Wind und
+      Kälte sind dort am stärksten). Koordinaten auf 0,001° (~100 m), Höhe auf 10 m gerundet. **Eine Anfrage je
+      Route, Tag und Gehrichtung** (`start_date = end_date`, 24 Stunden), gültig 1 h (Cache-First). Modellstand aus
+      `api.open-meteo.com/data/meteoswiss_icon_ch{1,2}/static/meta.json` (`last_run_initialisation_time`, 1 h):
+      angezeigt wird der Lauf von ICON-CH1, wenn er das Ende der Wanderung noch abdeckt, sonst ICON-CH2; dazu die
+      Abrufzeit und „ältere gespeicherte Vorhersage“, wenn der Server nicht erreichbar war. Startzeit-Änderungen und
+      die Empfehlung rechnen nur lokal.
+    - **Zeitplan je Abschnitt:** Gehzeit nach Schweizer Formel auf dem Profil in Gehrichtung (bei Hin und zurück mit
+      Rückweg, bei „andersherum“ umgedreht), auf die Gehzeit des Tagesplans skaliert; Pausen verschieben die Uhr
+      (Pause genau auf einer Grenze zählt zum früheren Abschnitt). Bewertet werden alle Stunden, die man laut Plan im
+      Abschnitt ist; fehlt eine Stunde (z. B. nach Mitternacht), steht „keine Vorhersage für diese Zeit“ (grau).
+    - **Schwellen (eigene Faustregel, keine Warnung), Stufe 1 = Vorsicht (gelb), 2 = ungünstig (rot):**
+      - Gewitter: Wettercode 95–99 → 2; CAPE ≥ 1'000 J/kg und Regen ≥ 30 % → 2; CAPE ≥ 400 J/kg und Regen ≥ 20 %
+        oder CAPE ≥ 1'500 J/kg → 1. (CAPE < 300 schwach, 1'000–2'500 kräftig; ohne Auslöser/Schauer entsteht selten
+        ein Gewitter, darum mit Regenwahrscheinlichkeit kombiniert.)
+      - Regen: ≥ 2,5 mm/h (WMO „mässig“) oder ≥ 70 % mit ≥ 0,5 mm/h → 2; ≥ 40 % oder ≥ 0,3 mm/h → 1.
+        Schnee (Codes 71–77, 85, 86): ≥ 1 mm/h Wasser → 2, sonst 1.
+      - Böen: ≥ 70 km/h → 2 (Bft 8–9, auf Graten gefährlich), ≥ 50 km/h → 1 (Bft 7) – gleich wie die Tagesbewertung
+        (`rateDay`).
+      - Gefühlte Temperatur: ≥ 30 °C → 2, ≥ 26 °C → 1; ≤ −20 °C → 2, ≤ −10 °C → 1.
+      - UV-Index ≥ 6 (WHO „hoch“) → 1, nie 2 (Sonnenschutz hilft).
+    - **Darstellung:** Im Tagesplaner „Wetter unterwegs“ zwischen Regler und Zeitplan: Zusammenfassung („2 ungünstig,
+      1 mit Vorsicht von 7 Abschnitten“), je Abschnitt km, Uhrzeit dort, Höhe, kurze Begründung („Gewitterrisiko ab
+      14 Uhr · Böig ab 10 Uhr“) und Werte (Temperatur, gefühlt, Regen %, mm, CAPE ab 100, Böen, UV, Sonnenanteil).
+      Sind alle unauffällig, ist die Liste eingeklappt. Im **Höhenprofil** ein farbiges Band oben (grün/gelb/rot/grau,
+      Tooltip je Abschnitt, in Profilrichtung; bei „andersherum“ gespiegelt). **Karte:** eigener Zusatz
+      `src/ui/weathermap.ts` (gelb/rot als weicher Saum unter der Route, unauffällige Abschnitte nicht gezeichnet);
+      noch nicht eingehängt, weil die Kartendateien gerade bearbeitet werden – eine Zeile `attachWeatherLayer(map)`
+      in `app.ts` neben `attachLifts`.
+    - **Empfehlung** (`adviseStart`): Risiko = Summe über die Stunden im Abschnitt (minutengenau) × Gewicht je Gefahr
+      und Stufe (Gewitter 3/10, Böen 2/6, Regen/Schnee 1/4, Hitze 1/3, Kälte 0,5/2, UV 0,5). Gesucht wird jede
+      Startzeit 05:00–12:00 in 10-min-Schritten, aber nicht vor der Dämmerung (Sonnenaufgang − 30 min, aus
+      Open-Meteo `daily`) und nur mit Ziel ≥ 30 min vor Sonnenuntergang; die ganze Wanderung muss in der Vorhersage
+      liegen. Vorschlag nur, wenn das Risiko um mindestens 1 Punkt und 30 % sinkt; bei Gleichstand die Zeit am
+      nächsten zur gewählten. Text: „Früher starten – um 07:40 am Start statt 08:30, um Gewitterrisiko ab 13 Uhr bei
+      km 9,6–11,9 (bis 2'678 m) zu meiden“, mit Suchbereich und Punkten, Knopf „Übernehmen“ (setzt „Am Start um“ auf
+      die Zeit) – nie automatisch. Ist etwas rot und keine Zeit deutlich besser: „anderen Tag oder kürzere Route
+      erwägen“.
+    - **Unsicherheit sichtbar:** „Vorhersage = Modellschätzung, keine Warnung. Im Gebirge kann das Wetter lokal stark
+      abweichen; Gewitter entstehen kleinräumig und rasch. Vor dem Start aktuelle Warnungen bei MeteoSchweiz prüfen.“,
+      dazu Modell, Modelllauf, Abrufzeit und Quellenlink. Angezeigt wird nur für einen Tag von heute bis +6 mit echten
+      Daten; sonst bleibt der Bereich leer (bei Netzfehler ein Satz „gerade nicht erreichbar“).
+    - Code: `src/logic/routeweather.ts` (Logik, Anfrage), `src/logic/startdial.ts`, `src/ui/routeweather.ts`,
+      `src/ui/wxband.ts` (geteilter Zustand Planer → Profil/Karte), `src/ui/weathermap.ts`, `src/styles/weather.css`;
+      geändert `src/ui/trip.ts`, `src/ui/profile.ts` (Band, neuer optionaler Parameter), `src/ui/detail.ts` (Route-ID
+      ans Profil), `src/ui/planner.ts` und `src/logic/weather.ts` (Sonnenaufgang).
+    - **Tests:** Vitest `tests/routeweather.test.ts` (Abschnitte, Uhrzeiten mit Pausen, Anfrage-URL/Bündelung,
+      Parser ICON-CH/Fallback/leer, Modelllauf, Zeitzone, alle Schwellen, Abschnittsbewertung, Risiko, Empfehlung inkl.
+      Sonnenuntergang, Dämmerung, fehlende Daten), `tests/startdial.test.ts` (Schritte, Bereich, Tasten, Entprellung).
+      Von Hand (Playwright, Vite :5176): echte Vorhersage Hardergrat/Eiger Trail (Dezember: alles unauffällig, Band
+      grün); mit einer im Test eingespielten Gewitterlage (nur Testantwort, nicht in der App) Band rot/gelb an der
+      richtigen Stelle auch bei umgedrehter Richtung, Vorschlag 07:40 statt 08:30, „Übernehmen“ setzt die Zeit,
+      danach kein Vorschlag mehr; Knöpfe ±1 h und Tasten ±5/±10/−60 ändern Zeit und Zeitplan.
+      **Nicht geprüft:** Karten-Zusatz im Browser (nicht eingehängt), Desktop-App, Sommerlage mit echten Gewittern,
+      Treffsicherheit der Schwellen.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

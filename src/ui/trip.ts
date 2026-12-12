@@ -44,6 +44,9 @@ import {
 import { buildIcs } from "../logic/ics";
 import { downloadText } from "../logic/gpx";
 import { showToast } from "./toast";
+import { walkedProfile } from "./profile";
+import { createWeatherPanel, type WxContext } from "./routeweather";
+import { debounce, dialRange, keyStep, stepLabel, stepTime, STEPS } from "../logic/startdial";
 import {
   recommend,
   reverseMinutes,
@@ -61,6 +64,8 @@ import {
 export interface TripDay {
   date: string;
   sunset: string | null;
+  /** for the start-time suggestion (not before dawn) */
+  sunrise?: string | null;
 }
 
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
@@ -92,7 +97,36 @@ export function tripHtml(): string {
         <input type="time" class="trip-time-in" step="300" value="${p.time}" required>
       </label>
     </div>
+    ${dialHtml(p)}
+    <div class="trip-wx" aria-live="polite" hidden></div>
     <div class="trip-out" aria-live="polite"><p class="muted">Zeitplan wird berechnet …</p></div>
+  </div>`;
+}
+
+const anchorText = (p: TripPrefs) => (p.anchor === "depart" ? "Losfahren um" : "Am Start um");
+
+/** Start-time control: slider (5-min steps) and buttons for ±5 min, ±10 min and ±1 h. */
+function dialHtml(p: TripPrefs): string {
+  const v = hmToMin(p.time);
+  const { lo, hi } = dialRange(v);
+  const btn = (d: number) =>
+    `<button type="button" class="trip-step" data-d="${d}" aria-label="${stepLabel(d)}">${stepLabel(d).replace(" min", "")}</button>`;
+  const ticks: string[] = [];
+  for (let t = lo; t <= hi; t += 180) ticks.push(`<span>${minToHm(t)}</span>`);
+  return `<div class="trip-dial" role="group" aria-label="Startzeit einstellen">
+    <div class="trip-dial-row">
+      ${STEPS.filter((d) => d < 0)
+        .map(btn)
+        .join("")}
+      <output class="trip-dial-val" aria-hidden="true"><strong>${p.time}</strong><span>${anchorText(p)}</span></output>
+      ${STEPS.filter((d) => d > 0)
+        .map(btn)
+        .join("")}
+    </div>
+    <input type="range" class="trip-range" min="${lo}" max="${hi}" step="5" value="${v}"
+      aria-label="Startzeit, ${anchorText(p)}" aria-valuetext="${p.time}">
+    <div class="trip-dial-scale" aria-hidden="true">${ticks.join("")}</div>
+    <p class="trip-dial-hint">Pfeiltasten ±5 min, mit Umschalt ±10 min, Bild auf/ab ±1 h</p>
   </div>`;
 }
 
@@ -107,6 +141,20 @@ export function fillTrip(
   const modeBtns = [...root.querySelectorAll<HTMLButtonElement>(".trip-mode [data-mode]")];
   const sel = root.querySelector<HTMLSelectElement>(".trip-anchor-sel")!;
   const inp = root.querySelector<HTMLInputElement>(".trip-time-in")!;
+  const range = root.querySelector<HTMLInputElement>(".trip-range")!;
+  const dialVal = root.querySelector<HTMLElement>(".trip-dial-val")!;
+  const wx = createWeatherPanel(
+    root.querySelector<HTMLElement>(".trip-wx")!,
+    (hm) => {
+      // suggestion accepted by the user: trailhead time = suggested start
+      sel.value = "arrive";
+      setTime(hmToMin(hm), true);
+      update({ anchor: "arrive", time: hm });
+    },
+    alive,
+  );
+  /** start time of the last computed plan (for the instant weather preview) */
+  let shownTime: number | null = null;
   let seq = 0;
   const choice: Choice = { reverse: null, park: null };
   let plan: DayPlan | null = null;
@@ -132,6 +180,8 @@ export function fillTrip(
           out.innerHTML = res.html;
           plan = res.plan;
           setCurrentPlan(plan);
+          shownTime = hmToMin(p.time);
+          wx.update(res.wx);
         }
       })
       .finally(() => {
@@ -156,11 +206,49 @@ export function fillTrip(
       n.click();
     });
   });
-  sel.addEventListener("change", () =>
-    update({ anchor: sel.value === "depart" ? "depart" : "arrive" }),
-  );
+  sel.addEventListener("change", () => {
+    update({ anchor: sel.value === "depart" ? "depart" : "arrive" });
+    setTime(hmToMin(loadPrefs().time), false);
+  });
   inp.addEventListener("change", () => {
-    if (/^\d{2}:\d{2}$/.test(inp.value)) update({ time: inp.value.slice(0, 5) });
+    if (/^\d{2}:\d{2}$/.test(inp.value)) {
+      setTime(hmToMin(inp.value), false);
+      update({ time: inp.value.slice(0, 5) });
+    }
+  });
+  // start-time control: display and weather follow at once, timetable queries are debounced
+  const later = debounce((hm: string) => update({ time: hm }), 450);
+  /** show `min` in input, slider and label; `commit` stores and recomputes (debounced) */
+  function setTime(min: number, commit: boolean): void {
+    const hm = minToHm(min);
+    const p = loadPrefs();
+    const anchorTxt = anchorText({ ...p, anchor: sel.value === "depart" ? "depart" : "arrive" });
+    const { lo, hi } = dialRange(min);
+    range.min = String(lo);
+    range.max = String(hi);
+    range.value = String(min);
+    range.setAttribute("aria-valuetext", hm);
+    range.setAttribute("aria-label", `Startzeit, ${anchorTxt}`);
+    inp.value = hm;
+    dialVal.innerHTML = `<strong>${hm}</strong><span>${anchorTxt}</span>`;
+    if (!commit) return;
+    if (shownTime != null) wx.preview(min - shownTime);
+    later(hm);
+  }
+  const current = () => Number(range.value);
+  root
+    .querySelectorAll<HTMLButtonElement>(".trip-step")
+    .forEach((b) =>
+      b.addEventListener("click", () => setTime(stepTime(current(), Number(b.dataset.d)), true)),
+    );
+  range.addEventListener("input", () => setTime(stepTime(current(), 0), true));
+  range.addEventListener("keydown", (e) => {
+    const k = keyStep(e.key, e.shiftKey);
+    if (k == null) return;
+    e.preventDefault();
+    const v =
+      k === "lo" ? Number(range.min) : k === "hi" ? Number(range.max) : stepTime(current(), k);
+    setTime(v, true);
   });
   run();
 }
@@ -291,13 +379,14 @@ async function computeAndRender(
   day: TripDay,
   p: TripPrefs,
   choice: Choice,
-): Promise<{ html: string; plan: DayPlan | null }> {
+): Promise<{ html: string; plan: DayPlan | null; wx: WxContext | null }> {
   const prof = t.properties.profile;
   // no elevation profile for this track: no timetable from guesses
   if (!prof?.d?.length)
     return {
       html: `<p class="muted">Für diese Route fehlt das Höhenprofil – ohne es gibt es keinen Zeitplan.</p>`,
       plan: null,
+      wx: null,
     };
   // ---- variant: walking direction and (by car) where to park
   const oneWay = r.type === "one-way";
@@ -618,7 +707,16 @@ async function computeAndRender(
     <span class="muted small">Hinfahrt, Wanderung und Rückfahrt mit Abfahrt, Gleis und Umstiegen für Kalender-App oder Handy.</span></p>`;
   const html = `${strat}${sum}${tl}${lightHtml}${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
     <p class="trip-src">Gehzeit nach Schweizer Formel ohne Pausen. Pausen sind Vorschläge nach Faustregel (Mittag ${BREAK_MIN.lunch} min an Hütte/Restaurant nahe Halbzeit, kurz ${BREAK_MIN.short} min an Aussichtspunkt oder Brunnen) an Orten aus OpenStreetMap; Öffnungszeiten aus OpenStreetMap${extractDateText(t.properties.osm_extract?.timestamp) ? ` (Stand des Auszugs ${extractDateText(t.properties.osm_extract?.timestamp)})` : ""}, für den gewählten Tag ausgewertet; sie können veraltet sein, beim Betrieb nachfragen. ${src}</p>${ics}`;
-  return { html, plan: dayPlan };
+  const wx: WxContext = {
+    route: r,
+    date: day.date,
+    sunset: day.sunset,
+    sunrise: day.sunrise ?? null,
+    chart: walkedProfile(prof, r),
+    reverse,
+    hike,
+  };
+  return { html, plan: dayPlan, wx };
 }
 
 /** "Am Start um" with a walk from the stop: the stop must be reached `walkMin` earlier. */

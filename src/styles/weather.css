@@ -1,0 +1,207 @@
+/* Start-time control and "Wetter unterwegs" in the day planner (ui/trip.ts, ui/routeweather.ts) */
+
+.trip-dial {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.trip-dial-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.trip-step {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trip-step {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .trip-dial-row {
+    flex-wrap: wrap;
+  }
+  .trip-dial-val {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .trip-step {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+  }
+}
+.trip-step:hover {
+  border-color: var(--c-link);
+}
+.trip-step:focus-visible,
+.trip-range:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.trip-dial-val {
+  min-width: 5.2em;
+  text-align: center;
+  line-height: 1.1;
+}
+.trip-dial-val strong {
+  display: block;
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.trip-dial-val span {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.trip-range {
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.trip-dial-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trip-dial-hint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  text-align: center;
+}
+
+.trip-wx {
+  margin: 0 0 var(--sp-3);
+}
+.wx-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.wx-chip {
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.wx-chip.lv-0 {
+  color: #2f8f4e;
+}
+.wx-chip.lv-1 {
+  color: #9a6a0c;
+}
+.wx-chip.lv-2 {
+  color: #b93a32;
+}
+.wx-advice {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 4px solid #d89b1d;
+  background: var(--c-surface-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--fs-sm);
+}
+.wx-advice p {
+  margin: 0 0 var(--sp-1);
+}
+.wx-list > summary {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.wx-secs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+}
+.wx-sec {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.wx-sec + .wx-sec {
+  border-top: 1px solid var(--c-border);
+}
+.wx-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+.wx-main {
+  min-width: 0;
+}
+.wx-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+}
+.wx-time {
+  font-variant-numeric: tabular-nums;
+}
+.wx-sec.lv-2 .wx-why {
+  color: #b93a32;
+  font-weight: 600;
+}
+.wx-sec.lv-1 .wx-why {
+  color: #9a6a0c;
+}
+.wx-vals {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.wx-src {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+/* coloured band in the elevation profile (ui/profile.ts) */
+.profile-wx rect {
+  stroke: var(--c-surface);
+  stroke-width: 1;
+}
+.profile-wx-label {
+  font-size: 10px;
+  fill: var(--c-text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .wx-chip.lv-1,
+  .wx-sec.lv-1 .wx-why {
+    color: #e0b04a;
+  }
+  .wx-chip.lv-2,
+  .wx-sec.lv-2 .wx-why {
+    color: #f07a70;
+  }
+}

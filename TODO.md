@@ -30,20 +30,23 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Neue Funktionen (Wunsch Jan, 2026-12-12)
 
-- [ ] **Wetter entlang der geplanten Wanderung** (Wunsch Jan, 2026-12-12) – nur, wenn eine konkrete Wanderung
-      (Route + Tag) geplant ist und echte Vorhersagedaten vorliegen; sonst nichts anzeigen.
-  - Vorhersage für die Orte und Uhrzeiten, an denen man laut Gehzeitplan ist (Zeitplan aus Startzeit +
+- [x] **Wetter entlang der geplanten Wanderung** (DECISIONS Nr. 80): Wetter je Abschnitt zur geplanten Uhrzeit
+      (ICON-CH über Open-Meteo, eine Anfrage je Route und Tag), Band im Höhenprofil, Karten-Hervorhebung,
+      Startzeit-Regler (±5/±10 min, ±1 h), Empfehlung mit „Übernehmen“, Unsicherheit und Modelllauf sichtbar.
+  - [ ] Offen: Schatten aus echten Daten (Wald/Ausrichtung/Sonnenstand); Grate eigens erkennen; Schwellen nach einem
+        Sommer mit echten Gewitterlagen prüfen; Karten-Hervorhebung im Browser/Desktop ansehen.
+  - Ursprünglicher Wunsch (Details):
+    - Vorhersage für die Orte und Uhrzeiten, an denen man laut Gehzeitplan ist (Zeitplan aus Startzeit +
     Schweizer Gehzeitformel + Pausen; Höhe berücksichtigen). Quelle: offene Vorhersage mit Höhen- und
     Stundenwerten (MeteoSchweiz Open Data/ICON-CH bzw. Open-Meteo), Cache-First, Stand und Quelle sichtbar.
-  - Je Routenabschnitt markieren: Regen-/Gewittergefahr (Wahrscheinlichkeit, Menge), starke Sonne/Hitze
+    - Je Routenabschnitt markieren: Regen-/Gewittergefahr (Wahrscheinlichkeit, Menge), starke Sonne/Hitze
     (Temperatur, UV, Schatten nur aus echten Daten, z. B. Wald/Ausrichtung/Sonnenstand), Wind auf Graten.
     Farbig im Profil und auf der Karte, mit kurzer Begründung.
-  - Startzeit-Regler: einfacher Drehregler/Schieber für die Startzeit, in 5-/10-min-Schritten und stundenweise;
+    - Startzeit-Regler: einfacher Drehregler/Schieber für die Startzeit, in 5-/10-min-Schritten und stundenweise;
     Zeitplan, Wetter je Abschnitt und Verbindungen (Tagesplaner) passen sich sofort an.
-  - Empfehlung „Früher starten (z. B. 07:10), um Gewitter ab 14 Uhr am Grat zu vermeiden“ – als Vorschlag mit
+    - Empfehlung „Früher starten (z. B. 07:10), um Gewitter ab 14 Uhr am Grat zu vermeiden“ – als Vorschlag mit
     Begründung, nie automatisch.
-  - Unsicherheit klar zeigen (Vorhersage ist Schätzung, Stand der Modellrechnung, Bergwetter lokal anders).
-
+    - Unsicherheit klar zeigen (Vorhersage ist Schätzung, Stand der Modellrechnung, Bergwetter lokal anders).
 - [ ] **Haltestellen mit Linien auf der Karte** (Wunsch Jan, 2026-12-12): sehen, wo Busse und Bahnen halten und
       welche Linien genau dort stoppen.
   - Haltestellen (Bus, Tram, Bahn, Schiff, Bergbahn) als ruhige Symbole ab passendem Zoom; Klick zeigt alle

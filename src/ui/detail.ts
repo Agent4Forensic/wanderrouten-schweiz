@@ -430,6 +430,7 @@ export function mountDetail(
       p !== one
         ? { km: one.d[one.d.length - 1] / 1000, z: one.z[one.z.length - 1], kind: "turnaround" }
         : profileSplit(p, turn),
+      r.id,
     );
     cardHost.replaceChildren(chart.el);
     const lenKm = p.d[p.d.length - 1] / 1000;

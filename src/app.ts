@@ -21,6 +21,7 @@ import { mountDetail } from "./ui/detail";
 import { mountHikelog } from "./ui/hikelog";
 import { attachRouteLayers } from "./map/layers";
 import { attachLifts } from "./map/lifts";
+import { attachWeatherLayer } from "./ui/weathermap";
 import { showToast } from "./ui/toast";
 import { mountOwnRoute } from "./ownroute/ui";
 import { mountHome } from "./ui/home";
@@ -66,6 +67,7 @@ async function start(): Promise<void> {
     await mapReady;
     attachRouteLayers(map, overview, $("legend"));
     attachLifts(map, $("legend"));
+    attachWeatherLayer(map);
     mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));
     afterRoutes();
     // deep link: #route=<id>
