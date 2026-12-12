@@ -24,7 +24,8 @@ def _km(m: float) -> str:
     return f"{m / 1000:.1f}"
 
 
-def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str) -> None:
+def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str,
+                 cat_stats: dict[str, int] | None = None, routes: list[dict] | None = None) -> None:
     counts: dict[str, int] = {}
     for o in outcomes:
         counts[o.status] = counts.get(o.status, 0) + 1
@@ -112,4 +113,23 @@ def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str) -> Non
             if len(rejected) > 8:
                 lines.append(f"  - … {len(rejected) - 8} weitere")
         lines.append("")
+    if cat_stats is not None and routes is not None:
+        tiers: dict[str, int] = {}
+        regions: dict[str, int] = {}
+        for r in routes:
+            tiers[r["tier"]] = tiers.get(r["tier"], 0) + 1
+            regions[r["region"]] = regions.get(r["region"], 0) + 1
+        lines += [
+            "## Katalog (SchweizMobil- und OSM-Wanderrouten)",
+            "",
+            "Auswahlregeln: pipeline/catalog.py (Kopfkommentar). Zähler der Auswahl:",
+            "",
+            *[f"- {k}: {v}" for k, v in sorted(cat_stats.items())],
+            "",
+            "Routen in routes.json nach Stufe: "
+            + ", ".join(f"{k}: {v}" for k, v in sorted(tiers.items())),
+            "",
+            "Nach Region: " + ", ".join(f"{k}: {v}" for k, v in sorted(regions.items())),
+            "",
+        ]
     REPORT.write_text("\n".join(lines), encoding="utf-8")

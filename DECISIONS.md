@@ -183,6 +183,40 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     das heutige Datum und entfernt „will ich“; das Datum lässt sich in der Detailansicht ändern. Alles liegt
     lokal (`localStorage`) und lässt sich über „Meine Daten“ als JSON exportieren.
 
+## Ausbau v0.3 – tausende Routen (2026-12-12)
+
+41. **Katalog aus OSM** (Wunsch Jan, 2026-12-12: „Tausende Routen sind kein Problem … erarbeite Stück für Stück
+    alle Wanderrouten“). Drei Stufen (`tier`):
+    - **empfohlen:** kuratierte Klassiker, jeweils mit öffentlicher Quelle (`why_url`);
+    - **schweizmobil:** offizielles signalisiertes Netz „Wanderland Schweiz“ (Betreiber/Website an der
+      OSM-Relation);
+    - **osm:** weitere benannte Wanderrelationen (nwn/rwn/lwn/iwn).
+
+    Regeln und Zähler stehen in `pipeline/catalog.py` und `pipeline/report.md`. Annahmen: Tagesetappen von
+    2–45 km, bei osm erst ab 4 km, weil kürzere Relationen meist nur Wegweiser-Abschnitte sind. Lücken
+    höchstens 300 m bzw. 5 %. Mindestens 80 % in der Schweiz (Kantonsgrenzen swisstopo). Duplikate (gleiche
+    Enden, Länge ±10 %) werden entfernt, die höhere Stufe bleibt.
+42. **„Gut bewertet“ lässt sich mit offenen Daten nicht belegen** (Bewertungsportale sind nicht offen). Als
+    belegbare Signale dienen:
+    - die redaktionelle Empfehlung mit Quelle;
+    - ein Wikidata-Eintrag der Route („bekannt“);
+    - Aussichtspunkte und benannte Gipfel am Weg (OSM, ≤ 250 m), Grundlage des Filters „Aussicht“;
+    - ÖV-Anschluss an Start und Ziel.
+
+    Die eigene Bewertung bleibt in der App.
+43. **Datenformat für tausende Routen:** `routes.json` enthält nur die Übersicht (ca. 1 KB je Route). Quellen,
+    Links, Hinweise und SAC-Anteile stehen in `data/tracks/<id>.geojson` (`properties.detail`). Tracks werden mit
+    Douglas–Peucker 3 m und 5 Nachkommastellen gespeichert; Kennzahlen werden auf voller Auflösung berechnet.
+    Die Höhenprofil-Antworten der Katalogrouten liegen gzip-komprimiert in `pipeline/cache/http-bulk/` und
+    sind nicht versioniert (zu gross); ein Neuaufbau holt sie bei swisstopo neu.
+44. **„Start ab“:** jeder Bahnhof der Schweiz (`data/places.json`, OSM railway=station/halt) oder der eigene
+    Standort (nur auf Klick, bleibt lokal), Radius als Luftlinie zum Routenstart. ÖV-Reisezeiten sind nicht
+    eingebaut: Dafür gibt es keine offene Schnittstelle ohne Schlüssel, und die App läuft lokal. Der Filter
+    „ÖV am Start“ zeigt nur, ob eine Haltestelle in der Nähe liegt.
+45. **Betreiberangaben** (`distance`/`ascent`/`duration` an der OSM-Relation) werden separat als „Angabe
+    Betreiber (OSM)“ gezeigt, nur zum Vergleich. Sie beziehen sich teils auf die ganze Route statt auf die
+    Etappe.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |

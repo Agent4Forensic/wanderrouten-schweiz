@@ -61,15 +61,23 @@ def cached_get_json(
 
 
 def cached_post_json(
-    url: str, params: dict[str, Any], payload: Any, cache_dir: Path = HTTP_CACHE, pause_s: float = 0.3
+    url: str, params: dict[str, Any], payload: Any, cache_dir: Path = HTTP_CACHE, pause_s: float = 0.3,
+    compress: bool = False,
 ) -> tuple[Any, str]:
-    """POST a JSON payload; cached like cached_get_json (key includes the payload)."""
+    """POST a JSON payload; cached like cached_get_json (key includes the payload).
+    compress=True stores gzip files (used for the large, unversioned catalogue cache)."""
+    import gzip
+
     cache_dir.mkdir(parents=True, exist_ok=True)
     key_params = {**params, "_payload_sha256": hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()).hexdigest()}
-    path = cache_dir / f"{_key(url, key_params)}.json"
+    path = cache_dir / f"{_key(url, key_params)}.json{'.gz' if compress else ''}"
     if path.exists():
-        entry = json.loads(path.read_text(encoding="utf-8"))
+        if compress:
+            with gzip.open(path, "rt", encoding="utf-8") as f:
+                entry = json.load(f)
+        else:
+            entry = json.loads(path.read_text(encoding="utf-8"))
         return entry["body"], entry["retrieved"]
     if os.environ.get("WANDER_OFFLINE") == "1":
         raise OfflineCacheMiss(f"not cached: POST {url} {params}")
@@ -88,7 +96,12 @@ def cached_post_json(
         resp.raise_for_status()
     body = resp.json()
     retrieved = dt.date.today().isoformat()
-    path.write_text(json.dumps({"url": url, "params": key_params, "retrieved": retrieved,
-                                "body": body}, ensure_ascii=False), encoding="utf-8")
+    text = json.dumps({"url": url, "params": key_params, "retrieved": retrieved, "body": body},
+                      ensure_ascii=False)
+    if compress:
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        path.write_text(text, encoding="utf-8")
     time.sleep(pause_s)
     return body, retrieved

@@ -9,6 +9,8 @@ PIPELINE = ROOT / "pipeline"
 CACHE = PIPELINE / "cache"
 OSM_DIR = CACHE / "osm"
 HTTP_CACHE = CACHE / "http"
+# catalogue routes (thousands of profiles): gzip, not versioned
+HTTP_CACHE_BULK = CACHE / "http-bulk"
 DATA = ROOT / "data"
 TRACKS = DATA / "tracks"
 SEED_FILE = PIPELINE / "seed_routes.yaml"

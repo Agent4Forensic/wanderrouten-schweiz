@@ -26,14 +26,21 @@ class Seed:
     sac_hint: str
     via: tuple[str, ...] = field(default_factory=tuple)
     osm_relation: int | None = None  # editorial pin after manual review (see report)
+    why: str | None = None  # short reason for the recommendation (German)
+    source_url: str | None = None  # public source naming it a recommended/classic hike
 
     @property
     def name_re(self) -> re.Pattern[str]:
         return re.compile(self.osm_name, re.IGNORECASE)
 
 
-def load_seeds(path: Path = SEED_FILE) -> list[Seed]:
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))["routes"]
+def load_seeds(path: Path | None = None) -> list[Seed]:
+    """Curated seeds: seed_routes.yaml plus seed_routes_more.yaml (if present), or one given file."""
+    paths = [path] if path else [SEED_FILE, SEED_FILE.with_name("seed_routes_more.yaml")]
+    raw = []
+    for p in paths:
+        if p.exists():
+            raw += yaml.safe_load(p.read_text(encoding="utf-8"))["routes"]
     seeds: list[Seed] = []
     seen: set[str] = set()
     for r in raw:
@@ -51,6 +58,8 @@ def load_seeds(path: Path = SEED_FILE) -> list[Seed]:
                 osm_name=r["osm_name"], type_hint=r["type_hint"], sac_hint=r["sac_hint"],
                 via=tuple(r.get("via") or ()),
                 osm_relation=r.get("osm_relation"),
+                why=r.get("why"),
+                source_url=r.get("source_url"),
             )
         )
     return seeds

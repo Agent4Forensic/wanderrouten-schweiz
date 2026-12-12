@@ -7,6 +7,7 @@ Selection (OSM tags):
   stop        highway=bus_stop | public_transport=platform+bus=yes (only near start/end)
   water       amenity=drinking_water
   viewpoint   tourism=viewpoint (only named ones)
+  peak        natural=peak (only named ones) – with viewpoints the basis of the "Aussicht" filter
 
 A POI is attached to a route if it lies within ``NEAR_TRACK_M`` of the track (transport stops: within
 ``NEAR_END_M`` of start or end). Ways (buildings) are reduced to the mean of their nodes.
@@ -25,10 +26,12 @@ from .config import OSM_DIR, PBF_FILE
 from .elevation import to_lv95
 from .geo import Coord
 
+POI_VERSION = 2  # bump when the selection changes (cache key)
 NEAR_TRACK_M = 250.0
 NEAR_END_M = 400.0
 KEEP_TAGS = ("name", "ele", "website", "contact:website", "phone", "opening_hours", "operator",
-             "capacity", "beds", "description", "wikipedia", "wikidata")
+             "capacity", "beds", "description", "wikipedia", "wikidata", "natural", "railway",
+             "aerialway", "public_transport")
 
 
 @dataclass
@@ -55,6 +58,8 @@ def classify(tags: dict[str, str]) -> str | None:
         return "water"
     if t("tourism") == "viewpoint" and t("name"):
         return "viewpoint"
+    if t("natural") == "peak" and t("name"):
+        return "peak"
     return None
 
 
@@ -67,6 +72,7 @@ def read_pois(box: tuple[float, float, float, float]) -> list[Poi]:
         ("amenity", "restaurant"), ("amenity", "cafe"), ("amenity", "biergarten"),
         ("amenity", "drinking_water"), ("railway", "station"), ("railway", "halt"),
         ("aerialway", "station"), ("highway", "bus_stop"), ("public_transport", "platform"),
+        ("natural", "peak"),
     )
     fp = (
         osmium.FileProcessor(str(PBF_FILE), osmium.osm.NODE | osmium.osm.WAY)
@@ -102,7 +108,7 @@ def read_pois(box: tuple[float, float, float, float]) -> list[Poi]:
 
 
 def cached_pois(checksum: str, box: tuple[float, float, float, float]) -> list[Poi]:
-    key = hashlib.sha256(json.dumps([round(v, 3) for v in box]).encode()).hexdigest()[:12]
+    key = hashlib.sha256(json.dumps([POI_VERSION, [round(v, 3) for v in box]]).encode()).hexdigest()[:12]
     path = OSM_DIR / f"pois_{checksum[:12]}_{key}.json.gz"
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8") as f:
@@ -189,3 +195,25 @@ def pois_for_track(coords: list[Coord], pois: list[Poi]) -> list[dict]:
         seen.add(k)
         uniq.append(o)
     return uniq
+
+
+class PoiGrid:
+    """Coarse lon/lat grid so each track only looks at POIs near its bounding box."""
+
+    CELL = 0.02
+
+    def __init__(self, pois: list[Poi]):
+        self.cells: dict[tuple[int, int], list[Poi]] = {}
+        for p in pois:
+            self.cells.setdefault((int(p.lon / self.CELL), int(p.lat / self.CELL)), []).append(p)
+
+    def near(self, coords: list[Coord], pad_deg: float = 0.01) -> list[Poi]:
+        xs = [c[0] for c in coords]
+        ys = [c[1] for c in coords]
+        x0, x1 = int((min(xs) - pad_deg) / self.CELL), int((max(xs) + pad_deg) / self.CELL)
+        y0, y1 = int((min(ys) - pad_deg) / self.CELL), int((max(ys) + pad_deg) / self.CELL)
+        out: list[Poi] = []
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                out.extend(self.cells.get((x, y), ()))
+        return out

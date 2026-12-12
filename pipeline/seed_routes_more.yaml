@@ -1,0 +1,1127 @@
+# Erweiterte Empfehlungsliste – NUR SUCHHINWEISE, KEINE DATEN.
+#
+# Ergänzt pipeline/seed_routes.yaml um weitere bekannte, gut bewertete Tageswanderungen bzw.
+# einzelne bekannte Etappen aus allen Landesteilen (keine Duplikate der dortigen 32 Routen).
+#
+# Herkunft: Jede Route wird von mindestens einer öffentlichen Quelle als empfohlene oder klassische
+# Wanderung genannt (MySwitzerland/Schweiz Tourismus, SchweizMobil, Schweizer Wanderwege, SAC-Tourenportal,
+# regionale und lokale Tourismusorganisationen, Bergbahnen, Wildnispark Zürich, ZVV/Zürcher Wanderwege,
+# SRF). Übernommen wurden nur Name, Start/Ziel und die Quell-URL; keine Beschreibungen, Bewertungen
+# oder Bilder. «why» ist eine eigene, kurze Zusammenfassung. Abgerufen am 2026-12-12.
+# Zeiten, Sperrungen und Wegzustand können sich ändern; massgebend ist die Quelle bzw. die Signalisation.
+#
+# Felder wie in seed_routes.yaml, zusätzlich:
+#   source_url  öffentliche Quelle, die die Route empfiehlt (Stand 2026-12-12)
+#   why         kurze sachliche Begründung (deutsch)
+# Ortsangaben: "Name" oder "Objektart: Name" (swisstopo SearchServer); alle Start-, Ziel- und
+# Zwischenpunkte wurden am 2026-12-12 mit pipeline.geocode.resolve_together geprüft.
+routes:
+  # ---------------- Wallis ----------------
+  - id: hoehenweg-graechen-saas-fee
+    name: Höhenweg Grächen – Saas-Fee (Balfrin-Höhenweg)
+    region: Wallis
+    start: "Übrige Bahnen: Hannigalp"
+    end: "Ort: Saas-Fee"
+    osm_name: "gr(ä|ae)chen.*saas|balfrin|h(ö|oe)henweg gr(ä|ae)chen"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://www.saas-fee.ch/blog/2020/09/hoehenweg-graechen-saas-fee/
+    why: "Saas-Fee Tourismus: langer Höhenweg unter der Balfrin-Gruppe, Etappe der Tour Monte Rosa"
+  - id: gornergrat-riffelsee
+    name: Gornergrat – Riffelsee – Riffelalp
+    region: Wallis
+    start: "Aussichtspunkt: Gornergrat"
+    end: "Ort: Riffelalp"
+    via: ["See: Riffelsee", Riffelberg]
+    osm_name: "riffelsee|gornergrat"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-se/experiences/route/descent-from-gornergrat-via-lake-riffel/
+    why: "MySwitzerland: Abstieg vom Gornergrat am Riffelsee vorbei mit Matterhorn-Spiegelung"
+  - id: edelweissweg-hoehbalmen
+    name: Edelweissweg Zermatt – Trift – Höhbalmen
+    region: Wallis
+    start: Zermatt
+    end: Zermatt
+    via: ["Lokalname swisstopo: Trift", Höhbalmen, "Ort: Zmutt"]
+    osm_name: "edelwei(ss|ß)|h(ö|oe)hbalmen"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://zermatt.ch/en/Media/Planning-hikes-tours/Edelweiss-Trail-Hoehbalmen-Nr.-30
+    why: "Zermatt Tourismus: Rundweg Nr. 30 über Trift und Höhbalmen mit Blick auf die Matterhorn-Nordwand"
+  - id: loetschberg-suedrampe
+    name: Lötschberger Südrampe Hohtenn – Ausserberg
+    region: Wallis
+    start: "Ort: Hohtenn"
+    end: "Ort: Ausserberg"
+    via: [Bietschtal]
+    osm_name: "s(ü|ue)drampe"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.bls.ch/en/freizeit-und-ferien/ausfluege/loetschberg-suedrampe
+    why: "BLS: Höhenweg entlang der Lötschberg-Bergstrecke, Teilstück Hohtenn – Ausserberg"
+  - id: belalp-haengebruecke-riederalp
+    name: Belalp – Hängebrücke – Riederalp
+    region: Wallis
+    start: "Ort: Belalp"
+    end: "Ort: Riederalp"
+    via: ["Gebiet: Üsser Aletschji", Riederfurka]
+    osm_name: "h(ä|ae)ngebr(ü|ue)cke|belalp.*riederalp"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://maps.aletscharena.ch/en/tour/hiking-trail/hike-from-belalp-over-the-suspension-bridge-to-riederalp-via-silbersand/23155378/
+    why: "Aletsch Arena: Hängebrücke über die Massaschlucht vor der Zunge des Aletschgletschers"
+  - id: maerjelensee
+    name: Fiescheralp – Tälligrattunnel – Märjelensee
+    region: Wallis
+    start: "Ort: Fiescheralp"
+    end: "Ort: Fiescheralp"
+    via: [Gletscherstube, "Gebiet: Märjela"]
+    osm_name: "m(ä|ae)rjelen?"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://maps.aletscharena.ch/de/tour/wanderung/rundwanderung-von-der-fiescheralp-durch-den-taelligrattunnel-zur-maerjela/50965964/
+    why: "Aletsch Arena: Rundweg durch den Tälligrattunnel zu den Märjelenseen am Aletschgletscher"
+  - id: albinen-leitern
+    name: Albinenleitern Leukerbad – Albinen
+    region: Wallis
+    start: "Ort: Leukerbad"
+    end: "Ort: Albinen"
+    osm_name: "albinen"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://leukerbad.ch/en/tour/from-leukerbad-to-albinen-via-the-historical-albinen-ladders-28448853
+    why: "Leukerbad Tourismus: historischer Weg über acht Holzleitern; nur für Schwindelfreie"
+  - id: lac-bleu-arolla
+    name: Arolla – Lac Bleu – La Gouille
+    region: Wallis
+    start: "Ort: Arolla"
+    end: "Ort: Arolla"
+    via: ["See: Le Lac Bleu", "Ort: La Gouille", "Ort: Pramousse"]
+    osm_name: "lac bleu"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.valdherens.ch/en/the-blue-lake-loop-fp47870
+    why: "Val d'Hérens Tourismus: Rundweg zum Lac Bleu im Val d'Arolla"
+  - id: stockalperweg-gondo
+    name: Stockalperweg Simplon Dorf – Gondo
+    region: Wallis
+    start: "Ort: Simplon Dorf"
+    end: "Ort: Gondo"
+    via: [Gabi]
+    osm_name: "stockalper"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.brig-simplon.ch/en/tour/viastockalper-stockalperweg-simplon-dorf-gondo-gorge-gondo
+    why: "Brig-Simplon Tourismus: ViaStockalper, historischer Säumerweg durch die Gondoschlucht"
+  - id: lacs-de-fenetre
+    name: Ferret – Lacs de Fenêtre – Grand-St-Bernard
+    region: Wallis
+    start: "Ort: Ferret"
+    end: "Gebaeude: Hospice du Grand-Saint-Bernard"
+    via: ["See: Lacs de Fenêtre"]
+    osm_name: "fen(ê|e)tre"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.saint-bernard.ch/en/activities/n-16-ferret-lacs-de-fenetre-grand-st-bernard-2213/
+    why: "Pays du Saint-Bernard: Wanderung Nr. 16 über die Lacs de Fenêtre zum Hospiz"
+  - id: sentier-de-salanfe
+    name: Sentier de Salanfe
+    region: Wallis
+    start: "Van d'en Haut"
+    end: "Van d'en Haut"
+    via: ["Auberge de Salanfe", "See: Lac de Salanfe"]
+    osm_name: "salanfe"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.valais.ch/en/explore/activities/hiking/hikes/sentier-de-salanfe
+    why: "Valais/Wallis Promotion: Aufstieg zum Lac de Salanfe unter den Dents du Midi"
+  - id: hoehenweg-almagelleralp
+    name: Höhenweg Kreuzboden – Almagelleralp – Saas-Almagell
+    region: Wallis
+    start: Kreuzboden
+    end: "Ort: Saas-Almagell"
+    via: [Almagelleralp]
+    osm_name: "almagell"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-ch/experiences/route/hoehenweg-almagelleralp/
+    why: "MySwitzerland: Höhenweg im Saastal mit Blick auf die Mischabelgruppe"
+  - id: cabane-de-moiry
+    name: Lac de Moiry – Cabane de Moiry
+    region: Wallis
+    start: "Staumauer: Moiry"
+    end: Cabane de Moiry
+    via: ["See: Lac de Moiry"]
+    osm_name: "moiry"
+    type_hint: out-and-back
+    sac_hint: T3
+    source_url: https://www.valdanniviers.ch/en/V3730/things-to-see-and-do/summer/grimentz-barrage-moiry-cabin-no-11
+    why: "Val d'Anniviers Tourismus: Hüttenweg über die Moräne zum Moirygletscher"
+  - id: bisse-du-levron
+    name: Bisse du Levron (Verbier)
+    region: Wallis
+    start: Les Ruinettes
+    end: Les Ruinettes
+    via: [La Marlénaz]
+    osm_name: "bisse du levron"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.verbier.ch/en/discover/explore-activities/sports-activities/walks-and-hikes/all-hiking-routes-and-walks/bisse-du-levron-verbier-en-2794021/
+    why: "Verbier Tourismus: flacher Suonenweg über dem Val de Bagnes"
+  - id: niwaerch-ausserberg
+    name: Suonenweg Niwärch – Gorperi – Undra
+    region: Wallis
+    start: "Ort: Ausserberg"
+    end: "Ort: Ausserberg"
+    via: [Niwärch]
+    osm_name: "niw(ä|ae)rch|gorperi"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.valais.ch/en/explore/activities/hiking/bisses/niwarch-gorperi-undra
+    why: "Valais/Wallis Promotion: Rundweg entlang dreier Suonen über dem Baltschiedertal"
+  - id: lac-de-taney
+    name: Le Flon – Lac de Taney
+    region: Wallis
+    start: "Ort: Le Flon"
+    end: "Ort: Le Flon"
+    via: [Prélagine, "See: Lac de Taney"]
+    osm_name: "taney"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://schweizmobil.ch/en/hiking-in-switzerland/route-216
+    why: "SchweizMobil: Route 216 zum autofreien Bergsee im Chablais"
+  # ---------------- Berner Oberland ----------------
+  - id: maennlichen-kleine-scheidegg
+    name: Panoramaweg Männlichen – Kleine Scheidegg
+    region: Berner Oberland
+    start: Männlichen
+    end: Kleine Scheidegg
+    osm_name: "m(ä|ae)nnlichen.*scheidegg|panoramaweg m(ä|ae)nnlichen"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en/experiences/route/from-the-maennlichen-to-the-kleine-scheidegg/
+    why: "MySwitzerland: fast ebener Panoramaweg vor Eiger, Mönch und Jungfrau"
+  - id: gruetschalp-muerren
+    name: Grütschalp – Mürren
+    region: Berner Oberland
+    start: Grütschalp
+    end: "Ort: Mürren"
+    via: [Winteregg]
+    osm_name: "gr(ü|ue)tschalp.*m(ü|ue)rren"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/gruetschalp-muerren-weg/
+    why: "MySwitzerland: leichter Höhenweg mit Blick auf das Jungfrau-Dreigestirn"
+  - id: lobhornhuette
+    name: Sulwald – Lobhornhütte
+    region: Berner Oberland
+    start: Sulwald
+    end: Lobhornhütte
+    osm_name: "lobhorn"
+    type_hint: out-and-back
+    sac_hint: T2
+    source_url: https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/lobhornhuette-2147000259/berg-und-alpinwandern/von-sulwald-293/
+    why: "SAC-Tourenportal: Hüttenzustieg zum Aussichtsbalkon gegenüber Eiger, Mönch und Jungfrau"
+  - id: engstligenfaelle
+    name: Engstligenfälle – Engstligenalp
+    region: Berner Oberland
+    start: "Ort: Unter dem Birg"
+    end: "Ort: Engstligenalp"
+    osm_name: "engstligen"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/engstligen-falls-engstligenalp/
+    why: "MySwitzerland: Bergweg entlang der Engstligenfälle auf die Hochebene Engstligenalp"
+  - id: lauenensee-geltenhuette
+    name: Lauenensee – Geltenhütte – Lauenensee
+    region: Berner Oberland
+    start: Lauenensee
+    end: Lauenensee
+    via: [Geltenhütte]  # Geltenschuss nicht im swisstopo-Index
+    osm_name: "lauenensee|gelten"
+    type_hint: loop
+    sac_hint: T3
+    source_url: https://www.gstaad.ch/en/plan-book/tour/detail/lake-lauenen-geltenhuette-sac-lake-lauenen
+    why: "Gstaad Tourismus: Rundweg zum Geltenschuss und zur Geltenhütte SAC"
+  - id: gasterntal
+    name: Kandersteg – Gasterntal – Selden
+    region: Berner Oberland
+    start: "Ort: Kandersteg"
+    end: "Selden, Hotel Gasterntal"
+    via: [Chluse]
+    osm_name: "gastern|l(ö|oe)tschberg[ -]?panorama"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-gb/experiences/route/loetschberg-panoramaweg-56_02/
+    why: "MySwitzerland: Lötschberg-Panoramaweg, Etappe durch die Chluse ins Gasterntal"
+  - id: iseltwald-giessbach
+    name: Uferweg Iseltwald – Giessbach
+    region: Berner Oberland
+    start: "Ort: Iseltwald"
+    end: Giessbach
+    osm_name: "giessbach|iseltwald"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-us/destinations/iseltwald/
+    why: "MySwitzerland: Uferweg am Brienzersee zu den Giessbachfällen"
+  - id: first-grosse-scheidegg
+    name: First – Grosse Scheidegg
+    region: Berner Oberland
+    start: "Gipfel: First"
+    end: Grosse Scheidegg
+    osm_name: "first.*gro(ss|ß)e scheidegg|marmot"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://jungfrauregion.swiss/fr/ete/tracks/piste-des-marmottes-first-grosse-scheidegg-no-17/
+    why: "Jungfrau Region: Höhenweg Nr. 17 unter Schwarzhorn und Wetterhorn"
+  - id: planplatten-kaeserstatt
+    name: Planplatten – Käserstatt (Hasliberg)
+    region: Berner Oberland
+    start: Planplatten
+    end: Käserstatt
+    osm_name: "planplatten|k(ä|ae)serstatt"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.interlaken.ch/en/experiences/tour/family-hike-with-views
+    why: "Interlaken Tourismus: Familienwanderung mit Aussicht über dem Haslital"
+  - id: lauterbrunnen-stechelberg
+    name: Tal der 72 Wasserfälle Lauterbrunnen – Stechelberg
+    region: Berner Oberland
+    start: "Ort: Lauterbrunnen"
+    end: "Ort: Stechelberg"
+    via: [Staubbachfall, Trümmelbachfälle]
+    osm_name: "lauterbrunnen.*stechelberg|72"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/valley-of-the-72-waterfalls-lauterbrunnen-stechelberg/
+    why: "MySwitzerland: flacher Talweg vorbei an Staubbach- und Trümmelbachfällen"
+  - id: panorama-rundweg-thunersee-2
+    name: Panorama-Rundweg Thunersee Sigriswil – Interlaken
+    region: Berner Oberland
+    start: "Ort: Sigriswil"
+    end: "Ort: Interlaken"
+    via: ["Ort: Merligen", Beatushöhlen]
+    osm_name: "panorama[ -]?rundweg thunersee"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://schweizmobil.ch/de/wanderland/route-26/etappe-2
+    why: "SchweizMobil: Panorama-Rundweg Thunersee (Route 26), Etappe 2 am Nordufer"
+  - id: lauteraarhuette
+    name: Grimsel Hospiz – Lauteraarhütte
+    region: Berner Oberland
+    start: Grimsel Hospiz
+    end: Lauteraarhütte
+    via: ["See: Grimselsee"]
+    osm_name: "lauteraar"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.grimselwelt.ch/en/ausfluege/wanderung-lauteraarhuette/
+    why: "Grimselwelt: Hüttenweg am Grimselsee entlang ins Vorfeld des Unteraargletschers"
+  # ---------------- Westschweiz ----------------
+  - id: rochers-de-naye
+    name: Jaman – Rochers de Naye
+    region: Genferseegebiet
+    start: "Gebaeude: Buvette de Jaman"
+    end: Rochers de Naye
+    via: [Grottes de Naye]
+    osm_name: "rochers[ -]de[ -]naye"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en/experiences/route/rochers-de-naye-mountain-with-a-view/
+    why: "MySwitzerland: Gipfelaufstieg durch die Grottes de Naye mit Blick auf den Genfersee"
+  - id: dent-de-vaulion
+    name: Dent de Vaulion
+    region: Genferseegebiet
+    start: "Ort: Le Pont"
+    end: "Ort: Le Pont"
+    via: [Dent de Vaulion]
+    osm_name: "vaulion"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.myvalleedejoux.ch/en/V1323/la-dent-de-vaulion
+    why: "Vallée de Joux Tourismus: Rundweg auf den Aussichtsgipfel über dem Lac de Joux"
+  - id: mont-tendre
+    name: Mont Tendre – Mollendruz – Marchairuz
+    region: Genferseegebiet
+    start: Col du Mollendruz
+    end: Col du Marchairuz
+    via: [Mont Tendre]
+    osm_name: "mont[ -]tendre"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/mont-tendre-from-mollendruz-to-marchairuz/
+    why: "MySwitzerland: Jurakamm-Wanderung über den höchsten Gipfel des Schweizer Juras"
+  - id: lac-lioson
+    name: Col des Mosses – Lac Lioson
+    region: Genferseegebiet
+    start: Col des Mosses
+    end: "See: Lac Lioson"
+    osm_name: "lioson"
+    type_hint: out-and-back
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en/destinations/lac-lioson/
+    why: "MySwitzerland: Bergsee unter dem Pic Chaussy, nur zu Fuss erreichbar"
+  - id: pont-de-nant-derborence
+    name: Pont de Nant – Pas de Cheville – Derborence
+    region: Genferseegebiet
+    start: Pont de Nant
+    end: "See: Lac de Derborence"
+    via: ["Lokalname swisstopo: Anzeinde", Pas de Cheville]
+    osm_name: "derborence|pas de cheville"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/pont-de-nant-nach-derborence/
+    why: "MySwitzerland: Passwanderung unter den Diablerets zum Bergsturzsee Derborence"
+  - id: chasseron
+    name: Le Chasseron ab Sainte-Croix
+    region: Genferseegebiet
+    start: "Ort: Ste-Croix"
+    end: "Ort: Ste-Croix"
+    via: ["Gipfel: Le Chasseron"]
+    osm_name: "chasseron"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://yverdonlesbainsregion.ch/en/itineraire/the-chasseron-1608m/
+    why: "Yverdon-les-Bains Région: Rundweg auf den Chasseron im Waadtländer Jura"
+  - id: kaiseregg
+    name: Schwarzsee – Kaiseregg
+    region: Freiburg
+    start: Riggisalp
+    end: "Ort: Schwarzsee"
+    via: [Kaiseregg]
+    osm_name: "kaiseregg"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://www.myswitzerland.com/en/experiences/route/from-lake-schwarz-to-the-kaiseregg-home-mountain/
+    why: "MySwitzerland: Gipfeltour über dem Schwarzsee mit Sicht auf Berner und Walliser Alpen"
+  - id: mont-vully
+    name: Mont Vully
+    region: Freiburg
+    start: "Ort: Sugiez"
+    end: "Ort: Sugiez"
+    via: [Mont Vully]
+    osm_name: "vully"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.regionmurtensee.ch/en/V2179/hike-on-the-mont-vully
+    why: "Region Murtensee: Rundweg durch Rebberge auf den Vully über dem Drei-Seen-Land"
+  - id: moleson-crete
+    name: Plan-Francey – Crête du Moléson
+    region: Freiburg
+    start: Plan-Francey
+    end: "Ort: Moléson-sur-Gruyères"
+    via: ["Hauptgipfel: Le Moléson"]
+    osm_name: "mol(é|e)son"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.moleson.ch/rando/crete/
+    why: "Moléson-Bahnen: Gratweg auf den Greyerzer Hausberg"
+  - id: gorges-de-l-areuse
+    name: Gorges de l'Areuse Noiraigue – Boudry
+    region: Jura
+    start: "Ort: Noiraigue"
+    end: "Ort: Boudry"
+    via: ["Ort: Champ-du-Moulin"]
+    osm_name: "areuse"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/through-the-areuse-gorge/
+    why: "MySwitzerland: Schluchtweg mit vielen Brücken über die Areuse"
+  - id: combe-grede-chasseral
+    name: Combe Grède – Chasseral
+    region: Jura
+    start: "Ort: Saint-Imier"
+    end: "Ort: Saint-Imier"
+    via: [Combe Grède, "Hauptgipfel: Chasseral"]
+    osm_name: "combe[ -]gr(è|e)de|chasseral"
+    type_hint: loop
+    sac_hint: T3
+    source_url: https://www.j3l.ch/en/V1594/things-to-do/sport-leisure/hiking/the-combe-grede
+    why: "Jura & Drei-Seen-Land: Aufstieg durch die Naturschutzschlucht Combe Grède auf den Chasseral"
+  - id: saint-ursanne-boucle
+    name: Rundweg ab Saint-Ursanne
+    region: Jura
+    start: "Ort: St-Ursanne"
+    end: "Ort: St-Ursanne"
+    via: ["Ort: La Caquerelle", "Ort: Outremont"]
+    osm_name: "st[ -]ursanne|clos du doubs"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.j3l.ch/en/V1739/things-to-do/sport-leisure/hiking/a-looping-route-starting-from-st-ursanne
+    why: "Jura & Drei-Seen-Land: Rundweg über die Höhen am Doubsbogen"
+  - id: etang-de-la-gruere
+    name: Étang de la Gruère – Saignelégier
+    region: Jura
+    start: Moulin de la Gruère
+    end: "Ort: Saignelégier"
+    via: [Étang de la Gruère]
+    osm_name: "gru(è|e)re"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/from-etang-de-la-gruere-to-saignelegier-nature-adventure-in-horse-country/
+    why: "MySwitzerland: leichte Wanderung durch Hochmoor und Weiden der Freiberge"
+  # ---------------- Graubünden ----------------
+  - id: bahnerlebnisweg-albula
+    name: Bahnerlebnisweg Albula Preda – Bergün
+    region: Graubünden
+    start: "Ort: Preda"
+    end: "Ort: Bergün"
+    osm_name: "bahnerlebnisweg|albula"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.berguen-filisur.graubuenden.ch/en/overview/tours/albula-railway-adventure-trail
+    why: "Bergün Filisur Tourismus: Themenweg entlang der UNESCO-Albulabahn mit Viadukten und Kehrtunnels"
+  - id: caumasee-ruinaulta
+    name: Caumasee – Conn – Il Spir (Ruinaulta)
+    region: Graubünden
+    start: "Ort: Flims Waldhaus"
+    end: "Ort: Flims Waldhaus"
+    via: [Caumasee, "Ort: Conn", Il Spir]
+    osm_name: "caumasee|il spir|ruinaulta"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.graubuenden.ch/en/tours/circular-route-lake-cauma-rhine-gorge-swiss-grand-canyon
+    why: "Graubünden Ferien: Rundweg vom Caumasee zur Aussichtsplattform über der Rheinschlucht"
+  - id: lai-da-tuma
+    name: Oberalppass – Lai da Tuma (Rheinquelle)
+    region: Graubünden
+    start: Oberalppass
+    end: Oberalppass
+    via: ["See: Lai da Tuma"]
+    osm_name: "lai da tuma|rheinquelle|tomasee"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://schweizmobil.ch/en/hiking-in-switzerland/route-676
+    why: "SchweizMobil: Route 676 zur Rheinquelle am Lai da Tuma; Sperrung wegen Felssturz beachten"
+  - id: fuorcla-surlej-roseg
+    name: Murtèl – Fuorcla Surlej – Val Roseg – Pontresina
+    region: Graubünden
+    start: Murtèl
+    end: "Ort: Pontresina"
+    via: [Fuorcla Surlej, Roseg Gletscher]
+    osm_name: "fuorcla surlej|roseg"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.maps.engadin.ch/en/tour/hiking-trail/corvatsch-murtel-fuorcla-surlej-val-roseg/23436602/
+    why: "Engadin St. Moritz: Passübergang mit Blick auf die Berninagruppe, Abstieg durchs Val Roseg"
+  - id: lunghin-wasserscheide
+    name: Maloja – Pass Lunghin – Bivio
+    region: Graubünden
+    start: Maloja
+    end: "Ort: Bivio"
+    via: ["See: Lägh dal Lunghin", "Pass: Pass dal Lunghin", Septimerpass]
+    osm_name: "lunghin"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en/experiences/route/water-divide-on-the-lunghin-pass/
+    why: "MySwitzerland: dreifache Wasserscheide am Lunghinpass zwischen Inn, Maira und Julia"
+  - id: silsersee-uferweg
+    name: Seeuferweg Sils – Isola – Maloja
+    region: Graubünden
+    start: "Ort: Sils/Segl Maria"
+    end: Maloja
+    via: ["Ort: Isola"]
+    osm_name: "silsersee|sils.*maloja"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://graubuenden.ch/en/tours/seeuferweg-sils-isola-maloja
+    why: "Graubünden Ferien: flacher Uferweg am Silsersee"
+  - id: alp-gruem-cavaglia
+    name: Alp Grüm – Lagh da Palü – Cavaglia
+    region: Graubünden
+    start: Alp Grüm
+    end: "Ort: Cavaglia"
+    via: ["See: Lagh da Palü"]
+    osm_name: "pal(ü|u)|cavaglia"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://valposchiavo.ch/en/explore/tou_4kq_fdfdecbe
+    why: "Valposchiavo Turismo: Abstieg am Palüsee vorbei entlang der Berninabahn"
+  - id: margunet
+    name: Nationalpark-Rundweg Margunet
+    region: Graubünden
+    start: Stabelchod
+    end: "Ort: Il Fuorn"
+    via: [Margunet]
+    osm_name: "margunet"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/margunet/
+    why: "MySwitzerland: Naturlehrpfad im Schweizerischen Nationalpark mit Aussicht über das Ofenpassgebiet"
+  - id: weissfluhjoch-strelapass
+    name: Weissfluhjoch – Felsenweg – Strelapass
+    region: Graubünden
+    start: Weissfluhjoch
+    end: Strelapass  # Mittelstation Höhenweg nicht im swisstopo-Index
+    osm_name: "felsenweg|strela"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.graubuenden.ch/en/tours/weissfluhjoch-felsenweg-strelapass-gross-schiahorn-hohenweg
+    why: "Graubünden Ferien: Felsenweg über Davos zum Strelapass"
+  - id: hoernli-urdental-rothorn
+    name: Arosa Hörnli – Urdental – Parpaner Rothorn
+    region: Graubünden
+    start: "Hörnli"
+    end: Parpaner Rothorn
+    via: [Urdenfürggli]
+    osm_name: "urden"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://maps.arosalenzerheide.swiss/de/tour/bergwanderrouten/hoernli-bergstation-urdental-parpaner-rothorn/24071653/
+    why: "Arosa Lenzerheide: Übergang zwischen Arosa und Lenzerheide durchs Urdental"
+  - id: viaspluga-viamala
+    name: ViaSpluga Thusis – Viamala – Andeer
+    region: Graubünden
+    start: "Ort: Thusis"
+    end: "Ort: Andeer"
+    via: ["Graben: Viamala", "Ort: Zillis"]
+    osm_name: "viaspluga|via ?mala"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://www.schweizmobil.ch/en/wanderland/routes/etappe-01143.html
+    why: "SchweizMobil: ViaSpluga, Etappe 1 durch die Viamala-Schlucht"
+  - id: heidiweg-maienfeld
+    name: Heidiweg Maienfeld
+    region: Graubünden
+    start: "Ort: Maienfeld"
+    end: "Ort: Maienfeld"
+    via: [Heididorf, "Ort: Rofels"]
+    osm_name: "heidi"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://outdoor.heidiland.com/en/tour/theme-trail/heidi-trail/23430720/
+    why: "Heidiland Tourismus: Themenweg durch die Rebberge zum Heididorf; familientauglich"
+  - id: val-d-uina
+    name: Uinaschlucht Sur En – Uina Dadaint
+    region: Graubünden
+    start: "Ort: Sur En"
+    end: Uina Dadaint  # Fortsetzung zum Schlinigpass (Italien) nicht im swisstopo-Index
+    osm_name: "uina"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://www.engadin.com/en/tours/through-the-uina-gorge-to-italy
+    why: "Engadin Scuol Zernez: in den Fels gehauener Weg durch die Uinaschlucht (hier bis Uina Dadaint; Fortsetzung zum Schlinigpass in Italien)"
+  - id: sentiero-panoramico-bregaglia
+    name: Sentiero Panoramico Casaccia – Soglio
+    region: Graubünden
+    start: "Ort: Casaccia"
+    end: "Ort: Soglio"
+    via: ["Ort: Roticcio", Durbegia]
+    osm_name: "sentiero panoramico"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.bregaglia.ch/en/our-tips/71-sentiero-panoramico-from-casaccia-to-soglio
+    why: "Bregaglia Turismo: Höhenweg auf der Sonnenseite des Bergells"
+  - id: greina-diesrut
+    name: Vrin – Pass Diesrut – Greina – Terrihütte
+    region: Graubünden
+    start: Puzzatsch
+    end: Camona da Terri
+    via: [Pass Diesrut, Plaun la Greina]
+    osm_name: "greina|diesrut"
+    type_hint: one-way
+    sac_hint: T3
+    source_url: https://www.graubuenden.ch/en/tours/2-day-hike-greina-high-plateau
+    why: "Graubünden Ferien: Etappe über den Diesrut auf die Greina-Hochebene"
+  # ---------------- Tessin ----------------
+  - id: strada-alta-airolo-osco
+    name: Strada Alta Leventina Airolo – Osco
+    region: Tessin
+    start: "Ort: Airolo"
+    end: "Ort: Osco"
+    via: ["Ort: Altanca", "Ort: Deggio"]
+    osm_name: "strada alta"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/trans-swiss-trail-2_25/
+    why: "MySwitzerland: Trans Swiss Trail Etappe 25 auf der Strada Alta über der Leventina"
+  - id: monte-san-giorgio
+    name: Sentiero del Monte San Giorgio
+    region: Tessin
+    start: "Ort: Meride"
+    end: "Ort: Meride"
+    via: [Monte San Giorgio, Serpiano]
+    osm_name: "san giorgio"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/sentiero-del-monte-san-giorgio/
+    why: "MySwitzerland: Rundweg am UNESCO-Welterbe Monte San Giorgio"
+  - id: sentiero-dell-olivo
+    name: Sentiero dell'olivo Castagnola – Gandria
+    region: Tessin
+    start: "Ort: Castagnola"
+    end: "Ort: Gandria"
+    osm_name: "olivo|olive"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.luganoregion.com/en/theme-trail/details/The-Olive-Grove-Trail/58645146.html
+    why: "Lugano Region: Themenweg durch Olivenhaine am Luganersee"
+  - id: cardada-cimetta
+    name: Cardada – Cimetta – Alpe Vegnasca
+    region: Tessin
+    start: Cardada
+    end: Cardada
+    via: ["Gipfel: Cimetta", Vegnasca]
+    osm_name: "cardada|cimetta"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.ascona-locarno.com/en/hike/details/Cardada-Cimetta-Alpe-Vegnasca-Cardada/63037667
+    why: "Ascona-Locarno Turismo: Aussichtsrunde hoch über dem Lago Maggiore"
+  - id: val-piora-laghi
+    name: Seenrunde Val Piora
+    region: Tessin
+    start: Piora
+    end: Piora
+    via: ["See: Lago Ritóm", "See: Lago di Tom", "See: Lago Cadagno"]
+    osm_name: "piora"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.bellinzonaevalli.ch/en/hike/details/Val-Piora-lakes-route/41746144.html
+    why: "Bellinzona e Valli Turismo: Seenrunde im Val Piora über der Leventina"
+  - id: val-bavona
+    name: Val Bavona Foroglio – San Carlo
+    region: Tessin
+    start: Foroglio
+    end: San Carlo
+    via: ["Ort: Sonlerto"]
+    osm_name: "bavona"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.ascona-locarno.com/en/hike/details/Val-Bavona-Foroglio-San-Carlo/67018087
+    why: "Ascona-Locarno Turismo: Talwanderung zu den Steindörfern des Val Bavona"
+  - id: via-del-mercato
+    name: Via del Mercato Camedo – Intragna
+    region: Tessin
+    start: "Ort: Camedo"
+    end: "Ort: Intragna"
+    via: ["Ort: Borgnone", "Ort: Verdasio"]
+    osm_name: "via del mercato"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.schweizmobil.ch/en/hiking-in-switzerland/routes/route-0631.html
+    why: "SchweizMobil: Route 631, historischer Saumweg durchs Centovalli"
+  - id: monte-generoso
+    name: Sentiero del Monte Generoso
+    region: Tessin
+    start: Bellavista
+    end: Bellavista
+    via: ["Alpe Génor", "Aussichtspunkt: Monte Generoso"]
+    osm_name: "generoso"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/sentiero-del-monte-generoso
+    why: "MySwitzerland: Rundweg ab Bellavista auf den Monte Generoso"
+  - id: tremorgio-campolungo
+    name: Lago Tremorgio – Passo Campolungo – Capanna Leìt
+    region: Tessin
+    start: "See: Lago Tremorgio"
+    end: "See: Lago Tremorgio"
+    via: [Passo Campolungo, Capanna Leit]
+    osm_name: "tremorgio|campolungo"
+    type_hint: loop
+    sac_hint: T3
+    source_url: https://www.ticino.ch/en/route/tremorgio-passo-campolungo-capanna-leit/tour_813087923
+    why: "Ticino Turismo: Rundtour ab dem Lago Tremorgio über den Passo Campolungo"
+  - id: giro-valle-di-muggio
+    name: Giro della Valle di Muggio
+    region: Tessin
+    start: "Ort: Bruzella"
+    end: "Ort: Bruzella"
+    via: ["Ort: Casima", "Ort: Muggio", "Ort: Cabbio"]
+    osm_name: "muggio"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.ticino.ch/it/itinerario/giro-della-valle-di-muggio/tour_801413657
+    why: "Ticino Turismo: Dorfrunde im Muggiotal"
+  - id: monte-gambarogno
+    name: Sentiero del Monte Gambarogno
+    region: Tessin
+    start: Alpe di Neggia
+    end: "Ort: Indemini"
+    via: ["Gipfel: Monte Gambarogno"]
+    osm_name: "gambarogno"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://schweizmobil.ch/en/hiking-in-switzerland/route-613
+    why: "SchweizMobil: Route 613, Gipfelüberschreitung mit Blick auf den Lago Maggiore"
+  # ---------------- Zentralschweiz ----------------
+  - id: walenpfad
+    name: Walenpfad Bannalp – Brunni
+    region: Zentralschweiz
+    start: Bannalp
+    end: Ristis
+    via: [Walenalp, Brunnihütte]
+    osm_name: "walenpfad"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.engelberg.ch/en/summer/hiking/walenpfad-trail/
+    why: "Engelberg-Titlis Tourismus: Höhenweg zwischen Bannalp und Brunni"
+  - id: weg-der-schweiz-1
+    name: Weg der Schweiz Rütli – Bauen
+    region: Zentralschweiz
+    start: Rütli
+    end: "Ort: Bauen"
+    via: ["Ort: Seelisberg"]
+    osm_name: "weg der schweiz"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.luzern.com/en/tour/weg-der-schweiz-stage-1-seelisberg-ruetli-bauen
+    why: "Luzern Tourismus: Weg der Schweiz, Etappe 1 am Urnersee"
+  - id: golzernsee-windgaellenhuette
+    name: Golzern – Golzernsee – Windgällenhütte
+    region: Zentralschweiz
+    start: Golzern
+    end: Windgällenhütte
+    via: ["See: Golzerensee"]
+    osm_name: "golzern|windg(ä|ae)llen"
+    type_hint: out-and-back
+    sac_hint: T2
+    source_url: https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/windgaellenhuette-aacz-2147000296/berg-und-alpinwandern/von-bristen-golzern-1296/
+    why: "SAC-Tourenportal: Hüttenweg im Maderanertal am Golzernsee vorbei"
+  - id: goescheneralpsee
+    name: Rundwanderung Göscheneralpsee
+    region: Zentralschweiz
+    start: "Göscheneralp, Dammagletscher"
+    end: "Göscheneralp, Dammagletscher"
+    via: ["See: Göscheneralpsee"]
+    osm_name: "g(ö|oe)scheneralp"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://uri.swiss/tour/rundwanderung-um-den-goescheneralpsee
+    why: "Uri Tourismus: Seerunde vor der Dammagruppe"
+  - id: buergenstock-felsenweg
+    name: Bürgenstock Felsenweg
+    region: Zentralschweiz
+    start: "Ort: Bürgenstock"
+    end: "Ort: Bürgenstock"
+    via: [Hammetschwand]
+    osm_name: "felsenweg"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.nidwalden.com/en/tour/buergenstock-felsenweg-circular-route
+    why: "Nidwalden Tourismus: historischer Felsenweg hoch über dem Vierwaldstättersee"
+  - id: pilatus-tomlishorn
+    name: Pilatus Kulm – Blumenpfad – Tomlishorn
+    region: Zentralschweiz
+    start: Pilatus Kulm
+    end: Tomlishorn
+    osm_name: "tomlishorn|blumenpfad"
+    type_hint: out-and-back
+    sac_hint: T2
+    source_url: https://www.luzern.com/en/tour/from-pilatus-kulm-via-the-flower-trail-to-tomlishorn
+    why: "Luzern Tourismus: Blumenpfad zum höchsten Pilatusgipfel"
+  - id: weg-der-visionen
+    name: Weg der Visionen Flüeli-Ranft – Sachseln
+    region: Zentralschweiz
+    start: "Ort: Flüeli-Ranft"
+    end: "Ort: Sachseln"
+    via: [Ranft]
+    osm_name: "weg der visionen|bruder[ -]klaus"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.luzern.com/de/tour/weg-der-visionen
+    why: "Luzern Tourismus: Meditationsweg zu den Stätten von Bruder Klaus"
+  - id: little-patagonia
+    name: Little Patagonia Engelberg (Fürenalp – Stäuber)
+    region: Zentralschweiz
+    start: "Ort: Engelberg"
+    end: "Ort: Engelberg"
+    via: [Fürenalp, Stäuber]
+    osm_name: "patagonia|st(ä|ae)uber"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.engelberg.ch/en/summer/little-patagonia/
+    why: "Engelberg-Titlis Tourismus: Rundweg im Talboden unter der Fürenalp am Stäuber vorbei"
+  - id: urwaldweg-boedmeren
+    name: Urwaldweg Bödmeren
+    region: Zentralschweiz
+    start: Eigeliswald
+    end: Eigeliswald
+    via: [Bödmeren]
+    osm_name: "b(ö|oe)dmeren"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-us/experiences/route/urwaldweg-boedmeren/
+    why: "MySwitzerland: Rundweg durch den Fichtenurwald Bödmeren auf Karst"
+  - id: zugerberg-wildspitz
+    name: Zugerberg – Gnipen – Wildspitz – Sattel
+    region: Zentralschweiz
+    start: Zugerberg
+    end: Sattel-Aegeri
+    via: [Gnipen, Wildspitz]
+    osm_name: "wildspitz|zugerberg"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en/experiences/route/over-zugs-home-mountain-to-the-wildspitz/
+    why: "MySwitzerland: Gratwanderung über den Zugerberg auf den höchsten Zuger Gipfel"
+  - id: clariden-hoehenweg
+    name: Clariden-Höhenweg Klausenpass – Fisetenpass
+    region: Zentralschweiz
+    start: Klausenpass
+    end: Fisetenpass
+    via: [Gemsfairenhüttli]
+    osm_name: "clariden"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://uri.swiss/tour/clariden-hoehenweg
+    why: "Uri Tourismus: Höhenweg unter der Claridennordwand"
+  - id: brienzer-rothorn-soerenberg
+    name: Brienzer Rothorn – Eisee – Sörenberg
+    region: Zentralschweiz
+    start: Brienzer Rothorn
+    end: "Ort: Sörenberg"
+    via: ["See: Eisee"]
+    osm_name: "emmenuferweg|eisee"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.soerenberg.ch/de/tour/emmenuferweg-etappe-1-brienzer-rothorn-soerenberg
+    why: "Sörenberg Tourismus: Emmenuferweg Etappe 1 vom Rothorn über den Eisee ins Tal"
+  - id: hochstollen-rundtour
+    name: Hochstollen-Rundtour Melchsee-Frutt
+    region: Zentralschweiz
+    start: "Ort: Melchsee-Frutt"
+    end: "Ort: Melchsee-Frutt"
+    via: [Balmeregghorn, "Gipfel: Hochstollen"]
+    osm_name: "hochstollen"
+    type_hint: loop
+    sac_hint: T3
+    source_url: https://www.obwalden-tourismus.ch/en/detail/poitype/outdooractivetour/poi/hochstollen-rundtour-melchsee-frutt/
+    why: "Obwalden Tourismus: lange Gipfelrunde über Balmeregghorn und Hochstollen"
+  # ---------------- Ostschweiz, Zürich, Mittelland, Basel ----------------
+  - id: pizol-5-seen
+    name: 5-Seen-Wanderung Pizol
+    region: Ostschweiz
+    start: Pizolhütte
+    end: Gaffia
+    via: ["See: Wildsee", "See: Schottensee", "See: Baschalvasee"]
+    osm_name: "(5|f(ü|ue)nf)[ -]?seen.*pizol|pizol.*(5|f(ü|ue)nf)[ -]?seen"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en/experiences/route/5-seen-wanderung-1/
+    why: "MySwitzerland: Klassiker der Bergwanderungen; fünf Bergseen zwischen Pizolhütte und Gaffia"
+  - id: alpstein-drei-seen
+    name: Drei-Seen-Wanderung Alpstein
+    region: Ostschweiz
+    start: Wasserauen
+    end: "Ort: Brülisau"
+    via: [Meglisalp, "See: Fählensee", "See: Sämtisersee"]
+    osm_name: "drei[ -]?seen"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.appenzell.ch/de/sommer/wandern/wandervorschlaege.html?tx_wstourismus_tourismus%5Baction%5D=show&tx_wstourismus_tourismus%5Btour%5D=51&cHash=6d7bf4a534733f1993598b9102a36187
+    why: "Appenzellerland Tourismus: Wandervorschlag; Seealpsee, Fälensee und Sämtisersee an einem Tag"
+  - id: klangweg-toggenburg
+    name: Klangweg Toggenburg
+    region: Ostschweiz
+    start: Alp Sellamatt
+    end: "Ort: Oberdorf"
+    via: [Iltios]
+    osm_name: "klangweg"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en/experiences/klangweg-toggenburg/
+    why: "MySwitzerland: Themenweg mit Klanginstallationen unter den Churfirsten; familientauglich"
+  - id: chaeserrugg-iltios
+    name: Iltios – Chäserrugg
+    region: Ostschweiz
+    start: Iltios
+    end: Chäserrugg
+    via: [Stöfeli]
+    osm_name: "ch(ä|ae)serrugg"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.chaeserrugg.ch/en/experience/activities/hiking/the-classic
+    why: "Toggenburg Bergbahnen: «The Classic»; Aufstieg auf den Churfirsten-Gipfel mit Tiefblick auf den Walensee"
+  - id: oberblegisee
+    name: Braunwald – Oberblegisee – Luchsingen
+    region: Ostschweiz
+    start: Grotzenbüel
+    end: Brunnenberg
+    via: ["See: Oberblegisee"]
+    osm_name: "oberblegi"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-au/experiences/route/braunwald-oberblegisee-weg/
+    why: "MySwitzerland: Braunwald-Oberblegisee-Weg (Route 810); Bergsee unter dem Glärnisch"
+  - id: murgseen
+    name: Murgseen-Rundtour
+    region: Ostschweiz
+    start: Merlen
+    end: Merlen
+    via: ["See: Murgsee"]
+    osm_name: "murgsee"
+    type_hint: loop
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-ch/experiences/route/murgseen-rundtour
+    why: "MySwitzerland: Murgseen-Rundtour (Route 933); drei Bergseen im Murgtal"
+  - id: witzweg
+    name: Witzweg Heiden – Walzenhausen
+    region: Ostschweiz
+    start: "Ort: Heiden"
+    end: "Ort: Walzenhausen"
+    via: [Wolfhalden]
+    osm_name: "witz"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en-ch/experiences/route/witzweg
+    why: "MySwitzerland: Witzweg; Themenweg mit Blick auf den Bodensee"
+  - id: kloentalersee
+    name: Klöntalersee
+    region: Ostschweiz
+    start: Rhodannenberg
+    end: Vorauen
+    osm_name: "kl(ö|oe)ntal"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/de/reiseziele/kloentalersee/
+    why: "MySwitzerland: Uferwanderung am Klöntalersee unter dem Glärnisch"
+  - id: taminaschlucht
+    name: Taminaschlucht – Altes Bad Pfäfers
+    region: Ostschweiz
+    start: "Ort: Bad Ragaz"
+    end: "Ort: Bad Ragaz"
+    via: [Altes Bad Pfäfers, "Ort: Pfäfers"]
+    osm_name: "tamina"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/de-de/erlebnisse/route/taminaschlucht-rundtour/
+    why: "MySwitzerland: Taminaschlucht-Rundtour; Schlucht und Thermalquelle beim Alten Bad Pfäfers"
+  - id: kronberg-gratwanderung
+    name: Gratwanderung Weissbad – Kronberg
+    region: Ostschweiz
+    start: "Ort: Weissbad"
+    end: "Gipfel: Kronberg"
+    via: [Klosterspitz, Scheidegg]
+    osm_name: "kronberg"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://en.kronberg.ch/erlebnisse/sommer/wandern/gratwanderung-kronberg.html
+    why: "Luftseilbahn Jakobsbad-Kronberg: Gratwanderung mit Rundsicht auf Alpstein und Bodensee"
+  - id: weesen-quinten
+    name: Weesen – Seerenbachfälle – Quinten
+    region: Ostschweiz
+    start: "Ort: Weesen"
+    end: "Ort: Quinten"
+    via: ["Ort: Betlis"]
+    osm_name: "quinten|seerenbach"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.graubuenden.ch/en/tours/weesen-quinten-walenstadt
+    why: "Graubünden Ferien (Heidiland): Uferweg am Walensee vorbei an den Seerenbachfällen"
+  - id: viarhenana-rheinfall
+    name: ViaRhenana Schaffhausen – Rheinfall – Rheinau
+    region: Ostschweiz
+    start: "Schaffhausen, Bahnhof"
+    end: "Ort: Rheinau"
+    via: ["Ort: Flurlingen", Rheinfall]
+    osm_name: "viarhenana|rheinuferweg"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/de-ch/erlebnisse/route/viarhenana-60_04/
+    why: "MySwitzerland: ViaRhenana, Etappe 4; am Rheinfall vorbei zur Klosterinsel Rheinau"
+  - id: hoernli-steg
+    name: Steg – Hörnli
+    region: Zürich
+    start: "Ort: Steg"
+    end: "Gipfel: Hörnli"
+    osm_name: "h(ö|oe)rnli"
+    type_hint: out-and-back
+    sac_hint: T1
+    source_url: https://www.zvv.ch/de/freizeit-und-events/freizeittipps/wandern/hoernli.html
+    why: "ZVV/Zürcher Wanderwege: Wandertipp; Aussichtsgipfel im Tössbergland"
+  - id: albisgrat
+    name: Albispass – Albishorn – Sihlwald
+    region: Zürich
+    start: Albispasshöhe
+    end: "Ort: Sihlwald"
+    via: [Albishorn]
+    osm_name: "albis"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.wildnispark.ch/en/offers-german-only/offer-detail/albispass-albishorn-sihlwald-1814
+    why: "Wildnispark Zürich: Gratweg über das Albishorn hinunter in den Sihlwald"
+  - id: bachtel
+    name: Hinwil – Bachtel
+    region: Zürich
+    start: "Ort: Hinwil"
+    end: "Gipfel: Bachtel"
+    osm_name: "bachtel"
+    type_hint: out-and-back
+    sac_hint: T1
+    source_url: https://www.zvv.ch/de/freizeit-und-events/freizeittipps/wandern/wanderung-auf-den-bachtel.html
+    why: "ZVV/Zürcher Wanderwege: Wandertipp; Hausberg des Zürcher Oberlands mit Aussichtsturm"
+  - id: luederenalp-napf
+    name: Lüderenalp – Napf
+    region: Mittelland
+    start: Lüderenalp
+    end: "Gipfel: Napf"
+    osm_name: "napf|alpenpanorama"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-ch/destinations/napf/
+    why: "MySwitzerland: eine der beliebtesten Emmentaler Wanderungen; Höhenweg zum Napf"
+  - id: jura-hoehenweg-balsthal-weissenstein
+    name: Jura-Höhenweg Balsthal – Weissenstein
+    region: Mittelland
+    start: "Ort: Balsthal"
+    end: "Aussichtspunkt: Weissenstein"
+    osm_name: "jura[ -]?h(ö|oe)henweg|jura crest"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.myswitzerland.com/en-ch/experiences/route/jura-crest-trail-5_05/
+    why: "MySwitzerland: Jura-Höhenweg (Route 5), Etappe 5; Kammweg mit Alpensicht"
+  - id: hallwilersee
+    name: Seeuferweg Hallwilersee
+    region: Mittelland
+    start: "Ort: Mosen"
+    end: "Ort: Mosen"
+    via: ["Ort: Meisterschwanden", Schloss Hallwyl, "Ort: Beinwil am See"]
+    osm_name: "hallwilersee"
+    type_hint: loop
+    sac_hint: T1
+    source_url: https://www.luzern.com/de/tour/seeuferweg-hallwilersee
+    why: "Luzern Tourismus: Seerundweg mit Wasserschloss Hallwyl; familientauglich"
+  - id: rebenweg-bielersee
+    name: Rebenweg Biel – La Neuveville
+    region: Mittelland
+    start: "Biel/Bienne, Rebenweg"
+    end: "Ort: La Neuveville"
+    via: ["Ort: Twann", "Ort: Ligerz"]
+    osm_name: "rebenweg|chemin des vignes"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.j3l.ch/en/V1973/things-to-do/sport-leisure/hiking/vine-path
+    why: "Jura & Drei-Seen-Land: Rebenweg über dem Bielersee mit Blick auf die St. Petersinsel"
+  - id: twannbachschlucht
+    name: Twannbachschlucht
+    region: Mittelland
+    start: "Ort: Twann"
+    end: "Ort: Lamboing"
+    osm_name: "twannbach"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.schweizer-wanderwege.ch/de/wandervorschlaege/3437/durch-die-twannbachschlucht-am-bielersee
+    why: "Schweizer Wanderwege: Wandervorschlag; Schlucht vom Bielersee auf das Tessenberg-Plateau"
+  - id: gempen-viasurprise
+    name: ViaSurprise Dornach – Gempen – Seewen
+    region: Basel
+    start: "Ort: Dornach"
+    end: "Ort: Seewen"
+    via: [Ermitage, Schartenflue, "Ort: Hochwald"]
+    osm_name: "viasurprise|gempen"
+    type_hint: one-way
+    sac_hint: T1
+    source_url: https://www.myswitzerland.com/en/experiences/route/viasurprise-32_01/
+    why: "MySwitzerland: ViaSurprise, Etappe 1; Ermitage Arlesheim und Gempenturm"
+  - id: belchenflue
+    name: Gratwanderung zur Belchenflue
+    region: Basel
+    start: "Ort: Hauenstein"
+    end: "Ort: Langenbruck"
+    via: [Belchenflue]
+    osm_name: "belchen|b(ö|oe)lchen"
+    type_hint: one-way
+    sac_hint: T2
+    source_url: https://www.srf.ch/radio-srf-1/outdoor-reporter/wanderung-des-monats-september-sagenhafte-gratwanderung-zur-belchenflue-im-oberbaselbiet
+    why: "SRF Outdoor-Reporter: Wanderung des Monats; Gratweg mit Rundsicht über Jura und Alpen"

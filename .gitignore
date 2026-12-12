@@ -22,3 +22,4 @@ pipeline/cache/osm/*.pbf
 pipeline/cache/osm/*.part
 pipeline/cache/osm/ways_*.json.gz
 pipeline/cache/osm/pois_*.json.gz
+pipeline/cache/http-bulk/

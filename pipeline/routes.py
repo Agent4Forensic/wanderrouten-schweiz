@@ -84,7 +84,7 @@ def simplify(coords: list[Coord], tol_m: float) -> list[Coord]:
     return [c for c, k in zip(coords, keep, strict=True) if k]
 
 
-def _profile_payload(p: Profile, max_points: int = 600) -> dict:
+def _profile_payload(p: Profile, max_points: int = 400) -> dict:
     step = max(1, len(p.ele_m) // max_points)
     idx = list(range(0, len(p.ele_m), step))
     if idx[-1] != len(p.ele_m) - 1:
@@ -94,33 +94,81 @@ def _profile_payload(p: Profile, max_points: int = 600) -> dict:
         "source": "swisstopo profile.json (COMB: swissALTI3D/DHM25)",
         "retrieved": p.retrieved,
         "sample_step_m": p.step_m,
-        "d": [round(p.dist_m[i], 1) for i in idx],
+        "d": [round(p.dist_m[i]) for i in idx],
         "z": [round(zs[i], 1) for i in idx],
-        "lon": [p.lonlat[i][0] for i in idx],
-        "lat": [p.lonlat[i][1] for i in idx],
+        "lon": [round(p.lonlat[i][0], 5) for i in idx],
+        "lat": [round(p.lonlat[i][1], 5) for i in idx],
     }
 
 
-def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: str) -> dict:
-    """One routes.json entry. feature None → open route (unverified, no figures)."""
+SUMMARY_DEFAULTS = {
+    "tier": "empfohlen", "network": None, "ref": None, "wikidata": None, "why": None,
+    "why_url": None, "official": None, "pt_start": None, "pt_end": None, "status_note": None,
+}
+DETAIL_KEYS = ("sources", "links", "checks", "highlights", "notes", "sac_share")
+
+
+def official_figures(tags: dict[str, str]) -> dict | None:
+    """Figures published with the OSM relation (operator data, e.g. SchweizMobil): kept separately
+    from the computed ones, for comparison only."""
+    def num(v: str | None) -> float | None:
+        if not v:
+            return None
+        m = re.match(r"^\s*([0-9]+(?:[.,][0-9]+)?)", v)
+        return float(m.group(1).replace(",", ".")) if m else None
+
+    def hours(v: str | None) -> float | None:
+        if not v:
+            return None
+        m = re.match(r"^\s*(\d+):(\d{2})", v)
+        if m:
+            return int(m.group(1)) + int(m.group(2)) / 60
+        return num(v)
+
+    out = {
+        "distance_km": num(tags.get("distance")),
+        "ascent_m": num(tags.get("ascent")),
+        "descent_m": num(tags.get("descent")),
+        "duration_h": hours(tags.get("duration") or tags.get("duration:forward")),
+    }
+    out = {k: (round(v, 2) if v is not None else None) for k, v in out.items()}
+    return out if any(v is not None for v in out.values()) else None
+
+
+def _nearest_pt(pois: list[dict], km: float) -> str | None:
+    best = None
+    for p in pois:
+        if p["kind"] in ("station", "stop") and p["name"]:
+            score = abs(p["km"] - km) * 1000 + p["dist_to_track_m"]
+            if score <= 600 and (best is None or score < best[0]):
+                best = (score, p["name"])
+    return best[1] if best else None
+
+
+def build_route(
+    seed: Seed, feature: dict | None, pois_all: list, extract_ts: str, meta: dict | None = None
+) -> dict:
+    """One routes.json entry (summary) – the detail fields go to the track file (props.detail).
+    feature None → open route (unverified, no figures)."""
+    meta = {**SUMMARY_DEFAULTS, **(meta or {})}
     if feature is None:
         return {
             "id": seed.id, "name": seed.name, "region": seed.region, "canton": [],
             "start": None, "end": None, "type": seed.type_hint, "sac": None,
             "distance_km": None, "ascent_m": None, "descent_m": None, "duration_h": None,
-            "season": None, "family_friendly": None, "highlights": "",
-            "notes": "Kein Routenverlauf gefunden – siehe pipeline/report.md.",
-            "track": None, "sources": [], "verification": "unverified",
+            "season": None, "family_friendly": None,
+            "track": None, "verification": "unverified",
             "track_method": "none", "osm_relation": None, "high_point_m": None,
-            "low_point_m": None, "sac_share": {}, "poi_counts": {}, "links": {},
-            "checks": ["Kein Track: Route ungeprüft"],
+            "low_point_m": None, "poi_counts": {},
+            **meta,
+            "status_note": "Kein Routenverlauf gefunden – siehe pipeline/report.md.",
         }
     props = feature["properties"]
     geom = feature["geometry"]
     segments = [geom["coordinates"]] if geom["type"] == "LineString" else geom["coordinates"]
     coords: list[Coord] = [tuple(c) for seg in segments for c in seg]
 
-    profile = fetch_profile(coords)
+    profile = fetch_profile(coords, bulk=meta.get("tier") != "empfohlen")
     up, down = profile.ascent_descent
     zs = smooth(profile.ele_m)
     length_m = sum(line_length_m([tuple(c) for c in seg]) for seg in segments)
@@ -141,6 +189,11 @@ def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: st
     places = props.get("places") or {}
     ps, pe = places.get("start") or {}, places.get("end") or {}
     cantons = sorted({c for p in places.values() if p for c in _canton(p.get("label"))})
+    if not cantons:
+        from .cantons import canton_at
+
+        step = max(1, len(coords) // 20)
+        cantons = sorted({c for p in coords[::step] + [coords[-1]] if (c := canton_at(p))})
     method = props["method"]
     rel = props.get("osm_relation")
     pois = pois_for_track(coords, pois_all)
@@ -211,9 +264,9 @@ def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: st
         "name": seed.name,
         "region": seed.region,
         "canton": cantons,
-        "start": {"name": _place_name(ps.get("label"), seed.start),
+        "start": {"name": meta.pop("start_name", None) or _place_name(ps.get("label"), seed.start),
                   "lat": round(coords[0][1], 6), "lon": round(coords[0][0], 6)},
-        "end": {"name": _place_name(pe.get("label"), seed.end),
+        "end": {"name": meta.pop("end_name", None) or _place_name(pe.get("label"), seed.end),
                 "lat": round(coords[-1][1], 6), "lon": round(coords[-1][0], 6)},
         "type": rtype,
         "sac": sac,
@@ -238,33 +291,78 @@ def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: st
         "poi_counts": counts,
         "links": links.route_links(seed, coords, rel),
         "checks": checks,
+        **{k: v for k, v in meta.items() if k not in ("start_name", "end_name")},
     }
+    route["pt_start"] = _nearest_pt(pois, 0.0)
+    route["pt_end"] = _nearest_pt(pois, length_m / 1000)
+    if route.get("why_url"):
+        route["sources"].append({"field": "why", "url": route["why_url"], "retrieved": "2026-12-12",
+                                 "note": route.get("why") or "redaktionelle Empfehlung"})
+    if route.get("official"):
+        rel_url = rel["url"] if rel else OSM_COPYRIGHT
+        route["sources"].append({"field": "official", "url": rel_url, "retrieved": extract_ts[:10],
+                                 "note": "Angaben an der OSM-Relation (Betreiber), nur zum Vergleich"})
+    props["detail"] = {k: route.pop(k) for k in DETAIL_KEYS}
     props["profile"] = _profile_payload(profile)
     props["pois"] = pois
     return route
 
 
+TRACK_TOL_M = 3.0  # stored track: Douglas–Peucker 3 m, 5 decimals (~1 m); figures use full res
+POI_TAGS = ("ele", "website", "contact:website", "opening_hours", "wikipedia")
+
+
+def _round_geom(g: dict, nd: int = 5) -> dict:
+    def seg(cs):
+        return [[round(x, nd), round(y, nd)] for x, y in
+                simplify([tuple(c[:2]) for c in cs], TRACK_TOL_M)]
+
+    if g["type"] == "LineString":
+        return {"type": "LineString", "coordinates": seg(g["coordinates"])}
+    return {"type": "MultiLineString", "coordinates": [seg(s) for s in g["coordinates"]]}
+
+
+def _compact_props(props: dict) -> dict:
+    out = {k: v for k, v in props.items() if k != "osm_way_ids"}
+    out["pois"] = [{**p, "tags": {k: v for k, v in p["tags"].items() if k in POI_TAGS}}
+                   for p in props.get("pois", [])]
+    return out
+
+
+OVERVIEW_TOL_M = 25.0
+
+
 def write_outputs(routes: list[dict], features: dict[str, dict]) -> None:
+    """routes.json (summaries, all tiers), one track file per route (geometry + props incl.
+    profile, pois, detail) and the simplified overview lines for the map."""
     import jsonschema
 
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(routes, schema)
     (DATA / "routes.json").write_text(
-        json.dumps(routes, ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(routes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+    TRACKS.mkdir(parents=True, exist_ok=True)
+    wanted = {f"{rid}.geojson" for rid in features}
+    for old in TRACKS.glob("*.geojson"):
+        if old.name not in wanted:
+            old.unlink()
     overview = []
     for rid, f in features.items():
         g = f["geometry"]
         segs = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-        simp = [[list(c) for c in simplify([tuple(c) for c in s], 15.0)] for s in segs]
+        simp = [[[round(x, 5), round(y, 5)] for x, y, *_ in
+                 simplify([tuple(c[:2]) for c in s], OVERVIEW_TOL_M)] for s in segs]
         overview.append({
             "type": "Feature",
             "properties": {"id": rid},
             "geometry": ({"type": "LineString", "coordinates": simp[0]} if len(simp) == 1
                          else {"type": "MultiLineString", "coordinates": simp}),
         })
+        out = {**f, "geometry": _round_geom(g), "properties": _compact_props(f["properties"])}
         (TRACKS / f"{rid}.geojson").write_text(
-            json.dumps({"type": "FeatureCollection", "features": [f]}, ensure_ascii=False),
+            json.dumps({"type": "FeatureCollection", "features": [out]}, ensure_ascii=False,
+                       separators=(",", ":")),
             encoding="utf-8",
         )
     OVERVIEW.write_text(

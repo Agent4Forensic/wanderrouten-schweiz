@@ -8,23 +8,27 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from dataclasses import dataclass, field
 
-from . import osm_extract
+from . import catalog, osm_extract
 from . import routes as routes_mod
 from .assemble import member_way_ids
+from .cantons import canton_at, region_for
 from .config import PBF_FILE, REPORT, TRACKS
 from .geo import Coord, bbox, dist_m, line_length_m
 from .geocode import Place, resolve_together
+from .http_cache import OfflineCacheMiss
 from .match import MAX_CANDIDATES, Candidate, choose, evaluate, name_candidates
-from .pois import cached_pois
+from .pois import PoiGrid, cached_pois
 from .report import write_report
 from .route_graph import WayGraph
 from .sac import max_grade, sac_of
 from .seed import Seed, load_seeds
 
+CH_BOX = (5.85, 45.75, 10.55, 47.85)  # POI pass for the whole country (catalogue)
 BOX_BUFFER_DEG = 0.03  # ~2-3 km around waypoints for the routing network
 
 
@@ -107,7 +111,88 @@ def _write_track(o: Outcome, extract_ts: str) -> None:
     )
 
 
-def run(only: set[str] | None = None) -> list[Outcome]:
+def _rel_meta(rel: dict | None, tags: dict[str, str] | None) -> dict:
+    tags = tags or {}
+    net = tags.get("network")
+    return {
+        "network": net if net in catalog.NETWORKS else None,
+        "ref": tags.get("ref"),
+        "wikidata": tags.get("wikidata") if re.fullmatch(r"Q\d+", tags.get("wikidata", "")) else None,
+        "official": routes_mod.official_figures(tags) if rel else None,
+    }
+
+
+def run_catalog(checksum: str, extract_ts: str, skip_ids: set[int], grid: PoiGrid,
+                limit: int | None = None) -> tuple[list[dict], dict[str, dict], dict[str, int]]:
+    print("[6/6] Katalog: SchweizMobil- und OSM-Wanderrouten")
+    rels, ways = catalog.load(checksum)
+    items, stats = catalog.select(rels, ways, skip_ids)
+    if limit:
+        items = items[:limit]
+    print(f"  {len(items)} Routen ausgewählt: {stats}")
+    routes, feats = [], {}
+    t0 = time.time()
+    seen_ids: set[str] = set()
+    for i, it in enumerate(items, 1):
+        rid = it.id
+        if rid in seen_ids:
+            rid = f"{rid}-{i}"
+        seen_ids.add(rid)
+        tags = it.rel.tags
+        coords = it.coords
+        sac, share = _sac_stats(it.asm.way_ids, ways)
+        rel = {
+            "id": it.rel.id, "version": it.rel.version, "timestamp": it.rel.timestamp,
+            "name": tags.get("name"), "network": tags.get("network"), "ref": tags.get("ref"),
+            "operator": tags.get("operator"), "website": tags.get("website") or tags.get("url"),
+            "url": f"https://www.openstreetmap.org/relation/{it.rel.id}",
+        }
+        feature = {
+            "type": "Feature",
+            "geometry": ({"type": "LineString", "coordinates": it.asm.segments[0]}
+                         if len(it.asm.segments) == 1
+                         else {"type": "MultiLineString", "coordinates": it.asm.segments}),
+            "properties": {
+                "id": rid, "method": "relation", "osm_relation": rel,
+                "osm_way_ids": list(dict.fromkeys(it.asm.way_ids)),
+                "osm_extract": {"url": PBF_FILE.name, "timestamp": extract_ts},
+                "sac_osm_max": sac, "sac_osm_share": share, "length_m": round(it.length_m, 1),
+                "places": {}, "note": f"Katalog ({it.tier})",
+            },
+        }
+        start = coords[0]
+        # region from the canton most of the route lies in (start may be just across the border)
+        step = max(1, len(coords) // 15)
+        hits = [(c, p) for p in coords[::step] if (c := canton_at(p))]
+        major = max({c for c, _ in hits}, key=[c for c, _ in hits].count) if hits else None
+        anchor = next((p for c, p in hits if c == major), start)
+        seed = Seed(id=rid, name=catalog.display_name(tags), region=region_for(major, anchor),
+                    start="", end="", osm_name="", type_hint="one-way", sac_hint="T1")
+        meta = {"tier": it.tier, **_rel_meta(rel, tags),
+                "start_name": tags.get("from") or None, "end_name": tags.get("to") or None}
+        try:
+            r = routes_mod.build_route(seed, feature, grid.near(coords), extract_ts, meta)
+        except OfflineCacheMiss:
+            stats["offline_uebersprungen"] = stats.get("offline_uebersprungen", 0) + 1
+            continue
+        except Exception as exc:  # noqa: BLE001 – one bad relation must not stop the catalogue
+            stats["fehler"] = stats.get("fehler", 0) + 1
+            print(f"  ! {rid}: {exc}")
+            continue
+        for end, pt in (("start", "pt_start"), ("end", "pt_end")):
+            if not meta.get(f"{end}_name"):
+                r[end]["name"] = r[pt] or ("Start" if end == "start" else "Ziel")
+        routes.append(r)
+        feats[rid] = feature
+        if i % 50 == 0 or i == len(items):
+            el = time.time() - t0
+            print(f"  {i}/{len(items)} Routen, {el / 60:.1f} min, Rest ≈ "
+                  f"{el / i * (len(items) - i) / 60:.0f} min", flush=True)
+    return routes, feats, stats
+
+
+def run(only: set[str] | None = None, with_catalog: bool = True,
+        catalog_limit: int | None = None) -> list[Outcome]:
     t0 = time.time()
     if not PBF_FILE.exists():
         sys.exit(f"OSM-Auszug fehlt: {PBF_FILE}. Erst `python -m pipeline.fetch_osm` ausführen.")
@@ -204,34 +289,70 @@ def run(only: set[str] | None = None) -> list[Outcome]:
     print("[5/5] Höhenprofile, Gehzeit, POIs → data/routes.json")
     routes, feats = [], {}
     track_feats = {o.seed.id: routes_mod.load_track(o.seed.id) for o in outcomes}
-    all_coords = [
-        c for f in track_feats.values() if f
-        for c in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "LineString"
-                  else [p for seg in f["geometry"]["coordinates"] for p in seg])
-    ]
     if only:
         write_report(outcomes, extract_ts, checksum)
         print("--only: routes.json bleibt unverändert (nur Tracks und Report)")
         return outcomes
-    pois_all = cached_pois(checksum, _box(all_coords)) if all_coords else []
+    pois_all = cached_pois(checksum, CH_BOX)
+    grid = PoiGrid(pois_all)
     for o in outcomes:
         f = track_feats[o.seed.id]
-        r = routes_mod.build_route(o.seed, f, pois_all, extract_ts)
+        coords_o = [tuple(c) for c in (f["geometry"]["coordinates"] if f and f["geometry"]["type"] ==
+                    "LineString" else [p for seg in (f["geometry"]["coordinates"] if f else [])
+                                       for p in seg])]
+        meta = {"tier": "empfohlen", "why": o.seed.why, "why_url": o.seed.source_url,
+                **_rel_meta(o.relation, (rels.get(o.relation["id"]).tags
+                                         if o.relation and o.relation["id"] in rels else None))}
+        r = routes_mod.build_route(o.seed, f, grid.near(coords_o) if coords_o else [], extract_ts,
+                                   meta)
         o.route = r
         routes.append(r)
         if f is not None:
             feats[o.seed.id] = f
+    cat_stats: dict[str, int] = {}
+    if with_catalog:
+        skip = {o.relation["id"] for o in outcomes if o.relation}
+        c_routes, c_feats, cat_stats = run_catalog(checksum, extract_ts, skip, grid, catalog_limit)
+        routes += c_routes
+        feats.update(c_feats)
+    routes, sel = catalog.select_top(routes)
+    keep = {r["id"] for r in routes}
+    feats = {k: v for k, v in feats.items() if k in keep}
+    cat_stats.update({f"top_{k}": v for k, v in sel.items()})
+    print(f"  Auswahl: {sel}")
     routes_mod.write_outputs(routes, feats)
-    write_report(outcomes, extract_ts, checksum)
+    write_places(pois_all)
+    write_report(outcomes, extract_ts, checksum, cat_stats, routes)
     print(f"fertig in {time.time() - t0:.0f}s → {REPORT.relative_to(REPORT.parent.parent)}")
     return outcomes
+
+
+def write_places(pois_all: list) -> None:
+    """data/places.json: start places for the "Start ab" filter – railway stations in Switzerland
+    (OSM railway=station/halt with a name), plus the canton of each."""
+    seen: dict[str, dict] = {}
+    for p in pois_all:
+        if p.kind != "station" or not p.tags.get("name"):
+            continue
+        if p.tags.get("aerialway") or not p.tags.get("railway"):
+            continue
+        name = p.tags["name"]
+        if name in seen or not canton_at((p.lon, p.lat)):
+            continue
+        seen[name] = {"name": name, "kind": "station", "lat": round(p.lat, 5), "lon": round(p.lon, 5)}
+    out = sorted(seen.values(), key=lambda x: x["name"])
+    (TRACKS.parent / "places.json").write_text(
+        json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  places.json: {len(out)} Bahnhöfe/Haltestellen")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--only", nargs="*", help="nur diese Routen-IDs")
+    ap.add_argument("--no-catalog", action="store_true", help="nur kuratierte Routen")
+    ap.add_argument("--catalog-limit", type=int, help="höchstens N Katalogrouten (Test)")
     args = ap.parse_args()
-    run(set(args.only) if args.only else None)
+    run(set(args.only) if args.only else None, not args.no_catalog, args.catalog_limit)
 
 
 if __name__ == "__main__":

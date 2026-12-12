@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from pyproj import Transformer
 
-from .config import PROFILE_URL
+from .config import HTTP_CACHE_BULK, PROFILE_URL
 from .geo import Coord
 from .http_cache import cached_post_json
 
@@ -95,7 +95,7 @@ class Profile:
         return ascent_descent(smooth(self.ele_m))
 
 
-def fetch_profile(coords: list[Coord]) -> Profile:
+def fetch_profile(coords: list[Coord], bulk: bool = False) -> Profile:
     length = sum(
         math.hypot(b[0] - a[0], b[1] - a[1])
         for a, b in zip(map(to_lv95, coords), map(to_lv95, coords[1:]), strict=False)
@@ -104,14 +104,20 @@ def fetch_profile(coords: list[Coord]) -> Profile:
     pts = resample_lv95(coords, step)
     geom = {"type": "LineString", "coordinates": [[round(x, 2), round(y, 2)] for x, y in pts]}
     body, retrieved = cached_post_json(
-        PROFILE_URL, {"sr": "2056", "distinct_points": "true", "nb_points": len(pts)}, geom
+        PROFILE_URL, {"sr": "2056", "distinct_points": "true", "nb_points": len(pts)}, geom,
+        **({"cache_dir": HTTP_CACHE_BULK, "compress": True, "pause_s": 0.15} if bulk else {}),
     )
     # Distance = position along the original track (i·step, last point = full length). The API's
     # "dist" and the chord lengths between 10 m samples cut corners on switchbacks and came out
     # 2–3 % shorter than distance_km (eiger-trail: 6144 m vs 6291 m).
-    if len(body) != len(pts):
-        raise RuntimeError(f"profile.json returned {len(body)} points for {len(pts)}")
-    dist = [min(i * step, length) for i in range(len(pts) - 1)] + [length]
+    if len(body) == len(pts):
+        dist = [min(i * step, length) for i in range(len(pts) - 1)] + [length]
+    else:  # the API occasionally adds/drops a point: chord lengths scaled to the track length
+        dist = [0.0]
+        for a, b in itertools.pairwise(body):
+            dist.append(dist[-1] + math.hypot(b["easting"] - a["easting"], b["northing"] - a["northing"]))
+        k = length / dist[-1] if dist[-1] else 1.0
+        dist = [d * k for d in dist]
     ele = [float(p["alts"][COLUMN]) for p in body]
     lonlat = [_TO_WGS.transform(p["easting"], p["northing"]) for p in body]
     return Profile(dist, ele, [(round(x, 6), round(y, 6)) for x, y in lonlat], retrieved, step)

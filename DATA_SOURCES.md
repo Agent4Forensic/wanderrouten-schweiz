@@ -35,3 +35,13 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 |---|---|
 | Saison | Faustregel nach höchstem Punkt (swisstopo-Höhenmodell), `pipeline/season.py`, DECISIONS Nr. 39 |
 | Familientauglich | Faustregel aus SAC-Grad, Gehzeit, Auf- und Abstieg, `pipeline/season.py`, DECISIONS Nr. 39 |
+
+## Katalog und Startorte (v0.3)
+
+| Quelle | Verwendung | Lizenz | Abruf |
+|---|---|---|---|
+| OpenStreetMap-Wanderrelationen (Geofabrik-Auszug) | Katalogrouten (SchweizMobil-Netz und weitere), Betreiberangaben, Wikidata-Verweis | ODbL 1.0 | Datenstand 2026-12-11 |
+| OpenStreetMap natural=peak, tourism=viewpoint | Filter „Aussicht“ | ODbL 1.0 | wie oben |
+| OpenStreetMap railway=station/halt | Startorte (`data/places.json`) | ODbL 1.0 | wie oben |
+| swisstopo swissBOUNDARIES3D Kantone (`api3.geo.admin.ch`, Layer `ch.swisstopo.swissboundaries3d-kanton-flaeche.fill`) | Kanton und Region je Route, Filter „in der Schweiz“ | swisstopo OGD, Quellenangabe | 2026-12-12 |
+| Kuratierte Empfehlungen (`pipeline/seed_routes_more.yaml`) | Stufe „empfohlen“: nur Name, Start/Ziel und Quellen-URL der empfehlenden Stelle | Verweis, keine Inhalte übernommen | 2026-12-12 |
