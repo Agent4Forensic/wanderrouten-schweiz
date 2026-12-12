@@ -57,6 +57,61 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
     einmal zeichnen, auf das offizielle Wegnetz (swissTLM3D) eingerastet; Klick auf ein Stück zeigt alle Routen
     darauf; die gewählte Route bleibt hervorgehoben von A nach B.
 
+## Eine Karte, realistisch und taktisch (Vision Jan, 2026-12-12)
+
+Ziel: nur noch **eine** Karte. Sie bildet die Schweiz in 3D so realistisch wie möglich nach, **ohne
+Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung. Grundlage für weitere Zwecke.
+
+- [ ] **Eine taktische Karte statt drei Kartenarten**
+  - Die wichtigen Inhalte der Wanderkarte übernehmen, aber ruhig gestaltet: Wegkategorien (Wanderweg,
+    Bergwanderweg, Alpinwanderweg), Hütten, Wegweiser-Standorte, Fels, Geröll, Gletscher, Gewässer, Höhenlinien,
+    Gipfel, Pässe, Haltestellen.
+  - Quellen sind Vektordaten (swissTLM3D, swisstopo-Vektorkacheln, swissNAMES3D). Die Wanderkarte als Rasterbild
+    wird nicht nachgezeichnet. Das Luftbild dient höchstens zur Prüfung; daraus Wege abzuleiten wäre geraten.
+  - Danach den Umschalter Karte / Wanderkarte / Luftbild entfernen.
+  - Die Taktik-Ebenen aus `docs/research/taktische-karte.md` übernehmen: Hangneigung über 30°, SLF-Lawinenbulletin,
+    Sperrungen.
+- [ ] **Fotorealistische Berge und Landschaft ohne Luftbild**
+  - Gelände: prozedurale Einfärbung aus echten Daten statt Foto. Höhenmodell, Hangneigung, Ausrichtung und
+    Bodenbedeckung (Wald, Wiese, Fels, Geröll, Gletscher, Wasser) mit Texturen, Licht und Schatten nach
+    Sonnenstand, dazu Dunst und Himmel.
+  - Feineres Höhenmodell prüfen (swissALTI3D, 0,5–2 m) statt der globalen Höhendaten bis Zoom 14.
+  - Wanderrouten gehören dazu: als Pfad im Gelände dargestellt, nicht als flacher Strich.
+- [ ] **Vegetation in echtem 3D**
+  - Bäume und Büsche als 3D-Objekte, korrekt auf dem Gelände stehend, mit stabiler Grösse beim Zoomen.
+  - Standorte und Höhen aus echten Daten, z. B. aus dem Vegetationshöhenmodell (LFI/WSL) oder aus
+    Einzelbaum-Daten von swisstopo, falls verfügbar; Verfügbarkeit und Lizenz prüfen.
+  - Technik prüfen: eigene WebGL-Ebene mit Instancing oder deck.gl in MapLibre. Nur umsetzen, wenn es beim Zoomen
+    ruhig bleibt; sonst lieber gar keine Vegetation.
+- [ ] **Seilbahnen und Bahnen zum Berg**
+  - Luftseilbahnen, Gondeln, Sessellifte, Standseilbahnen und Zahnradbahnen als 3D-Linien mit Masten und
+    Stationen, auf echter Lage (swissTLM3D „übrige Bahnen“, OSM `aerialway`/`railway=funicular|rack`).
+  - Zeigen, welche Bahnen zu oder von einer Wanderroute führen.
+- [ ] **Infos zu Bahnen per Klick**
+  - Klick auf Seilbahn, Bergbahn oder Station öffnet ein Info-Fenster: Name, Art, Betreiber, Tal- und
+    Bergstation, Höhen, Fahrzeit falls bekannt, Website und Fahrplan.
+  - Quellen: OSM-Tags, Haltestellenliste und Fahrplan (opentransportdata.swiss, transport.opendata.ch).
+  - Saison- und Betriebszeiten nur anzeigen, wenn die Quelle sie liefert, sonst „ungeprüft“.
+- [ ] **Routen exakt auf die Wege der Karte legen** (Parser für alle hinterlegten Routen)
+  - Jede Route wird an die Weg-Geometrie der Karte gebunden: swissTLM3D-Wanderwege und die Wege der swisstopo-
+    Vektorkacheln. Die Linie liegt dann genau auf dem gezeichneten Pfad statt daneben.
+  - Die Darstellung folgt der Wegart: Pfad gestrichelt, Fahrweg durchgezogen, Wegkategorie farblich.
+  - Abschnitte ohne passenden Weg werden markiert, nie geraten.
+  - Hängt zusammen mit „Routen sauber zeichnen“; Ergebnis lokal speichern, nur einmal rechnen.
+- [ ] **Zoomen ohne Ruckeln, mit Rust wo es hilft**
+  - Messen, wo es hakt: Bildaufbau im WebView, Kacheln laden oder dekodieren, Gelände.
+  - Rust: Kacheln lokal aus MBTiles/PMTiles in Mikrosekunden liefern, Höhen- und Vektorkacheln vorab bauen
+    (Zoomstufen, Vereinfachung, Gelände-Netze), alles vorladen, was beim Zoomen gebraucht wird.
+  - Gezeichnet wird weiter mit WebGL im WebView. Rust beschleunigt Daten und Vorbereitung, nicht das Zeichnen
+    selbst; das muss realistisch bleiben.
+- [ ] **Rust und Datenbank so wirksam wie möglich**
+  - Siehe `docs/PLAN-desktop-rust.md`: SQLite (WAL, vorbereitete Abfragen, R-Tree, FTS5) für Nutzerdaten und
+    Zwischenspeicher; MBTiles/PMTiles für Kacheln.
+  - Routing-Graph und Fahrplan (GTFS/RAPTOR) als kompakte, speichergemappte Dateien.
+  - Schwere Rechnungen in Rust-Threads, die Oberfläche wartet nie.
+- [ ] **Nach dem Rust-Umbau**: Browser-Entwicklungsserver beenden und die Desktop-App (`tauri dev`) starten, damit
+      Jan den Stand dort sieht.
+
 ## Vor dem nächsten Release (v0.6.0)
 
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
