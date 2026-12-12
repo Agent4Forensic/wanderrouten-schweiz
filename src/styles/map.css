@@ -114,3 +114,49 @@
     margin-bottom: 34px;
   }
 }
+
+/* drag mode switch (Schieben / Drehen) */
+.drag-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.drag-seg svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.maplibregl-canvas-container.maplibregl-interactive.is-rotate-mode {
+  cursor: ew-resize;
+}
+.maplibregl-canvas-container.maplibregl-interactive.is-rotating {
+  cursor: grabbing;
+}
+
+/* turn / tilt pad under the compass: 2 × 2 buttons */
+.view-pad {
+  display: grid;
+  grid-template-columns: repeat(2, var(--tap));
+}
+.view-pad button {
+  display: grid;
+  place-items: center;
+  border-top: 0 !important;
+}
+.view-pad button:nth-child(odd) {
+  border-right: 1px solid var(--c-border) !important;
+}
+.view-pad button:nth-child(n + 3) {
+  border-top: 1px solid var(--c-border) !important;
+}
+.view-pad svg {
+  width: 20px;
+  height: 20px;
+}
+.view-pad button:active {
+  background: var(--c-surface-2);
+}

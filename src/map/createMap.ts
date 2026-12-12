@@ -6,6 +6,7 @@ maplibregl.setWorkerUrl(workerUrl);
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
+import { ViewPadControl } from "./navigation";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,6 +107,7 @@ export function createMap(container: HTMLElement): MlMap {
   });
   map.scrollZoom.setWheelZoomRate(1 / 300);
   map.addControl(new CompassControl(), "top-right");
+  map.addControl(new ViewPadControl(), "top-right");
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
@@ -176,7 +178,8 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
       rotateHintShown = true;
       document.dispatchEvent(
         new CustomEvent("wr:hint", {
-          detail: "3D: Drehen und Neigen mit rechter Maustaste oder Ctrl + Ziehen.",
+          detail:
+            "3D drehen und neigen: oben „Drehen“ wählen, Shift + Ziehen oder die Pfeile unter dem Kompass.",
         }),
       );
     }
