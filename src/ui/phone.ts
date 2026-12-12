@@ -7,6 +7,8 @@ import {
   type LonLat,
   type Travel,
 } from "../logic/phone";
+import { currentPlanFor, planEvents } from "../logic/dayplan";
+import { buildIcs } from "../logic/ics";
 import type { Route, TrackFeature } from "../types";
 import { escapeHtml } from "./format";
 import { showToast } from "./toast";
@@ -88,6 +90,7 @@ export function openPhoneDialogFor(r: PhoneTarget): void {
   const along = googleAlongRoute(coords);
   const gpxName = `${r.id}.gpx`;
   const gpx = r.gpx;
+  const plan = currentPlanFor(r.id);
   const file = new File([gpx], gpxName, { type: "application/gpx+xml" });
   const canShare =
     typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
@@ -145,6 +148,16 @@ export function openPhoneDialogFor(r: PhoneTarget): void {
               : `<p class="muted small">Danach per E-Mail, Messenger oder Cloud aufs Handy schicken.</p>`
           }
         </section>
+        ${
+          plan
+            ? `<section class="ph-sec">
+          <h3>Tagesplan im Kalender</h3>
+          <p class="muted">Der Plan vom ${escapeHtml(plan.date.split("-").reverse().join("."))} (Anreise, Wanderung, Rückfahrt) als Kalenderdatei
+          mit Abfahrt, Gleis und Umstiegen – öffnen im Kalender des Handys.</p>
+          <button type="button" class="btn ph-ics">Kalendereintrag (.ics)</button>
+        </section>`
+            : ""
+        }
         ${
           along
             ? `<details class="ph-sec ph-along">
@@ -221,6 +234,18 @@ export function openPhoneDialogFor(r: PhoneTarget): void {
         showToast("GPX gespeichert.");
     } catch (err) {
       showToast(typeof err === "string" ? err : "GPX konnte nicht gespeichert werden.");
+    }
+  });
+  d.querySelector(".ph-ics")?.addEventListener("click", async () => {
+    if (!plan) return;
+    try {
+      const ics = buildIcs(planEvents(plan), new Date(), plan.routeName);
+      if (
+        (await downloadText(`${plan.routeId}-${plan.date}.ics`, ics, "text/calendar")) === "saved"
+      )
+        showToast("Kalendereintrag gespeichert.");
+    } catch (err) {
+      showToast(typeof err === "string" ? err : "Kalendereintrag konnte nicht gespeichert werden.");
     }
   });
   const close = () => d.close();

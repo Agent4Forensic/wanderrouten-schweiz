@@ -289,12 +289,13 @@ pub async fn own_routes_set(state: State<'_, AppState>, routes: Vec<Value>) -> R
 
 const MAX_SAVE_BYTES: usize = 50_000_000;
 
-/// file extensions the app writes (GPX tracks, data export)
+/// file extensions the app writes (GPX tracks, data export, calendar entries of the day plan)
 fn save_filter(name: &str) -> Option<(&'static str, &'static str)> {
     let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
     match ext.as_str() {
         "gpx" => Some(("GPX-Track", "gpx")),
         "json" => Some(("JSON", "json")),
+        "ics" => Some(("Kalendereintrag", "ics")),
         _ => None,
     }
 }
@@ -407,10 +408,15 @@ mod tests {
     }
 
     #[test]
-    fn only_gpx_and_json_are_saved() {
+    fn only_gpx_json_and_ics_are_saved() {
         assert_eq!(save_filter("route.gpx"), Some(("GPX-Track", "gpx")));
         assert_eq!(save_filter("meine-daten.JSON"), Some(("JSON", "json")));
+        assert_eq!(
+            save_filter("tag-2026-12-14.ICS"),
+            Some(("Kalendereintrag", "ics"))
+        );
         assert!(save_filter("x.sh").is_none());
+        assert!(save_filter("x.ics.sh").is_none());
         assert!(save_filter("gpx").is_none());
     }
 }

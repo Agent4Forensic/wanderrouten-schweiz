@@ -185,10 +185,14 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Phase 4–6: Offline-Paket Schweiz, `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
 - [ ] Taktische Ansicht (Hangneigung über 30°, Lawinenbulletin SLF, Sperrungen) – Recherche in
       docs/research/taktische-karte.md
-- [ ] Fussweg Haltestelle → Startpunkt im Tagesplaner (heute nicht eingerechnet)
+- [x] Fussweg Haltestelle → Startpunkt im Tagesplaner (Nr. 77); Zahlen aus echtem Weg über das Wanderwegnetz, sonst
+      „Luftlinie, Schätzung“
+  - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
+        Zwischenhaltestellen bei Seilbahn-Anreisen
 - [ ] Öffnungszeiten von Hütten und Restaurants (heute nicht geprüft)
 - [x] Desktop-App: GPX speichern und „Link öffnen“ im Tauri-Fenster – `tauri-plugin-dialog`/`-opener` aus eigenen
       Rust-Befehlen (Nr. 73); Dialog und Systembrowser noch von Hand prüfen
-- [ ] „Aufs Handy“: Tagesplan als Kalendereintrag (.ics) mit Abfahrt, Gleis und Rückfahrt
+- [x] „Aufs Handy“: Tagesplan als Kalendereintrag (.ics) (Nr. 77); offen: Import in Apple/Google Kalender/Outlook
+      und den Speichern-Dialog der Desktop-App von Hand prüfen
 - [ ] Echte 3D-Vegetation nur mit 3D-Daten prüfen (z. B. swisstopo 3D-Tiles) – 2D-Textur wurde verworfen
 - [ ] Fotorealistische Nahansicht: Luftbild auf dem Gelände bei Nahzoom als Standard? (Entscheid Jan)

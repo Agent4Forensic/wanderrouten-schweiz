@@ -870,6 +870,44 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       (Playwright). **Nicht geprüft:** in der echten Desktop-App; Kachel-Obergrenze nur angezeigt, nicht
       einstellbar.
 
+77. **Fussweg Haltestelle ↔ Weg im Tagesplaner, Tagesplan als Kalendereintrag (.ics)** (Wunsch Jan, 2026-12-12).
+    - **Fussweg einrechnen** (`src/logic/access.ts`, `src/ui/tripwalk.ts`): Zwischen Haltestelle und Startpunkt
+      (nach der Anreise mit Bus/Bahn) sowie Ziel und Haltestelle (vor der Rückfahrt) steht eine eigene Zeile
+      „Fussweg A → B: ca. 12 min · 0,8 km“ mit Herkunft der Zahl. Die Zeiten verschieben sich: „Am Start um“ sucht
+      die Verbindung, die um die Gehzeit früher an der Haltestelle ankommt; die Rückverbindung wird ab
+      Ziel + Gehzeit gesucht. Bei Auto + Bus/Bahn (am Ziel parken, ÖV zurück zum Auto) gilt dasselbe für die
+      ÖV-Teile; die Gehzeit Parkplatz ↔ Haltestelle bleibt in der bisherigen Pufferzeit.
+    - **Datenbasis:** Position der Haltestelle = OSM-Haltestelle aus den Routen-POIs mit dem Namen von `pt_start`/`pt_end`
+      (bei gleichem Namen die nächste zum Wegende). Distanz und Zeit:
+      1. **Weg über das lokale Wanderwegnetz** (derselbe Worker/Graph wie „Eigene Route“, `snap` + A*, Haltestelle und
+         Startpunkt höchstens 150 m vom Netz); Gehzeit nach der Schweizer Formel auf dem Höhenprofil des Weges; die
+         Reststücke bis zum Netz (Strassen, nicht im Netz) als Luftlinie × 1,3 bei 4 km/h.
+      2. Sonst (nicht verbunden, Worker/Kacheln nicht erreichbar, über 6 s): **Luftlinie × 1,3 bei 4 km/h, immer
+         gekennzeichnet „Luftlinie, Schätzung“.** Begründung: Strassen und Wege sind länger als die Luftlinie
+         (1,3 ist eine vorsichtige Faustregel für bebautes Gelände und Hänge), 4 km/h liegt unter der Schweizer
+         Formel (≈ 4,2 km/h flach), weil Strassen, Querungen und Gepäck dazukommen; zu früh geplant ist besser als
+         ein verpasster Zug. Kein Fussweg-Routing im Strassennetz (kein Backend, keine neue Fremdquelle).
+      Unter **50 m** wird der Fussweg weggelassen (keine Zeile, keine Zeit). Fehlt die Position der Haltestelle,
+      steht ein Hinweis „Fussweg nicht eingerechnet“ – nie ein erfundener Wert. Antworten werden je Sitzung gemerkt.
+    - **Kalendereintrag** (`src/logic/ics.ts`, `src/logic/dayplan.ts`): Knopf „Als Kalendereintrag (.ics)“ unter dem
+      Zeitplan und – für die gerade geplante Route – im Dialog „Aufs Handy“ („Tagesplan im Kalender“). Eine Datei,
+      bis zu drei Termine: **Anreise** (Abfahrt, Linie, Gleis/Kante, Umstiege, Ankunft, Fussweg), **Wanderung**
+      (Start, Pausen mit Zeiten, Ziel; Ort = Startpunkt) und **Rückfahrt** (Fussweg, Abfahrt, Gleis, Ankunft zuhause).
+      Beschreibung = der Zeitplan als Text; Link zur Route (`#route=…`) als `URL` und in der Beschreibung (nur im
+      Browser, in der Desktop-App gibt es keine http-Adresse). Gleis/Kante nur, wenn der Fahrplan eines liefert;
+      fehlt die Rückverbindung, gibt es keinen Rück-Termin.
+    - **Format (RFC 5545):** CRLF, Zeilenfaltung bei 75 Oktetten (UTF-8, nie in einem Zeichen), Escape von `\ ; ,` und
+      Zeilenumbrüchen, `DTSTART;TZID=Europe/Zurich` mit eigenem `VTIMEZONE` (CET/CEST mit Regeln letzter Sonntag
+      März/Oktober), `DTSTAMP` in UTC, stabile `UID` (`<Route>-<Tag>-out|hike|back@wanderrouten-schweiz`, ein
+      erneuter Import aktualisiert statt zu verdoppeln). Zeiten nach Mitternacht rollen ins Datum.
+    - **Speichern:** Browser: Download; Desktop-App: bestehender `saveTextFile` (Speichern-Dialog); Rust
+      `save_text_file` erlaubt jetzt `.ics` („Kalendereintrag“) neben `.gpx` und `.json`, sonst nichts.
+    - **Tests:** Vitest `tests/dayplan.test.ts` (Fussweg: Luftlinie, Netzweg, 50-m-Grenze, Haltestellensuche; ICS:
+      Escape, Faltung mit Umlauten, Zeit nach Mitternacht, CRLF/VTIMEZONE/drei Termine, kein Gleis ohne Gleis, ohne
+      Link/Rückfahrt); Rust `only_gpx_json_and_ics_are_saved`. Von Hand geprüft (Playwright, Vite): Leuk Stadt ↔
+      Erschmatt mit ÖV ab Lausanne – ein Fussweg über das Netz (70 m), einer als Luftlinie (350 m); die .ics wird
+      geladen (CRLF, ≤ 75 Oktette je Zeile). Import in eine echte Kalender-App steht noch aus.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

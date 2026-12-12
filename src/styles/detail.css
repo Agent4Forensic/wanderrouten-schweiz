@@ -1272,6 +1272,7 @@
 }
 .trip-tl .is-start::before,
 .trip-tl .is-walk::before,
+.trip-tl .is-access::before,
 .trip-tl .is-break::before {
   background: var(--c-accent);
 }
@@ -1379,4 +1380,12 @@
   margin: 0;
   padding-left: 1.1em;
   font-size: var(--fs-sm);
+}
+
+.trip-ics-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0;
 }
