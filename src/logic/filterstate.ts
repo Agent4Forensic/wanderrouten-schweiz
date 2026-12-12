@@ -49,7 +49,8 @@ function sanitizeStart(v: unknown): StartPlace | null {
  */
 export function sanitizeFilters(raw: unknown): Filters {
   const f: Filters = { ...DEFAULT_FILTERS, tiers: [...ALL_TIERS] };
-  if (!raw || typeof raw !== "object") return f;
+  // first start (nothing stored): current season
+  if (!raw || typeof raw !== "object") return { ...f, month: new Date().getMonth() + 1 };
   const o = raw as Record<string, unknown>;
   f.sac = pick(o.sac, SACS);
   f.maxDurationH = numOrNull(o.maxDurationH);
@@ -64,8 +65,14 @@ export function sanitizeFilters(raw: unknown): Filters {
   f.maxHighM = numOrNull(o.maxHighM);
   if (f.minHighM != null && f.maxHighM != null && f.minHighM > f.maxHighM) f.minHighM = null;
   f.region = typeof o.region === "string" && o.region ? o.region : null;
+  // season: not stored – every start begins with the current month (explicit null = "Alle")
   const m = numOrNull(o.month);
-  f.month = m != null && m >= 1 && m <= 12 ? Math.round(m) : null;
+  f.month =
+    o.month === undefined
+      ? new Date().getMonth() + 1
+      : m != null && m >= 1 && m <= 12
+        ? Math.round(m)
+        : null;
   f.start = sanitizeStart(o.start);
   const radius = numOrNull(o.radiusKm);
   f.radiusKm =
@@ -99,7 +106,10 @@ export function sanitizeFilters(raw: unknown): Filters {
 
 /** Filters as stored: without the own position (privacy, it is only valid for the moment). */
 export function persistableFilters(f: Filters): Filters {
-  return f.start?.kind === "geo" ? { ...f, start: null } : f;
+  // month is left out on purpose: the app always opens with the current season
+  const { month: _month, ...rest } = f;
+  void _month;
+  return (f.start?.kind === "geo" ? { ...rest, start: null } : rest) as Filters;
 }
 
 /** Persisted sort → SortKey (v1 "distance" meant "from city" → "near"). */

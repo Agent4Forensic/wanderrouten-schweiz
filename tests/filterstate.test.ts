@@ -4,9 +4,10 @@ import { filterChips, removeChip } from "../src/logic/chips";
 import { DEFAULT_FILTERS } from "../src/types";
 
 describe("persisted filters", () => {
-  it("garbage → defaults", () => {
-    expect(sanitizeFilters(null)).toEqual(DEFAULT_FILTERS);
-    expect(sanitizeFilters("x")).toEqual(DEFAULT_FILTERS);
+  it("garbage → defaults, season = current month", () => {
+    const now = { ...DEFAULT_FILTERS, month: new Date().getMonth() + 1 };
+    expect(sanitizeFilters(null)).toEqual(now);
+    expect(sanitizeFilters("x")).toEqual(now);
     expect(sanitizeFilters({ sac: ["T9", "T2"], month: 13, tiers: [], list: "?" })).toEqual({
       ...DEFAULT_FILTERS,
       sac: ["T2"],
@@ -48,5 +49,16 @@ describe("filter chips", () => {
     expect(g.tiers).not.toBe(DEFAULT_FILTERS.tiers);
     expect(removeChip(f, "start").start).toBeNull();
     expect(filterChips(DEFAULT_FILTERS)).toEqual([]);
+  });
+});
+
+describe("season filter", () => {
+  it("is not stored and starts with the current month", () => {
+    const stored = JSON.parse(JSON.stringify(persistableFilters({ ...DEFAULT_FILTERS, month: 3 })));
+    expect("month" in stored).toBe(false);
+    expect(sanitizeFilters(stored).month).toBe(new Date().getMonth() + 1);
+  });
+  it("explicit null means all months", () => {
+    expect(sanitizeFilters({ month: null }).month).toBeNull();
   });
 });

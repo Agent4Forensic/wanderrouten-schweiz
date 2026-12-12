@@ -215,6 +215,16 @@ export function mountFilters(
       <span class="f-label" id="f-scenery-label">Highlights</span>
       ${SCENERY_TAGS.map((t) => toggleBtn("tgl-scenery", `data-scenery="${t}"`, SCENERY_LABEL[t], ` title="${SCENERY_HINT[t]}"`)).join("")}
     </div>
+    <div class="f-season" role="group" aria-labelledby="f-season-label" aria-describedby="f-season-hint">
+      <div class="f-season-head">
+        <span class="f-label" id="f-season-label">Saison</span>
+        <button type="button" class="f-season-all" data-month="" aria-pressed="false">Alle Monate</button>
+      </div>
+      <div class="f-season-cells">
+        ${MONTH_NAMES.map((m, i) => `<button type="button" class="f-season-cell${i + 1 === new Date().getMonth() + 1 ? " now" : ""}" data-month="${i + 1}" aria-pressed="false" title="${m}${i + 1 === new Date().getMonth() + 1 ? " (jetzt)" : ""}" aria-label="${m}">${m[0]}</button>`).join("")}
+      </div>
+      <p class="f-hint" id="f-season-hint">Routen, die im gewählten Monat in Saison sind – geschätzt aus dem höchsten Punkt, Schneelage vor Ort prüfen.</p>
+    </div>
     <details class="f-more">
       <summary><span>Weitere Filter</span><span class="f-more-count"></span>${ICON.chevron}</summary>
       <div class="f-more-body">
@@ -232,19 +242,12 @@ export function mountFilters(
         </fieldset>
         <div class="f-row">
           <div class="f-field">
-            <label class="f-label" for="f-month">Monat</label>
-            <select id="f-month" class="f-select" aria-describedby="f-month-hint">
-              ${opt("", "egal")}${MONTH_NAMES.map((m, i) => opt(String(i + 1), m)).join("")}
-            </select>
-          </div>
-          <div class="f-field">
             <label class="f-label" for="f-list">Meine Liste</label>
             <select id="f-list" class="f-select">
               ${(Object.keys(LIST_LABEL) as Filters["list"][]).map((k) => opt(k, LIST_LABEL[k])).join("")}
             </select>
           </div>
         </div>
-        <p class="f-hint" id="f-month-hint">Saison geschätzt aus dem höchsten Punkt der Route – Schneelage vor Ort prüfen.</p>
         <div class="f-check">
           <input type="checkbox" id="f-family" aria-describedby="f-family-hint" />
           <label for="f-family">Nur familientaugliche Routen</label>
@@ -271,7 +274,7 @@ export function mountFilters(
   const selHighMin = q<HTMLSelectElement>("#f-high-min");
   const selHighMax = q<HTMLSelectElement>("#f-high-max");
   const selAscent = q<HTMLSelectElement>("#f-ascent");
-  const selMonth = q<HTMLSelectElement>("#f-month");
+  const seasonBtns = qa<HTMLButtonElement>(".f-season [data-month]");
   const selList = q<HTMLSelectElement>("#f-list");
   const family = q<HTMLInputElement>("#f-family");
   const familyHint = q<HTMLElement>("#f-family-hint");
@@ -383,7 +386,13 @@ export function mountFilters(
     });
   });
   selAscent.addEventListener("change", () => setFilters({ maxAscentM: num(selAscent.value) }));
-  selMonth.addEventListener("change", () => setFilters({ month: num(selMonth.value) }));
+  seasonBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const m = b.dataset.month ? Number(b.dataset.month) : null;
+      // clicking the chosen month again shows all months
+      setFilters({ month: m === getState().filters.month ? null : m });
+    }),
+  );
   selList.addEventListener("change", () => setFilters({ list: selList.value as Filters["list"] }));
   family.addEventListener("change", () => setFilters({ family: family.checked }));
 
@@ -479,7 +488,9 @@ export function mountFilters(
     selHighMin.value = f.minHighM == null ? "" : String(f.minHighM);
     selHighMax.value = f.maxHighM == null ? "" : String(f.maxHighM);
     selAscent.value = f.maxAscentM == null ? "" : String(f.maxAscentM);
-    selMonth.value = f.month == null ? "" : String(f.month);
+    seasonBtns.forEach((b) =>
+      pressed(b, b.dataset.month ? Number(b.dataset.month) === f.month : f.month == null),
+    );
     selList.value = f.list;
     startBox.sync(f.start);
     if (!f.start && !geoBtn.disabled) startHint.textContent = "Luftlinie zum Startpunkt der Route.";

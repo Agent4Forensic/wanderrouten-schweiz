@@ -42,6 +42,17 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       zweiten Farbe, Gipfel/Umkehrpunkt im Profil markiert; so sieht man, was nach der Spitze noch kommt. Gilt
       auch für eigene Routen.
 
+- [x] **Saison-Filter** sichtbar als Monatsleiste wie in der Liste, startet immer mit dem aktuellen Monat
+- [ ] **Clevere Anreise mit dem Auto** (Tagesplaner): Bei Streckenwanderungen Varianten vergleichen –
+      „Am Start parken, mit ÖV vom Ziel zurück“ vs. „Am Ziel parken, mit ÖV zum Start fahren“; dazu die Laufrichtung
+      wählen (oben starten und bergab laufen, wenn das entspannter ist, z. B. mit Bergbahn hinauf). Parkplätze an
+      Start und Ziel (OSM), echte Fahrplan- und Fahrzeiten; Empfehlung mit Begründung (weniger Aufstieg, kürzere
+      Gesamtzeit, letzte Verbindung zurück).
+- [ ] **Routen sauber zeichnen**: jede Route nur einmal von A nach B – keine doppelten Linien, keine geraden
+      Verbindungsstriche und Kanten. Ursachen prüfen (überlappende Katalogrouten wie Etappen und Gesamtroute, Lücken
+      in OSM-Relationen, Hin-und-zurück-Stücke, grobe OSM-Geometrie); gerade Stücke ohne Weg nie zeichnen, sondern
+      als Lücke mit Hinweis.
+
 ## Vor dem nächsten Release (v0.6.0)
 
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
