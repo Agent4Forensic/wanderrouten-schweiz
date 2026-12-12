@@ -1,4 +1,5 @@
 import type { Poi, Route, RouteDetail, TrackFeature, UserRouteData } from "../types";
+import { SCENERY_HINT, SCENERY_LABEL } from "../types";
 import {
   getState,
   routeById,
@@ -71,6 +72,11 @@ function headerHtml(r: Route): string {
       <span class="chip verif verif-${r.verification}">${escapeHtml(VERIFICATION_LABEL[r.verification])}</span>
       <span class="chip chip-method">${r.track_method === "routed" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" stroke-dasharray="4 3"/></svg>' : r.track_method !== "none" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3"/></svg>' : ""}${escapeHtml(METHOD_LABEL[r.track_method])}</span>
     </div>
+    ${
+      r.scenery?.length
+        ? `<ul class="detail-scenery" aria-label="Highlights">${r.scenery.map((t) => `<li class="chip" title="${escapeHtml(SCENERY_HINT[t])}">${escapeHtml(SCENERY_LABEL[t])}</li>`).join("")}</ul>`
+        : ""
+    }
     <p class="verif-hint">${escapeHtml(VERIFICATION_HINT[r.verification])}</p>
     ${provenanceHtml(r)}
     <div class="detail-checks-slot"></div>

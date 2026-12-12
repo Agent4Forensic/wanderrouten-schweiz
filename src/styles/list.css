@@ -1407,3 +1407,10 @@ select.f-select:has(option[value=""]:not(:checked)) {
   min-height: 36px;
   padding: 0 10px;
 }
+
+.f-scenery {
+  align-items: center;
+}
+.f-scenery .f-label {
+  margin: 0 4px 0 0;
+}

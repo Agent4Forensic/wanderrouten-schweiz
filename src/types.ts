@@ -76,6 +76,8 @@ export interface Route {
   why_url: string | null;
   official: OfficialFigures | null;
   /** nearest named station/stop at start / end (≤ ~600 m), null if none */
+  /** landscape highlights near the track (pipeline): lake, glacier, waterfall, summit, panorama */
+  scenery?: SceneryTag[] | null;
   pt_start: string | null;
   pt_end: string | null;
   /** reason when there is no track (verification "unverified") */
@@ -222,6 +224,8 @@ export interface Filters {
   networks: NetLevel[];
   /** ≥ 1 viewpoint or named peak along the route */
   view: boolean;
+  /** landscape highlights the route must all have */
+  scenery: SceneryTag[];
   /** public transport stop near the start */
   ptStart: boolean;
   /** "bekannt": Wikidata item or curated */
@@ -233,6 +237,24 @@ export interface Filters {
 }
 
 export const ALL_TIERS: Tier[] = ["empfohlen", "schweizmobil", "osm"];
+
+export type SceneryTag = "panorama" | "lake" | "glacier" | "waterfall" | "summit";
+export const SCENERY_TAGS: SceneryTag[] = ["panorama", "lake", "glacier", "waterfall", "summit"];
+export const SCENERY_LABEL: Record<SceneryTag, string> = {
+  panorama: "Panorama",
+  lake: "See",
+  glacier: "Gletschersicht",
+  waterfall: "Wasserfall",
+  summit: "Gipfel",
+};
+export const SCENERY_HINT: Record<SceneryTag, string> = {
+  panorama:
+    "Mehrere Aussichtspunkte oder Gipfel, bzw. hoch gelegen mit Aussichtspunkt (Faustregel)",
+  lake: "See in höchstens 300 m Entfernung vom Weg",
+  glacier: "Gletscher in höchstens 1,5 km Entfernung",
+  waterfall: "Wasserfall in höchstens 200 m Entfernung",
+  summit: "Weg führt über oder dicht an einem benannten Gipfel vorbei",
+};
 /** quick choices for the "Start ab" radius; any whole km in RADIUS_RANGE is allowed */
 export const RADII_KM = [5, 10, 15, 20, 30, 50, 75, 100];
 export const RADIUS_RANGE: [min: number, max: number] = [1, 150];
@@ -254,6 +276,7 @@ export const DEFAULT_FILTERS: Filters = {
   types: [],
   networks: [],
   view: false,
+  scenery: [],
   ptStart: false,
   known: false,
   family: false,

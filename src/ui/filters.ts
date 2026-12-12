@@ -4,6 +4,10 @@ import { STAR_OPTIONS } from "../logic/stars";
 import { buildPlaceOptions, searchPlaces, type PlaceOption } from "../logic/places";
 import { getState, setFilters, subscribe } from "../state/store";
 import {
+  SCENERY_HINT,
+  SCENERY_LABEL,
+  SCENERY_TAGS,
+  type SceneryTag,
   ALL_TIERS,
   DEFAULT_FILTERS,
   RADII_KM,
@@ -207,6 +211,10 @@ export function mountFilters(
       ${toggleBtn("tgl-flag", 'data-flag="ptStart"', `${ICON.train}ÖV am Start`, ' title="Bahnhof oder Haltestelle beim Start"')}
       ${toggleBtn("tgl-flag", 'data-flag="known"', `${ICON.award}Bekannt`, ' title="Mit Lexikon-Eintrag (Wikidata) oder kuratierter Klassiker"')}
     </div>
+    <div class="tgl-row f-scenery" role="group" aria-labelledby="f-scenery-label">
+      <span class="f-label" id="f-scenery-label">Highlights</span>
+      ${SCENERY_TAGS.map((t) => toggleBtn("tgl-scenery", `data-scenery="${t}"`, SCENERY_LABEL[t], ` title="${SCENERY_HINT[t]}"`)).join("")}
+    </div>
     <details class="f-more">
       <summary><span>Weitere Filter</span><span class="f-more-count"></span>${ICON.chevron}</summary>
       <div class="f-more-body">
@@ -288,6 +296,14 @@ export function mountFilters(
       const next = toggleIn(getState().filters.tiers, b.dataset.tier as Tier, ALL_TIERS);
       // at least one source stays on: switching off the last one shows that source only
       setFilters({ tiers: next.length ? next : [b.dataset.tier as Tier] });
+    }),
+  );
+  const sceneryBtns = qa<HTMLButtonElement>(".tgl-scenery");
+  sceneryBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const t = b.dataset.scenery as SceneryTag;
+      const cur = getState().filters.scenery;
+      setFilters({ scenery: cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t] });
     }),
   );
   flagBtns.forEach((b) =>
@@ -443,6 +459,7 @@ export function mountFilters(
     chips.forEach((c) => pressed(c, f.sac.includes(c.dataset.sac as Sac)));
     tierBtns.forEach((b) => pressed(b, f.tiers.includes(b.dataset.tier as Tier)));
     flagBtns.forEach((b) => pressed(b, !!f[b.dataset.flag as "view" | "ptStart" | "known"]));
+    sceneryBtns.forEach((b) => pressed(b, f.scenery.includes(b.dataset.scenery as SceneryTag)));
     typeBtns.forEach((b) => pressed(b, f.types.includes(b.dataset.type as RouteType)));
     netBtns.forEach((b) => pressed(b, f.networks.includes(b.dataset.net as NetLevel)));
     selDuration.value = f.maxDurationH == null ? "" : String(f.maxDurationH);

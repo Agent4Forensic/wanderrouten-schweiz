@@ -1,4 +1,4 @@
-import { ALL_TIERS, DEFAULT_FILTERS, type Filters } from "../types";
+import { SCENERY_LABEL, ALL_TIERS, DEFAULT_FILTERS, type Filters } from "../types";
 import { NET_LEVEL_LABEL, TIER_LABEL, TYPE_LABEL } from "../ui/labels";
 
 /** Removable summary of one active filter ("chip" above the list). */
@@ -61,6 +61,8 @@ export function filterChips(f: Filters): FilterChip[] {
       label: `Netz ${f.networks.map((n) => NET_LEVEL_LABEL[n]).join(", ")}`,
     });
   if (f.view) c.push({ key: "view", label: "Aussicht" });
+  if (f.scenery.length)
+    c.push({ key: "scenery", label: f.scenery.map((t) => SCENERY_LABEL[t]).join(" + ") });
   if (f.ptStart) c.push({ key: "ptStart", label: "ÖV am Start" });
   if (f.known) c.push({ key: "known", label: "Bekannt" });
   if (f.month != null) c.push({ key: "month", label: `Saison ${MONTH[f.month - 1]}` });

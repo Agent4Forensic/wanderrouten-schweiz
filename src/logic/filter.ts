@@ -80,6 +80,7 @@ export function activeFilterCount(f: Filters): number {
     (f.types.length ? 1 : 0) +
     (f.networks.length ? 1 : 0) +
     (f.view ? 1 : 0) +
+    (f.scenery.length ? 1 : 0) +
     (f.ptStart ? 1 : 0) +
     (f.known ? 1 : 0) +
     (f.family ? 1 : 0) +
@@ -129,6 +130,7 @@ export function routePredicate(
     if (typeSet && !typeSet.has(r.type)) return false;
     if (netSet && (r.network == null || !netSet.has(NET_LEVEL[r.network]))) return false;
     if (f.view && viewCount(r) < 1) return false;
+    if (f.scenery.length && !f.scenery.every((t) => r.scenery?.includes(t))) return false;
     if (f.ptStart && r.pt_start == null) return false;
     if (f.known && !isKnown(r)) return false;
     if (f.family && r.family_friendly !== true) return false;

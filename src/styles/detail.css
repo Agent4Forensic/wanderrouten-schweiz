@@ -1065,3 +1065,17 @@
   margin: 4px 0 0;
   font-size: var(--fs-xs);
 }
+
+.detail-scenery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-scenery .chip {
+  background: #e8f1ea;
+  border-color: #b9d3bf;
+  color: #234a2d;
+}

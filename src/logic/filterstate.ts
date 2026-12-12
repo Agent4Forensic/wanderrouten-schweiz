@@ -3,6 +3,7 @@ import {
   DEFAULT_FILTERS,
   RADII_KM,
   RADIUS_RANGE,
+  SCENERY_TAGS,
   type Filters,
   type SortKey,
 } from "../types";
@@ -87,6 +88,7 @@ export function sanitizeFilters(raw: unknown): Filters {
   f.types = pick(o.types, TYPES);
   f.networks = pick(o.networks, NETS);
   f.view = o.view === true;
+  f.scenery = pick(o.scenery, SCENERY_TAGS);
   f.ptStart = o.ptStart === true;
   f.known = o.known === true;
   f.family = o.family === true;
