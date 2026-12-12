@@ -1,7 +1,7 @@
 name: Release (Desktop-App)
 
-# Builds the Tauri app for macOS (Universal: Apple Silicon + Intel) and Windows (x64)
-# and attaches the installers to a GitHub release. Trigger: push a tag like v0.1.0.
+# Builds the Tauri app for macOS (Universal: Apple Silicon + Intel), Windows (x64) and Linux (x64:
+# AppImage + .deb) and attaches the installers to a GitHub release. Trigger: push a tag like v0.1.0.
 on:
   push:
     tags: ["v*"]
@@ -20,6 +20,8 @@ jobs:
             args: --target universal-apple-darwin
           - platform: windows-latest
             args: ""
+          - platform: ubuntu-22.04
+            args: ""
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +35,11 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+      - name: Linux-Abhängigkeiten (WebKitGTK)
+        if: startsWith(matrix.platform, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -41,10 +48,16 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Wanderrouten Schweiz ${{ github.ref_name }}"
           releaseBody: |
-            Desktop-App für macOS (Universal) und Windows (x64).
+            Desktop-App für macOS (Universal), Windows (x64) und Linux (x64).
+
+            **Herunterladen und starten:**
+            - macOS: `.dmg` öffnen, App in „Programme“ ziehen.
+            - Windows: `…_x64-setup.exe` ausführen (oder `.msi`).
+            - Linux: `.AppImage` herunterladen, ausführbar machen (`chmod +x`) und starten – oder `.deb` mit `sudo apt install ./…deb`.
 
             **Unsigniert:** macOS – beim ersten Start Rechtsklick → „Öffnen“ (oder Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“).
             Windows – bei SmartScreen „Weitere Informationen“ → „Trotzdem ausführen“.
+            Linux – AppImage braucht ggf. `libfuse2`.
 
             Daten: © swisstopo, © OpenStreetMap-Mitwirkende (ODbL). Siehe DATA_SOURCES.md.
           releaseDraft: false

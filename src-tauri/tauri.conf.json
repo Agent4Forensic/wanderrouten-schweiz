@@ -35,7 +35,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["dmg", "app", "msi", "nsis"],
+    "targets": ["dmg", "app", "msi", "nsis", "deb", "appimage"],
     "category": "Travel",
     "shortDescription": "Wanderrouten der Schweiz mit Karte, Höhenprofil und Quellen",
     "longDescription": "Kuratierte Wanderrouten der Schweiz auf der swisstopo-Landeskarte mit Routenverlauf, Höhenprofil, Gehzeit, Hütten und Quellenangaben. Persönliche Daten bleiben lokal.",
