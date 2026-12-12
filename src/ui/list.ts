@@ -50,7 +50,8 @@ export function fmtDate(iso: string): string {
 export function sacBadge(sac: Route["sac"]): string {
   if (!sac)
     return `<span class="sac-badge" style="background:${SAC_UNKNOWN_COLOR}" title="SAC-Grad unbekannt">–</span>`;
-  return `<span class="sac-badge" style="background:${SAC_COLOR[sac]}" title="${escapeHtml(SAC_LABEL[sac])}">${sac}</span>`;
+  const light = sac === "T1" || sac === "T2" ? " sac-light" : "";
+  return `<span class="sac-badge${light}" style="background:${SAC_COLOR[sac]}" title="${escapeHtml(SAC_LABEL[sac])}">${sac}</span>`;
 }
 
 function seasonBar(r: Route): string {
@@ -111,7 +112,7 @@ function card(r: Route, s: State, cityName: string | null): string {
   <article class="rc" aria-labelledby="${titleId}">
     <div class="rc-head">
       ${sacBadge(r.sac)}
-      <h3 class="rc-title" id="${titleId}"><button type="button" class="rc-main" data-action="select">${escapeHtml(r.name)}</button></h3>
+      <h2 class="rc-title" id="${titleId}"><button type="button" class="rc-main" data-action="select">${escapeHtml(r.name)}</button></h2>
       <button type="button" class="btn btn-icon rc-bookmark" data-action="bookmark" aria-pressed="${bookmarked}"
         aria-label="Merkliste: ${escapeHtml(r.name)}" title="${bookmarked ? "Von der Merkliste entfernen" : "Auf die Merkliste"}">${ICON.bookmark}</button>
     </div>
@@ -141,7 +142,7 @@ function card(r: Route, s: State, cityName: string | null): string {
             : ""
         }
         <button type="button" class="btn rc-compare" data-action="compare" aria-pressed="${inCompare}"
-          aria-label="${escapeHtml(r.name)} vergleichen">${ICON.compare}<span aria-hidden="true">Vergleich</span></button>
+          aria-label="Vergleich: ${escapeHtml(r.name)}">${ICON.compare}<span aria-hidden="true">Vergleich</span></button>
       </span>
     </div>
   </article>

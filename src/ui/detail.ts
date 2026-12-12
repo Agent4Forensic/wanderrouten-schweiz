@@ -57,7 +57,7 @@ function headerHtml(r: Route): string {
     <h2 class="detail-title" id="detail-title" tabindex="-1">${escapeHtml(r.name)}</h2>
     ${where ? `<p class="detail-where">${escapeHtml(where)}</p>` : ""}
     <div class="detail-badges">
-      <span class="sac-badge${r.sac === "T1" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
+      <span class="sac-badge${r.sac === "T1" || r.sac === "T2" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
       <span class="detail-sac-text">${escapeHtml(sacText)}</span>
     </div>
     <div class="detail-badges">
