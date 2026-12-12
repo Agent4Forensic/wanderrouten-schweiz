@@ -13,14 +13,23 @@ Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser 
 und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
 Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
 
-## Stand (v0.2.0, 2026-12-12)
+## Stand (v0.3.0, 2026-12-12)
 
-- 32 kuratierte Routen. 31 haben einen Verlauf (10 OSM-Relationen, 1 zugeschnitten, 20 im Wegnetz geroutet),
-  1 ist offen (Hohtürli). Details in `pipeline/report.md`.
-- Saison und Familientauglichkeit als gekennzeichnete Schätzung, automatisch mit dem heutigen Datum geprüft.
-- „Will ich“ und „Gelaufen“ direkt auf jeder Routenkarte, gespeichert lokal, Export und Import als JSON.
-- Tests: Vitest 66, pytest 38. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
-- Offene Punkte und bekannte Grenzen: Abschnitt „Offene Punkte“ in `DECISIONS.md`.
+- **1'000 Top-Routen.** 134 kuratierte Empfehlungen, jeweils mit Quelle. 550 Routen des offiziellen
+  SchweizMobil-Netzes. 316 weitere benannte OSM-Wanderrouten nach Auswahlwert. Jede Region ist mit
+  mindestens 25 Routen vertreten (DECISIONS Nr. 41–46).
+- **„Start ab“:** jeder Bahnhof der Schweiz oder der eigene Standort, mit Umkreis 5–100 km als Kreis auf der
+  Karte. Sortierung „Nähe“.
+- **Filter:**
+  - Quelle, SAC, Gehzeit, Region, Monat und Saison (geschätzt), familientauglich (geschätzt);
+  - Distanz, Aufstieg, Routenform;
+  - Aussicht, ÖV am Start, bekannt (Wikidata), Netz-Ebene;
+  - eigene Listen, Volltext.
+- **Karte:** Startpunkte als Zahlen-Gruppen, Linien ab mittlerem Zoom, Schattierung, 3D-Relief mit Himmel und
+  „Route in 3D ansehen“.
+- Persönlich: Bewertung, Merkliste, „Will ich“ und „Gelaufen“, lokal gespeichert, Export und Import als JSON.
+- Tests: Vitest 83, pytest 44. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
+- Offene Punkte und Grenzen: Abschnitt „Offene Punkte“ in `DECISIONS.md`.
 
 ## Desktop-App (macOS und Windows)
 
@@ -89,7 +98,8 @@ WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Ca
   Auf-/Abstieg, Gehzeit (SchweizMobil-Formel), POIs → Schema-Prüfung (`data/routes.schema.json`).
 - **Cache:** Antworten der APIs liegen in `pipeline/cache/http/` (versioniert), OSM-Zwischenstände in
   `pipeline/cache/osm/` (nicht versioniert). Der erste Lauf liest den OSM-Auszug mehrfach (ca. 3 Minuten, bis
-  2 GB RAM), danach dauert ein Lauf etwa 15 Sekunden.
+  2 GB RAM). Der Katalog lädt beim ersten Mal rund 1'800 Höhenprofile (ca. 10 Minuten). Danach dauert ein Lauf
+  etwa 2 Minuten. `--no-catalog` beschränkt den Lauf auf die kuratierten Routen.
 
 ## Offline-Modus (Phase 6, optional)
 

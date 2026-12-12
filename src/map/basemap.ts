@@ -76,8 +76,10 @@ export function createStyle(): StyleSpecification {
         type: "raster",
         source: "wanderwege",
         minzoom: 7,
+        // off by default: its red/yellow lines compete with the route colours (toggle "Wanderwege")
+        layout: { visibility: "none" },
         paint: {
-          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.35, 10, 0.7, 13, 0.9],
+          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.3, 10, 0.55, 13, 0.8],
         },
       },
       // subtle 2D relief shading (toggle "Schattierung"); mainly useful on the aerial image

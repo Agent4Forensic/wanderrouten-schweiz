@@ -217,6 +217,31 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     Betreiber (OSM)“ gezeigt, nur zum Vergleich. Sie beziehen sich teils auf die ganze Route statt auf die
     Etappe.
 
+46. **Höchstens 1'000 Routen** (Wunsch Jan, 2026-12-12: „nur die absoluten Spitzen … bis maximal 1000“).
+    Alle kuratierten Empfehlungen (134) sind gesetzt. Die übrigen Plätze vergibt ein **Auswahlwert** 0–100
+    (`pipeline/catalog.py`, `score_route`) aus belegbaren Signalen:
+    - Stufe und Netz-Ebene;
+    - Wikidata-Eintrag;
+    - Aussichtspunkte und Gipfel am Weg;
+    - Höhe und Relief;
+    - ÖV an Start und Ziel;
+    - Tageslänge 6–22 km;
+    - Einkehr.
+
+    Jede Region erhält zuerst mindestens 25 Routen. Der Wert ist keine Bewertung. Er sortiert „Relevanz“ und
+    steht dezent in der Detailansicht.
+47. **Karte für 1'000 Routen:**
+    - Zoom 5,5–18,5 innerhalb der Schweiz; Landeskarte bis z18, Luftbild bis z20; Taste „Ganze Schweiz zeigen“.
+    - Startpunkte bis z8 als Zahlen-Gruppen; Linien ab z8, kräftiger mit weisser Kontur.
+    - Das swisstopo-Wanderwegnetz ist standardmässig aus, weil seine roten und gelben Linien die
+      Routenfarben überdecken; per Knopf zuschaltbar.
+    - Legende standardmässig eingeklappt; optionale 2D-Schattierung.
+    - 3D: Überhöhung 1,4, Neigung 60°, Himmel und Dunst.
+    - „Route in 3D ansehen“ blickt vom Tal zum Berg (vom tiefsten zum höchsten Punkt des Profils). Lange Grat-
+      oder Talrouten zeigt die Kamera von der Seite. Das Zentrum wird auf Geländehöhe angehoben.
+    - Ohne Bewegung bei `prefers-reduced-motion`.
+48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |

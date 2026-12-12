@@ -9,7 +9,7 @@ import { getState, routeById, setState, subscribe, type State } from "../state/s
 import { loadTrack } from "../data/load";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
-import { isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
+import { EXAGGERATION_3D, isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
@@ -29,7 +29,7 @@ const CASING = "#ffffff";
 const HALO_DARK = "#1c1c19";
 const CLUSTER_FILL = "#2e4a3a";
 const AREA_COLOR = "#0e7490";
-const BASE_W: [number, number, number] = [1.6, 3, 5.5];
+const BASE_W: [number, number, number] = [2.2, 4, 7];
 /** far outside the maxBounds: outer ring of the veil around the "Start ab" circle */
 const OUTER_RING: [number, number][] = [
   [0, 40],
@@ -641,20 +641,63 @@ export function fitSelection(reveal = false): void {
   });
 }
 
-/** "Route in 3D ansehen": switch the relief on and look at the track at an angle. */
+/**
+ * "Route in 3D ansehen": relief on, camera tilted and turned so it looks from the low end of the
+ * route towards the high end (mountains rise behind the track instead of hiding it), with the
+ * camera centre lifted to the terrain height (otherwise the view drifts beyond the route).
+ */
 export function viewSelectionIn3d(): void {
   const map = mapRef;
-  if (!map || !selBounds) return;
+  if (!map || !selBounds || !selTrack) return;
   revealMap();
   if (!isTerrainOn(map)) setTerrainOn(map, true, false);
-  const bearing = Math.abs(map.getBearing()) > 1 ? map.getBearing() : -20;
-  map.fitBounds(selBounds, {
-    padding: overlayPadding(),
-    maxZoom: 14.5,
+  const pr = selTrack.properties.profile;
+  let bearing = -20;
+  if (pr && pr.z.length > 1) {
+    let lo = 0;
+    let hi = 0;
+    pr.z.forEach((z, i) => {
+      if (z < pr.z[lo]) lo = i;
+      if (z > pr.z[hi]) hi = i;
+    });
+    const n = pr.lon.length - 1;
+    const axis = azimuth(pr.lon[0], pr.lat[0], pr.lon[n], pr.lat[n]);
+    const lohi = azimuth(pr.lon[lo], pr.lat[lo], pr.lon[hi], pr.lat[hi]);
+    const along = Math.abs(((lohi - axis + 540) % 360) - 180); // 0 = same way, 180 = opposite
+    const lengthwise = along < 35 || along > 145;
+    const longRoute = (pr.d[n] ?? 0) > 8000;
+    if (pr.z[hi] - pr.z[lo] > 150 && !(lengthwise && longRoute)) {
+      bearing = lohi; // look from the valley towards the mountain
+    } else {
+      // long ridge/valley routes: look across the route, roughly northwards (labels stay upright)
+      const a = ((((axis + 90) % 360) + 540) % 360) - 180;
+      const b = ((((axis - 90) % 360) + 540) % 360) - 180;
+      bearing = Math.abs(a) <= Math.abs(b) ? a : b;
+    }
+  }
+  const center = selBounds.getCenter();
+  const meanZ = pr?.z.length ? pr.z.reduce((a, b) => a + b, 0) / pr.z.length : 0;
+  const elevation = map.queryTerrainElevation(center) ?? meanZ * EXAGGERATION_3D;
+  const flat = map.cameraForBounds(selBounds, { padding: overlayPadding(), bearing });
+  const zoom = Math.min(14.5, (flat?.zoom ?? 13) - 0.3);
+  map.easeTo({
+    center,
+    zoom,
     pitch: 60,
     bearing,
+    elevation,
     duration: prefersReducedMotion() ? 0 : 1200,
   });
+}
+
+/** Initial bearing (degrees, clockwise from north) from point A to point B. */
+function azimuth(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const r = Math.PI / 180;
+  const y = Math.sin((lon2 - lon1) * r) * Math.cos(lat2 * r);
+  const x =
+    Math.cos(lat1 * r) * Math.sin(lat2 * r) -
+    Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
 }
 
 /** On small screens the map sits above the panel: scroll it into view when the panel asks for it. */
@@ -751,7 +794,8 @@ const LINE_SVG = (dash: boolean) =>
   `<svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4"${dash ? ' stroke-dasharray="6 4"' : ""}/></svg>`;
 
 function renderLegend(el: HTMLElement): void {
-  const small = matchMedia("(max-width: 800px)").matches;
+  // collapsed by default on every screen: the map is the main view
+  const small = true;
   const sacs = Object.keys(SAC_COLOR) as Sac[];
   el.innerHTML = `
     <button type="button" class="legend-toggle" aria-expanded="${!small}" aria-controls="legend-body">
