@@ -29,6 +29,16 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - Ohne Wartezeit: Wegnetz der Schweiz als kompakte Datei lokal, Wegsuche (A*) lokal – im Browser per WebAssembly
     bzw. in der Desktop-App in Rust. Grösse des Wegnetzes vorher messen.
   - Eigene Routen speichern, aufs Handy schicken, im Wanderjahr eintragen.
+- [ ] **Klick auf einen Gipfel → alle sinnvollen Aufstiege** (an den Planer-Agenten übergeben)
+  - Klick auf Gipfelkreuz, Hütte, Pass oder See: lokal alle sinnvollen Wege hinauf berechnen, von echten
+    Ausgangspunkten (Haltestellen, Parkplätze, Bergstationen von Seilbahnen). 3–6 verschiedene Varianten, keine
+    Beinahe-Doppel.
+  - Je Variante: Start und Zugang, Gehzeit, Distanz, Aufstieg, schwierigste Wegkategorie, Anteil signalisiert,
+    steilster Abschnitt. Sortierung mit offen genannter Regel; bei Alpinwanderwegen klare Warnung.
+  - Variante wählen, dann Abstieg (gleicher Weg oder andere Variante), fertig planen, unter „Meine Routen“
+    speichern.
+  - Nur offene Daten (swisstopo, OSM, Fahrplan). Keine Komoot- oder Strava-Tracks: deren Nutzungsbedingungen
+    erlauben das nicht. Beliebtheit höchstens aus OSM-Routenrelationen, so beschriftet.
 - [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
       Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
   - Auto: einmal für alle ~1000 Startpunkte berechnen (OSRM-Tabellenabfrage in wenigen Paketen, gedrosselt) und
