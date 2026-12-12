@@ -793,6 +793,62 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       ÖV einmal je Route). Browser (Vite, Chromium): siehe Bericht. **Nicht geprüft:** Desktop-App (läuft
       parallel, nicht neu gebaut), Spiegelung in `user.db` nur über den bestehenden, getesteten Mechanismus.
 
+75. **Bergbahnen auf der Karte und per Klick** (Wunsch Jan, 2026-12-12: „Seilbahnen und Bahnen zum Berg“,
+    „Infos zu Bahnen per Klick“).
+    - **Quelle: OSM aus dem vorhandenen Geofabrik-Auszug**, nicht Overpass: Der Auszug liegt schon lokal, hat einen
+      festen Datenstand (2026-12-11) und hält alle OSM-Ableitungen auf demselben Stand; kein Netzabruf nötig.
+      `python -m pipeline.lifts` (ein pyosmium-Durchgang ≈ 10 s, Cache `pipeline/cache/osm/lifts_<md5>_v1.json.gz`)
+      schreibt `data/lifts.json` (1,1 MB, gzip ≈ 0,3 MB); der Build kopiert die Datei (`vite.config.ts`).
+      swissTLM3D „übrige Bahnen“ nicht verwendet: nur im vollen swissTLM3D-Paket (mehrere GB), lokal liegen nur die
+      Wanderwege; OSM hat zudem Namen, Betreiber, Masten und Fahrzeiten.
+    - **Umfang (994 Bahnen):** 291 Luftseilbahnen, 153 Gondelbahnen, 382 Sesselbahnen, 8 Kombibahnen
+      (`aerialway=cable_car|gondola|chair_lift|mixed_lift|funitel`, je Weg eine Bahn = eine Sektion), 130
+      Standseilbahnen (`railway=funicular`, verbundene Wege inkl. Ausweiche = eine Bahn), 30 Zahnradbahnen
+      (`rack=*` ≠ no; zusammenhängende Zahnstangenabschnitte, nach Linienrelation `route=railway`, sonst Linien-Ref
+      von `route=train`, und Betreiber zusammengefasst; Abstell-/Depotgleise und Stücke < 200 m ohne Linie
+      weggelassen). Nicht dabei: Skilifte, Materialseilbahnen, Zip-Lines, stillgelegte Bahnen.
+      Hauptbahnen mit Zahnstangenabschnitten (z. B. Brünig, MGB) erscheinen als „Zahnradbahn“ nur auf diesen
+      Abschnitten.
+    - **Nur getaggte Werte:** Name, Betreiber, Website, `duration`, `aerialway:capacity`/`occupancy`,
+      `opening_hours` verbatim, `access=private`. Fehlt etwas: „nicht erfasst“; Betriebszeiten ohne
+      `opening_hours` „ungeprüft“. Stationsnamen von der Station selbst oder einer benannten Station (Knoten/Fläche)
+      ≤ 80 m vom Seilende, sonst „ohne Namen in OSM“. Stationshöhen: OSM `ele`, sonst swisstopo-Höhenmodell genau
+      am Stationspunkt (`profile.json`, `distinct_points`, ein Sammelabruf; Zuordnung nur bei ≤ 1 m Übereinstimmung,
+      sonst leer), Quelle im Info-Fenster sichtbar. Stichprobe 20 Stationen OSM-`ele` gegen Höhenmodell: meist
+      ≤ 15 m Unterschied, einzelne bis 32 m (Gebäude, Terrasse, Lage des Punkts). Tal-/Bergstation = tiefste/höchste Station mit Höhe.
+    - **3D:** Schienenbahnen liegen auf dem Gelände (Linie auf dem Relief, Tunnel gestrichelt blass).
+      Seilbahnen als eigene WebGL-Ebene (MapLibre Custom Layer, Tiefentest gegen das Relief): **gerade Spannfelder
+      zwischen den echten Stützpunkten** (Endstationen, `aerialway=pylon`, Zwischenstationen), dort auf der Höhe des
+      gezeichneten Reliefs (`queryTerrainElevation`), **plus Masthöhe nur, wenn `height` getaggt ist** (in OSM bei
+      2 von 7'185 Masten). Eine Seilbahn ist zwischen zwei Stützen physisch annähernd eine Gerade; der Durchhang wird
+      nicht gezeichnet. Weil Masthöhen fast nie bekannt sind, liegt das Seil an den Masten auf Bodenhöhe – es wird
+      also eher zu tief als zu hoch gezeichnet; nichts ist erfunden. Teile hinter dem Relief erscheinen blass.
+      Ohne Reliefdaten an einem Stützpunkt fällt das Seil weg (nicht auf Meereshöhe). Die gezogene Linie am Boden
+      bleibt als blasser Schatten. In 2D flache Linien. Kontrolle: Projektion der Seilpunkte gegen `map.project`
+      ≤ 0,2 px Abweichung.
+    - **Zoom/Darstellung:** Linien ab Zoom 10, Seil in 3D ab 10,5, Stationen ab 11,5, Masten ab 14; Farbe
+      Anthrazit mit weissem Rand, Schienen mit feinem Strichmuster. Namen nur für die Bahnen der gewählten Route
+      (die Basiskarte beschriftet Stationen schon). Die flache Seilbahnlinie der swisstopo-Kacheln (`ov-aerialway`)
+      wird ersetzt; alles hängt an der Ebene „Bahn und Bergbahnen“. Legende ergänzt.
+    - **Bahnen zur Route:** Station ≤ 300 m Luftlinie von Start oder Ziel (bei Rund- und Hin-und-zurück-Wegen nur
+      Start) → Abschnitt „Bergbahnen an Start und Ziel“ im Routendetail (Name, Art, Abstand, Tal→Berg-Höhe, Fahrzeit;
+      Klick zeigt die Bahn auf der Karte) und Hervorhebung (petrol) auf der Karte. Ergebnis: 308 von 1'000 Routen.
+      Ob die Bahn zur Wanderzeit fährt, steht als „ungeprüft“ dabei.
+    - **Info-Fenster** (Klick auf Linie, Seil in 3D oder Station; ein Klick dort wählt die Route nicht ab): Art,
+      Betreiber, Tal-/Bergstation mit Höhe und Quelle, Höhendifferenz, Länge, Fahrzeit, Kapazität,
+      Betriebszeiten, Website, OSM-Link. **Fahrplan:** kein SBB-Deep-Link (wie Nr. 54, Format nicht dokumentiert);
+      stattdessen „Abfahrten <Station>“ auf Klick: transport.opendata.ch sucht die nächste Haltestelle; nur ≤ 150 m
+      von der Station zählt, sonst „keine Fahrplan-Haltestelle gefunden“. Abfragen über den lokalen Cache (Nr. 66;
+      Haltestelle 30 Tage, Abfahrten 15 min).
+    - **Tests:** pytest `test_lifts.py` (Stützen und Masthöhen, Stationsnamen nur in der Nähe, nur getaggte Werte,
+      Ausweiche = eine Standseilbahn, Zahnrad nach Linie, Depotgleise weg, Dauerformate, Höhenquelle, Zuordnung der
+      Höhen ohne Verschieben, echte Datei); Vitest `lifts.test.ts` (Seilhöhen gerade zwischen Stützen, keine Höhe bei
+      unbekanntem Gelände, Stationen im Umkreis, Start/Ziel, Fakten mit „ungeprüft“, Haltestelle ≤ 150 m,
+      Abfahrten, echte Datei). Browser (Chromium, Port 5175): 3D Zermatt/Pilatus/First, Routendetail
+      „First – Bachalpsee“ mit 2 Bahnen, Info-Fenster, Klick auf Station lässt die Route gewählt.
+      **Nicht geprüft:** Desktop-App (Tauri) und echte Abfahrtsabfrage im Browser (Klick nicht ausgeführt),
+      Darstellung auf Luftbild/Wanderkarte, Dunkelmodus.
+
 76. **Einstellungen** (Wunsch Jan, 2026-12-12; Rust-Plan Phase 1–3).
     - **Entscheid:** Ein Einstellungen-Dialog („Meine Daten“ > „Einstellungen …“, Rahmen wie der Wanderung-
       Dialog). Desktop-App: Speicher-Anzeige (Kacheln: Anzahl, Grösse, Obergrenze mit Balken; Zwischenspeicher

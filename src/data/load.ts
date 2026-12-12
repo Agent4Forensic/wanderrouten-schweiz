@@ -1,4 +1,5 @@
 import type { Place, Route, TrackFeature } from "../types";
+import { isLiftsData, type LiftsData } from "../logic/lifts";
 import { fromLegacy, isOverviewData, type OverviewData } from "../map/overview";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
@@ -51,4 +52,14 @@ export function loadTrack(id: string): Promise<TrackFeature> {
     p.catch(() => trackCache.delete(id));
   }
   return p;
+}
+
+let liftsP: Promise<LiftsData | null> | null = null;
+
+/** Mountain transport (pipeline/lifts.py), loaded once; null if missing or in an unknown format. */
+export function loadLifts(): Promise<LiftsData | null> {
+  liftsP ??= getJson<unknown>("lifts.json")
+    .then((d) => (isLiftsData(d) ? d : null))
+    .catch(() => null);
+  return liftsP;
 }

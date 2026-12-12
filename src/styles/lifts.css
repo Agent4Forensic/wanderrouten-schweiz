@@ -1,0 +1,153 @@
+/* Mountain transport: info window, route detail section, legend (map/lifts.ts, ui/lifts.ts). */
+.lift-popup {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lift-popup p {
+  margin: 0;
+}
+.lift-popup-kind {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--stone-500);
+}
+.lift-popup-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--stone-900);
+}
+.lift-popup-at {
+  font-size: var(--fs-xs);
+  color: var(--stone-700);
+}
+.lift-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+}
+.lift-facts > div {
+  display: contents;
+}
+.lift-facts dt {
+  color: var(--stone-500);
+}
+.lift-facts dd {
+  margin: 0;
+  color: var(--stone-900);
+}
+.lift-facts dd.muted {
+  color: var(--stone-500);
+  font-style: italic;
+}
+.lift-timetable {
+  margin-top: var(--sp-2);
+}
+.lift-tt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.lift-tt-buttons .btn {
+  min-height: 28px;
+  padding: 2px var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.lift-tt-out {
+  font-size: var(--fs-xs);
+  color: var(--stone-700);
+}
+.lift-tt-out:not(:empty) {
+  margin-top: var(--sp-1);
+}
+.lift-tt-head {
+  font-weight: 600;
+}
+.lift-tt-list {
+  margin: 2px 0;
+  padding-left: var(--sp-4);
+}
+.lift-popup-links {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2) !important;
+  font-size: var(--fs-sm);
+}
+.lift-popup-links a {
+  color: var(--teal-700);
+  font-weight: 600;
+}
+.lift-popup-src {
+  margin-top: var(--sp-1) !important;
+  font-size: 0.6875rem;
+  color: var(--stone-500);
+}
+
+/* route detail */
+.lift-near-head {
+  margin: var(--sp-2) 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.lift-near-list {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lift-near-btn {
+  display: grid;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-left: 3px solid #0e7490;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.lift-near-btn:hover,
+.lift-near-btn:focus-visible {
+  border-color: var(--c-link);
+}
+.lift-near-name {
+  font-weight: 600;
+}
+.lift-near-meta {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+/* legend */
+.legend-lift-st {
+  width: 10px;
+  height: 10px;
+  margin: 0 9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #2f3b48;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lift-popup-name,
+  .lift-facts dd {
+    color: var(--c-text);
+  }
+  .lift-popup-kind,
+  .lift-popup-at,
+  .lift-facts dt,
+  .lift-facts dd.muted,
+  .lift-tt-out,
+  .lift-popup-src {
+    color: var(--c-text-muted);
+  }
+  .lift-popup-links a {
+    color: var(--c-link);
+  }
+}

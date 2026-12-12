@@ -1,4 +1,5 @@
 import type { Poi, Route, RouteDetail, TrackFeature, UserRouteData } from "../types";
+import { fillLiftsSlot } from "./lifts";
 import { SCENERY_HINT, SCENERY_LABEL } from "../types";
 import {
   getState,
@@ -339,6 +340,7 @@ function detailHtml(r: Route): string {
       <section class="home-detail-slot" hidden></section>
       ${hasTrack ? plannerHtml() : ""}
       ${travelHtml(r)}
+      <div class="detail-lifts-slot"></div>
       <div class="detail-about-slot"></div>
       <div class="detail-pois-slot"></div>
       ${mineHtml(r)}
@@ -464,6 +466,7 @@ export function mountDetail(
     const my = ++token;
     detailEl.innerHTML = detailHtml(r);
     wire(r);
+    fillLiftsSlot(detailEl, r, () => my === token);
     const homeSlot = detailEl.querySelector<HTMLElement>(".home-detail-slot");
     if (homeSlot) mountHomeDetail(homeSlot, r);
     syncMine();

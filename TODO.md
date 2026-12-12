@@ -44,8 +44,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 - [x] **Mein Zuhause (Hub)** einmal festlegen (Ort, Haltestelle, Adresse oder Standort); jede Route zeigt Luftlinie,
       Fahrzeit mit dem Auto (OSRM-Tabelle, ~10 Anfragen je Zuhause, dauerhaft gespeichert) und für geöffnete Routen
       die typische Reisezeit mit Bus und Bahn (Werktag morgens) – Liste, Detail, Sortierung (DECISIONS Nr. 74).
-  - [ ] Karten-Popup: Zeile `homeLine(route)` aus `src/ui/home.ts` in `src/map/layers.ts` (`openPiecePopup`)
-        einbauen (in diesem Durchgang gesperrt).
+  - [x] Karten-Popup: Zeile „Ab Zuhause“ in der Liste „n Routen auf diesem Wegstück“ (Nr. 75)
   - [ ] ÖV für alle Routen auf einmal: eigene Verbindungssuche (RAPTOR) auf dem GTFS-Fahrplan von
         opentransportdata.swiss im Rust-Kern (Skizze in DECISIONS Nr. 74); Web-Version vorberechnet oder weiter
         nur die geöffnete Route.
@@ -93,15 +92,13 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     Einzelbaum-Daten von swisstopo, falls verfügbar; Verfügbarkeit und Lizenz prüfen.
   - Technik prüfen: eigene WebGL-Ebene mit Instancing oder deck.gl in MapLibre. Nur umsetzen, wenn es beim Zoomen
     ruhig bleibt; sonst lieber gar keine Vegetation.
-- [ ] **Seilbahnen und Bahnen zum Berg**
-  - Luftseilbahnen, Gondeln, Sessellifte, Standseilbahnen und Zahnradbahnen als 3D-Linien mit Masten und
-    Stationen, auf echter Lage (swissTLM3D „übrige Bahnen“, OSM `aerialway`/`railway=funicular|rack`).
-  - Zeigen, welche Bahnen zu oder von einer Wanderroute führen.
-- [ ] **Infos zu Bahnen per Klick**
-  - Klick auf Seilbahn, Bergbahn oder Station öffnet ein Info-Fenster: Name, Art, Betreiber, Tal- und
-    Bergstation, Höhen, Fahrzeit falls bekannt, Website und Fahrplan.
-  - Quellen: OSM-Tags, Haltestellenliste und Fahrplan (opentransportdata.swiss, transport.opendata.ch).
-  - Saison- und Betriebszeiten nur anzeigen, wenn die Quelle sie liefert, sonst „ungeprüft“.
+- [x] **Seilbahnen und Bahnen zum Berg** (2026-12-12, DECISIONS Nr. 75): `python -m pipeline.lifts` → 994 Bahnen
+      (OSM), Seile in 3D zwischen echten Stützpunkten, Bahnen an Start/Ziel im Routendetail und auf der Karte.
+  - [ ] Offen: Masthöhen fehlen in OSM fast überall (2 von 7'185); swissTLM3D „übrige Bahnen“ wäre nur mit dem
+        vollen TLM-Paket nutzbar.
+- [x] **Infos zu Bahnen per Klick** (2026-12-12, DECISIONS Nr. 75): Info-Fenster mit OSM-Angaben, Höhen (OSM/
+      swisstopo), Betriebszeiten nur aus `opening_hours`, sonst „ungeprüft“; Abfahrten auf Klick über
+      transport.opendata.ch.
 - [x] **Routen exakt auf die Wege der Karte legen** (2026-12-12, DECISIONS Nr. 72): `python -m pipeline.snap`.
       998 Routen eingerastet, 95,9 % der km zugeordnet, Rest grau gepunktet „ungeprüft“. Darstellung nach
       Wegkategorie: Wanderweg durchgezogen, Berg- und Alpinwanderweg gestrichelt.

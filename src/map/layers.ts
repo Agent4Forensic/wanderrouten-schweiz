@@ -22,6 +22,7 @@ import {
 } from "./overview";
 import { prefetchRoute } from "./tilecache";
 import { ownMode } from "../ownroute/mode";
+import { liftHitAt } from "./lifts";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
@@ -34,6 +35,7 @@ import {
 } from "./createMap";
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
+import { homeLine } from "../ui/home";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
 import type { Profile, Route, Sac, TrackFeature } from "../types";
 
@@ -948,6 +950,7 @@ function wireInteraction(map: MlMap): void {
   });
   map.on("click", (e) => {
     if (ownMode.active) return; // the "Eigene Route" planner owns the map
+    if (liftHitAt(e.point)) return; // a lift opens its own info window (map/lifts.ts)
     const f = pick(e.point);
     if (!f) {
       if (!popupAtPress && getState().selectedId) setState({ selectedId: null });
@@ -1016,6 +1019,13 @@ function openPiecePopup(at: maplibregl.LngLat, cat: PieceCat, ids: string[]): vo
       .filter(Boolean)
       .join(" · ");
     btn.append(name, meta);
+    const home = homeLine(r);
+    if (home) {
+      const hm = document.createElement("span");
+      hm.className = "piece-popup-meta";
+      hm.textContent = home;
+      btn.append(hm);
+    }
     btn.addEventListener("click", () => {
       piecePopup?.remove();
       setState({ selectedId: id });

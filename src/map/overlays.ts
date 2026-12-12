@@ -49,7 +49,22 @@ const NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]];
 /** Layer ids per overlay group (lines below the routes, labels on top). */
 export const OVERLAY_LAYERS: Record<Exclude<OverlayKey, "trails">, string[]> = {
   water: ["ov-water", "ov-water-label"],
-  rail: ["ov-aerialway", "ov-rail-casing", "ov-rail", "ov-station", "ov-station-label"],
+  // mountain transport from OSM (map/lifts.ts) replaces the flat "ov-aerialway" of the base tiles
+  rail: [
+    "ov-rail-casing",
+    "ov-rail",
+    "ov-station",
+    "ov-station-label",
+    "lifts-hl",
+    "lifts-casing",
+    "lifts-line",
+    "lifts-tunnel",
+    "lifts-cable-3d",
+    "lifts-pylons",
+    "lifts-stations",
+    "lifts-labels",
+    "lifts-hit",
+  ],
   roads: ["ov-road-casing", "ov-road"],
   names: ["ov-place-city", "ov-place-town", "ov-peak", "ov-peak-label"],
 };

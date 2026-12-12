@@ -19,6 +19,7 @@ function copyData(): Plugin {
         "overview-coarse.geojson",
         "overview-fine.geojson",
         "places.json",
+        "lifts.json", // mountain transport (pipeline/lifts.py)
       ];
       for (const f of files) {
         const src = resolve(import.meta.dirname, "data", f);
