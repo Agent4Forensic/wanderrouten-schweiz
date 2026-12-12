@@ -1,10 +1,12 @@
 import { tierCounts } from "../logic/filter";
+import { STAR_OPTIONS } from "../logic/stars";
 import { buildPlaceOptions, searchPlaces, type PlaceOption } from "../logic/places";
 import { getState, setFilters, subscribe } from "../state/store";
 import {
   ALL_TIERS,
   DEFAULT_FILTERS,
   RADII_KM,
+  RADIUS_RANGE,
   type Filters,
   type NetLevel,
   type Place,
@@ -19,7 +21,11 @@ import { NET_LEVEL_LABEL, SAC_COLOR, SAC_LABEL, TIER_HINT, TIER_LABEL, TYPE_LABE
 
 const SACS: Sac[] = ["T1", "T2", "T3", "T4", "T5", "T6"];
 const HOURS = [2, 3, 4, 5, 6, 8];
-const DIST_KM = [5, 10, 15, 20, 30];
+const LEN_KM = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40];
+const nfStar = new Intl.NumberFormat("de-CH", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
 const ASCENT_M = [300, 500, 800, 1000, 1500];
 const TYPES: RouteType[] = ["loop", "one-way", "out-and-back"];
 const NETS: NetLevel[] = ["national", "regional", "lokal"];
@@ -89,11 +95,16 @@ export function mountFilters(
         </div>
         <div class="f-field f-radius-field">
           <label class="f-label" for="f-radius">Umkreis</label>
-          <select id="f-radius" class="f-select">
-            ${RADII_KM.map((k) => opt(String(k), `${k} km`)).join("")}
-          </select>
+          <div class="f-km">
+            <input id="f-radius" class="f-select f-num" type="number" inputmode="numeric"
+              min="${RADIUS_RANGE[0]}" max="${RADIUS_RANGE[1]}" step="1" aria-describedby="f-radius-unit" />
+            <span class="f-unit" id="f-radius-unit">km</span>
+          </div>
         </div>
       </div>
+      <input id="f-radius-range" class="f-range" type="range" min="${RADIUS_RANGE[0]}" max="${RADIUS_RANGE[1]}" step="1"
+        list="f-radius-marks" aria-label="Umkreis in Kilometern" />
+      <datalist id="f-radius-marks">${RADII_KM.map((k) => `<option value="${k}"></option>`).join("")}</datalist>
       <div class="f-start-actions">
         <button type="button" class="btn f-geo">${ICON.locate}Mein Standort</button>
         <p class="f-hint" id="f-start-hint" aria-live="polite">Luftlinie zum Startpunkt der Route.</p>
@@ -124,15 +135,47 @@ export function mountFilters(
     </fieldset>
     <div class="f-row">
       <div class="f-field">
-        <label class="f-label" for="f-duration">Gehzeit bis</label>
-        <select id="f-duration" class="f-select">
-          ${opt("", "egal")}${HOURS.map((h) => opt(String(h), `${h} h`)).join("")}
+        <label class="f-label" for="f-stars">Sterne ab</label>
+        <select id="f-stars" class="f-select" aria-describedby="f-stars-hint">
+          ${opt("", "egal")}${STAR_OPTIONS.map((v) => opt(String(v), `${nfStar.format(v)} ★`)).join("")}
         </select>
       </div>
       <div class="f-field">
         <label class="f-label" for="f-region">Region</label>
         <select id="f-region" class="f-select">
           ${opt("", "alle Regionen")}${regions.map((r) => opt(r, r)).join("")}
+        </select>
+      </div>
+    </div>
+    <p class="f-hint" id="f-stars-hint">Sterne der App aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Nutzerbewertungen.</p>
+    <fieldset class="f-len">
+      <legend class="f-label">Länge</legend>
+      <div class="f-row">
+        <div class="f-field">
+          <label class="visually-hidden" for="f-dist-min">Länge mindestens</label>
+          <select id="f-dist-min" class="f-select">
+            ${opt("", "ab egal")}${LEN_KM.map((k) => opt(String(k), `ab ${k} km`)).join("")}
+          </select>
+        </div>
+        <div class="f-field">
+          <label class="visually-hidden" for="f-dist">Länge höchstens</label>
+          <select id="f-dist" class="f-select">
+            ${opt("", "bis egal")}${LEN_KM.map((k) => opt(String(k), `bis ${k} km`)).join("")}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <div class="f-row">
+      <div class="f-field">
+        <label class="f-label" for="f-duration">Gehzeit bis</label>
+        <select id="f-duration" class="f-select">
+          ${opt("", "egal")}${HOURS.map((h) => opt(String(h), `${h} h`)).join("")}
+        </select>
+      </div>
+      <div class="f-field">
+        <label class="f-label" for="f-ascent">Aufstieg bis</label>
+        <select id="f-ascent" class="f-select">
+          ${opt("", "egal")}${ASCENT_M.map((m) => opt(String(m), `${nfInt.format(m)} m`)).join("")}
         </select>
       </div>
     </div>
@@ -144,20 +187,6 @@ export function mountFilters(
     <details class="f-more">
       <summary><span>Weitere Filter</span><span class="f-more-count"></span>${ICON.chevron}</summary>
       <div class="f-more-body">
-        <div class="f-row">
-          <div class="f-field">
-            <label class="f-label" for="f-dist">Distanz bis</label>
-            <select id="f-dist" class="f-select">
-              ${opt("", "egal")}${DIST_KM.map((k) => opt(String(k), `${k} km`)).join("")}
-            </select>
-          </div>
-          <div class="f-field">
-            <label class="f-label" for="f-ascent">Aufstieg bis</label>
-            <select id="f-ascent" class="f-select">
-              ${opt("", "egal")}${ASCENT_M.map((m) => opt(String(m), `${nfInt.format(m)} m`)).join("")}
-            </select>
-          </div>
-        </div>
         <fieldset>
           <legend class="f-label">Routenform</legend>
           <div class="tgl-row">
@@ -203,8 +232,11 @@ export function mountFilters(
   const netBtns = qa<HTMLButtonElement>(".tgl-net");
   const selDuration = q<HTMLSelectElement>("#f-duration");
   const selRegion = q<HTMLSelectElement>("#f-region");
-  const selRadius = q<HTMLSelectElement>("#f-radius");
+  const inRadius = q<HTMLInputElement>("#f-radius");
+  const rangeRadius = q<HTMLInputElement>("#f-radius-range");
   const selDist = q<HTMLSelectElement>("#f-dist");
+  const selDistMin = q<HTMLSelectElement>("#f-dist-min");
+  const selStars = q<HTMLSelectElement>("#f-stars");
   const selAscent = q<HTMLSelectElement>("#f-ascent");
   const selMonth = q<HTMLSelectElement>("#f-month");
   const selList = q<HTMLSelectElement>("#f-list");
@@ -255,8 +287,39 @@ export function mountFilters(
     setFilters({ maxDurationH: num(selDuration.value) }),
   );
   selRegion.addEventListener("change", () => setFilters({ region: selRegion.value || null }));
-  selRadius.addEventListener("change", () => setFilters({ radiusKm: Number(selRadius.value) }));
-  selDist.addEventListener("change", () => setFilters({ maxDistanceKm: num(selDist.value) }));
+  const clampKm = (v: string): number | null => {
+    const n = Math.round(Number(v));
+    if (!v || !Number.isFinite(n)) return null;
+    return Math.min(RADIUS_RANGE[1], Math.max(RADIUS_RANGE[0], n));
+  };
+  // slider: live while dragging (cheap filter over 1'000 routes); number field: on change/Enter
+  rangeRadius.addEventListener("input", () => {
+    const km = clampKm(rangeRadius.value);
+    if (km != null) setFilters({ radiusKm: km });
+  });
+  inRadius.addEventListener("change", () => {
+    const km = clampKm(inRadius.value);
+    if (km != null) setFilters({ radiusKm: km });
+    else inRadius.value = String(getState().filters.radiusKm);
+  });
+  // length range: keep min ≤ max by moving the other end
+  selDist.addEventListener("change", () => {
+    const max = num(selDist.value);
+    const min = getState().filters.minDistanceKm;
+    setFilters({
+      maxDistanceKm: max,
+      ...(max != null && min != null && min > max ? { minDistanceKm: null } : {}),
+    });
+  });
+  selDistMin.addEventListener("change", () => {
+    const min = num(selDistMin.value);
+    const max = getState().filters.maxDistanceKm;
+    setFilters({
+      minDistanceKm: min,
+      ...(min != null && max != null && max < min ? { maxDistanceKm: null } : {}),
+    });
+  });
+  selStars.addEventListener("change", () => setFilters({ minStars: num(selStars.value) }));
   selAscent.addEventListener("change", () => setFilters({ maxAscentM: num(selAscent.value) }));
   selMonth.addEventListener("change", () => setFilters({ month: num(selMonth.value) }));
   selList.addEventListener("change", () => setFilters({ list: selList.value as Filters["list"] }));
@@ -311,8 +374,6 @@ export function mountFilters(
   });
 
   const secondaryActive = (f: Filters) =>
-    (f.maxDistanceKm != null ? 1 : 0) +
-    (f.maxAscentM != null ? 1 : 0) +
     (f.types.length ? 1 : 0) +
     (f.networks.length ? 1 : 0) +
     (f.month != null ? 1 : 0) +
@@ -340,8 +401,12 @@ export function mountFilters(
     netBtns.forEach((b) => pressed(b, f.networks.includes(b.dataset.net as NetLevel)));
     selDuration.value = f.maxDurationH == null ? "" : String(f.maxDurationH);
     selRegion.value = f.region ?? "";
-    selRadius.value = String(f.radiusKm);
+    if (document.activeElement !== inRadius) inRadius.value = String(f.radiusKm);
+    rangeRadius.value = String(f.radiusKm);
+    rangeRadius.setAttribute("aria-valuetext", `${f.radiusKm} km`);
     selDist.value = f.maxDistanceKm == null ? "" : String(f.maxDistanceKm);
+    selDistMin.value = f.minDistanceKm == null ? "" : String(f.minDistanceKm);
+    selStars.value = f.minStars == null ? "" : String(f.minStars);
     selAscent.value = f.maxAscentM == null ? "" : String(f.maxAscentM);
     selMonth.value = f.month == null ? "" : String(f.month);
     selList.value = f.list;

@@ -248,6 +248,24 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Überhöhung 1,15 statt 1,4, also nahe an den echten Proportionen; Neigung 65° (bis 85° möglich).
     - Alpiner Himmel mit Dunst zum Horizont; ferne Ketten verblassen.
     - Namen (swissNAMES3D) nur im flachen Luftbild, in 3D nicht (gestreckt).
+50. **Sterne pro Route** (Wunsch Jan, 2026-12-12: „Sternesystem anhand der Bewertungen“).
+    Für die Schweiz gibt es keine offenen, frei nutzbaren Nutzerbewertungen von Wanderrouten. Die Bewertungen
+    von Portalen wie MySwitzerland, Komoot oder Outdooractive sind nicht frei lizenziert. Übernehmen oder
+    erfinden widerspräche der Regel „keine erfundenen Daten“.
+    - Die App zeigt deshalb **App-Sterne** (3–5 in halben Schritten) aus dem Rang des Auswahlwerts (Nr. 46)
+      unter den 1'000 Routen (`src/logic/stars.ts`):
+      - oberste 10 % → 5;
+      - nächste 20 % → 4,5;
+      - nächste 30 % → 4;
+      - nächste 25 % → 3,5;
+      - Rest → 3.
+    - Die Skala beginnt bei 3, weil alle 1'000 Routen schon eine Spitzenauswahl sind.
+    - Überall steht „App-Wertung, keine Nutzerbewertung“. Die eigene Bewertung (1–5) bleibt getrennt sichtbar.
+    - Filter „Sterne ab“; Sortierung „Beste zuerst (Sterne)“.
+51. **Länge von–bis und Umkreis in km.**
+    - Länge als Bereich (ab / bis) im Hauptbereich der Filter, nicht mehr unter „Weitere Filter“; Aufstieg
+      ebenfalls dort.
+    - Umkreis „Start ab“: freie Zahl 1–150 km plus Schieberegler (Marken 5–100 km), Luftlinie zum Routenstart.
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

@@ -1,4 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
+import { withStars } from "./logic/stars";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/list.css";
@@ -52,7 +53,7 @@ async function start(): Promise<void> {
     const places = loadPlaces();
     places.catch(() => showToast("Ortsliste konnte nicht geladen werden – nur Städte wählbar."));
     const [routes, overview] = await Promise.all([loadRoutes(), loadOverview()]);
-    setState({ routes });
+    setState({ routes: withStars(routes) });
     mountFilters($("filters"), $<HTMLInputElement>("search"), places);
     mountList($("list-toolbar"), $("route-list"));
     mountCompare($("compare-tray"), $<HTMLDialogElement>("compare-dialog"));

@@ -82,6 +82,8 @@ export interface Route {
   status_note: string | null;
   /** selection score 0–100 (pipeline/catalog.py score_route; not a rating) */
   score: number;
+  /** app stars 3–5 (half steps) from the score rank, set on load (logic/stars.ts); not a rating */
+  stars?: number | null;
 }
 
 /** Detail data of a route: data/tracks/<id>.geojson → features[0].properties.detail */
@@ -181,7 +183,10 @@ export type NetLevel = "national" | "regional" | "lokal";
 export interface Filters {
   sac: Sac[]; // empty = all
   maxDurationH: number | null;
+  minDistanceKm: number | null;
   maxDistanceKm: number | null;
+  /** minimum app stars (3.5 … 5) */
+  minStars: number | null;
   maxAscentM: number | null;
   region: string | null;
   month: number | null; // 1-12
@@ -207,12 +212,16 @@ export interface Filters {
 }
 
 export const ALL_TIERS: Tier[] = ["empfohlen", "schweizmobil", "osm"];
+/** quick choices for the "Start ab" radius; any whole km in RADIUS_RANGE is allowed */
 export const RADII_KM = [5, 10, 15, 20, 30, 50, 75, 100];
+export const RADIUS_RANGE: [min: number, max: number] = [1, 150];
 
 export const DEFAULT_FILTERS: Filters = {
   sac: [],
   maxDurationH: null,
+  minDistanceKm: null,
   maxDistanceKm: null,
+  minStars: null,
   maxAscentM: null,
   region: null,
   month: null,

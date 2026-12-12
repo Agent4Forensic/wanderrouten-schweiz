@@ -1,4 +1,12 @@
-import { ALL_TIERS, DEFAULT_FILTERS, RADII_KM, type Filters, type SortKey } from "../types";
+import {
+  ALL_TIERS,
+  DEFAULT_FILTERS,
+  RADII_KM,
+  RADIUS_RANGE,
+  type Filters,
+  type SortKey,
+} from "../types";
+import { STAR_OPTIONS } from "./stars";
 import type { NetLevel, RouteType, Sac, StartPlace } from "../types";
 import { START_CITIES } from "./cities";
 
@@ -43,13 +51,21 @@ export function sanitizeFilters(raw: unknown): Filters {
   f.sac = pick(o.sac, SACS);
   f.maxDurationH = numOrNull(o.maxDurationH);
   f.maxDistanceKm = numOrNull(o.maxDistanceKm);
+  f.minDistanceKm = numOrNull(o.minDistanceKm);
+  if (f.minDistanceKm != null && f.maxDistanceKm != null && f.minDistanceKm > f.maxDistanceKm)
+    f.minDistanceKm = null;
+  const ms = numOrNull(o.minStars);
+  f.minStars = ms != null && STAR_OPTIONS.includes(ms) ? ms : null;
   f.maxAscentM = numOrNull(o.maxAscentM);
   f.region = typeof o.region === "string" && o.region ? o.region : null;
   const m = numOrNull(o.month);
   f.month = m != null && m >= 1 && m <= 12 ? Math.round(m) : null;
   f.start = sanitizeStart(o.start);
   const radius = numOrNull(o.radiusKm);
-  f.radiusKm = radius != null && RADII_KM.includes(radius) ? radius : DEFAULT_FILTERS.radiusKm;
+  f.radiusKm =
+    radius != null && radius >= RADIUS_RANGE[0] && radius <= RADIUS_RANGE[1]
+      ? Math.round(radius)
+      : DEFAULT_FILTERS.radiusKm;
   // v1 migration: start city + radius
   if (!f.start && typeof o.fromCity === "string") {
     const c = START_CITIES.find((x) => x.id === o.fromCity);

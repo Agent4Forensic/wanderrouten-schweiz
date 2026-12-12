@@ -52,5 +52,20 @@ export function stars(rating: number | undefined): string {
   if (!rating) return "";
   let s = "";
   for (let i = 1; i <= 5; i++) s += i <= rating ? ICON.starFilled : ICON.starEmpty;
-  return `<span class="stars" role="img" aria-label="Eigene Bewertung: ${rating} von 5">${s}</span>`;
+  return `<span class="stars stars-own" role="img" aria-label="Eigene Bewertung: ${rating} von 5" title="Eigene Bewertung">${s}</span>`;
+}
+
+const nfStar = new Intl.NumberFormat("de-CH", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+export const APP_STARS_HINT =
+  "Sterne der App: berechnet aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge (Rang unter den 1'000 Routen) – keine Nutzerbewertungen";
+
+/** App stars 3–5 in half steps (filled overlay clipped to the share), with the number. */
+export function appStars(value: number | null | undefined): string {
+  if (value == null) return "";
+  const five = (icon: string) => icon.repeat(5);
+  const n = nfStar.format(value);
+  return `<span class="astars" role="img" aria-label="${n} von 5 Sternen (App-Wertung)" title="${APP_STARS_HINT}"><span class="astars-icons" aria-hidden="true"><span class="astars-bg">${five(ICON.starEmpty)}</span><span class="astars-fg" style="width:${(value / 5) * 100}%">${five(ICON.starFilled)}</span></span><span class="astars-n" aria-hidden="true">${n}</span></span>`;
 }

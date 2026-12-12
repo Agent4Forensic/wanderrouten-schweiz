@@ -38,7 +38,13 @@ export function filterChips(f: Filters): FilterChip[] {
   if (f.sac.length) c.push({ key: "sac", label: `SAC ${f.sac.join(", ")}` });
   if (f.maxDurationH != null)
     c.push({ key: "maxDurationH", label: `bis ${nf.format(f.maxDurationH)} h` });
-  if (f.maxDistanceKm != null) c.push({ key: "maxDistanceKm", label: `bis ${f.maxDistanceKm} km` });
+  if (f.minDistanceKm != null && f.maxDistanceKm != null)
+    c.push({ key: "length", label: `Länge ${f.minDistanceKm}–${f.maxDistanceKm} km` });
+  else if (f.minDistanceKm != null)
+    c.push({ key: "length", label: `Länge ab ${f.minDistanceKm} km` });
+  else if (f.maxDistanceKm != null)
+    c.push({ key: "length", label: `Länge bis ${f.maxDistanceKm} km` });
+  if (f.minStars != null) c.push({ key: "minStars", label: `ab ${nf.format(f.minStars)} Sterne` });
   if (f.maxAscentM != null) c.push({ key: "maxAscentM", label: `bis ${f.maxAscentM} m Aufstieg` });
   if (f.region) c.push({ key: "region", label: f.region });
   if (f.types.length) c.push({ key: "types", label: f.types.map((t) => TYPE_LABEL[t]).join(", ") });
@@ -59,6 +65,7 @@ export function filterChips(f: Filters): FilterChip[] {
 
 /** Filters with the chip's filter reset to its default. */
 export function removeChip(f: Filters, key: string): Filters {
+  if (key === "length") return { ...f, minDistanceKm: null, maxDistanceKm: null };
   if (!(key in DEFAULT_FILTERS) || key === "radiusKm") return f;
   const k = key as keyof Filters;
   const def = DEFAULT_FILTERS[k];

@@ -15,7 +15,7 @@ import type { State } from "../state/store";
 import { RADII_KM, type Route, type SortKey, type UserRouteData } from "../types";
 import { resetFilters } from "./filters";
 import { escapeHtml, fmtDuration, fmtKm, fmtM, MONTHS } from "./format";
-import { ICON, stars } from "./icons";
+import { appStars, ICON, stars } from "./icons";
 import {
   NETWORK_LABEL,
   SAC_COLOR,
@@ -32,7 +32,7 @@ import { showToast } from "./toast";
 export const PAGE_SIZE = 50;
 
 const SORT_LABEL: Record<SortKey, string> = {
-  relevance: "Relevanz",
+  relevance: "Beste zuerst (Sterne)",
   near: "Nähe zum Start",
   duration: "Gehzeit",
   difficulty: "Schwierigkeit",
@@ -150,6 +150,7 @@ function card(r: Route, s: State): string {
         : ""
     }</p>
     <div class="rc-meta">
+      ${appStars(r.stars)}
       ${tierBadge(r)}
       ${r.wikidata && r.tier !== "empfohlen" ? `<span class="chip rc-known" title="Mit Lexikon-Eintrag (Wikidata)">bekannt</span>` : ""}
       ${r.verification === "unverified" ? `<span class="chip verif verif-unverified" title="${escapeHtml(VERIFICATION_HINT.unverified)}">${VERIFICATION_LABEL.unverified}</span>` : ""}

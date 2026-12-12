@@ -29,7 +29,7 @@ import { createProfileChart, type ProfileChart } from "./profile";
 import { renderPoiSection } from "./pois";
 import { fieldValue, officialText, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
-import { ICON } from "./icons";
+import { appStars, ICON } from "./icons";
 import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
 
@@ -99,9 +99,13 @@ function provenanceHtml(r: Route): string {
     parts.push(
       `<p class="prov-wiki">Bekannt: ${extLink(`https://www.wikidata.org/wiki/${r.wikidata}`, `Wikidata ${r.wikidata}`)}</p>`,
     );
+  if (r.stars != null)
+    parts.push(
+      `<p class="prov-stars">${appStars(r.stars)} <span class="muted">App-Wertung, keine Nutzerbewertung</span></p>`,
+    );
   if (Number.isFinite(r.score))
     parts.push(
-      `<p class="prov-score muted" title="Auswahlwert aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Bewertung">Auswahlwert ${Math.round(r.score)} von 100</p>`,
+      `<p class="prov-score muted" title="Auswahlwert aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Bewertung">Auswahlwert ${Math.round(r.score)} von 100 – daraus die Sterne (oberste 10 % = 5, nächste 20 % = 4,5, nächste 30 % = 4, nächste 25 % = 3,5, Rest = 3)</p>`,
     );
   return `<div class="detail-prov">
     <div class="detail-badges">${tierBadge(r)}<span class="visually-hidden">${escapeHtml(TIER_LABEL[r.tier])}</span></div>
