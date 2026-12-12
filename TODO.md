@@ -15,11 +15,9 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Höhendaten nur bis Zoom 14 (feiner bringt für die Schweiz keine echten Details, nur Downloads)
   - [x] ganze Schweiz einmal lokal: Höhen und Karte bis Zoom 12, Relief bis 11
   - [x] Schriften, Symbole und Kachel-Index ebenfalls aus dem lokalen Speicher
-  - [ ] Lokaler Speicher verfehlte beim zweiten Besuch Höhenkacheln (gespeicherter „Vary“-Kopf); Korrektur
-        drin, Messung läuft
-  - [ ] Nachmessen: zweiter Besuch ohne externe Anfragen, ruckelfreies Zoomen im echten Browser
-- [ ] **Vegetation beim Nahzoom** (ab Zoom 14 auf „Karte“: Wald und Gebüsch als Baumkronen-Textur auf echten
-      Flächen von swisstopo) – gebaut, noch committen und in DECISIONS eintragen
+  - [x] Zweiter Besuch: sichtbare Ansicht komplett lokal (gemessen); offen nur das einmalige Hintergrund-Laden
+  - [ ] Ruckelfreies Zoomen im echten Browser bestätigen (Jan)
+- [x] **Vegetation beim Nahzoom** (ab Zoom 14 auf „Karte“, DECISIONS Nr. 67)
 
 ## Vor dem nächsten Release (v0.6.0)
 
