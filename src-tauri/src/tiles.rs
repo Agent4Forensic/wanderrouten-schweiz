@@ -23,6 +23,23 @@ fn reply(status: StatusCode, ct: &str, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_default()
 }
 
+/// Tile servers send vector tiles and JSON gzip-compressed; the store keeps them like that
+/// (MBTiles convention, half the size). The web view gets no `Content-Encoding` from a custom
+/// scheme it would honour, so unpack here.
+pub fn unpack(data: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    use std::io::Read;
+    if data.len() > 2 && data[0] == 0x1f && data[1] == 0x8b {
+        let mut out = Vec::with_capacity(data.len() * 3);
+        if flate2::read::MultiGzDecoder::new(data)
+            .read_to_end(&mut out)
+            .is_ok()
+        {
+            return std::borrow::Cow::Owned(out);
+        }
+    }
+    std::borrow::Cow::Borrowed(data)
+}
+
 /// Original tile URL from the request path.
 pub fn original_url(path: &str) -> Option<String> {
     let raw = path.strip_prefix('/').unwrap_or(path);
@@ -47,8 +64,12 @@ pub async fn handle(app: &AppHandle, req: Request<Vec<u8>>) -> Response<Vec<u8>>
             b"Adresse fehlt".to_vec(),
         );
     };
+    let t0 = std::time::Instant::now();
     match state.net.tile(&url).await {
-        Ok(t) => reply(StatusCode::OK, t.content_type, t.data.to_vec()),
+        Ok(t) => {
+            tracing::debug!(%url, ms = t0.elapsed().as_millis() as u64, bytes = t.data.len(), "Kachel");
+            reply(StatusCode::OK, t.content_type, unpack(&t.data).into_owned())
+        }
         Err(e) => {
             let status = match &e {
                 wr_net::NetError::NotAllowed(_) => StatusCode::FORBIDDEN,
@@ -57,7 +78,7 @@ pub async fn handle(app: &AppHandle, req: Request<Vec<u8>>) -> Response<Vec<u8>>
                 } => StatusCode::NOT_FOUND,
                 _ => StatusCode::BAD_GATEWAY,
             };
-            tracing::debug!(%url, error = %e, "Kachel nicht verfügbar");
+            tracing::warn!(%url, error = %e, "Kachel nicht verfügbar");
             reply(
                 status,
                 "text/plain; charset=utf-8",
@@ -69,6 +90,16 @@ pub async fn handle(app: &AppHandle, req: Request<Vec<u8>>) -> Response<Vec<u8>>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unpacks_gzip_only() {
+        use std::io::Write;
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(b"{\"a\":1}").unwrap();
+        let packed = gz.finish().unwrap();
+        assert_eq!(&*super::unpack(&packed), b"{\"a\":1}");
+        assert_eq!(&*super::unpack(b"\x89PNG"), b"\x89PNG");
+    }
+
     #[test]
     fn decodes_path() {
         assert_eq!(
