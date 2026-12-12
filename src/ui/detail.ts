@@ -1,6 +1,448 @@
-// STUB – replaced by its workstream.
+import type { Route, TrackFeature, UserRouteData } from "../types";
+import {
+  getState,
+  routeById,
+  setState,
+  subscribe,
+  toggleCompare,
+  updateUser,
+} from "../state/store";
+import { loadTrack } from "../data/load";
+import { downloadGpx } from "../logic/gpx";
+import { fitSelection, highlightPoi, showPoi } from "../map/layers";
+import { escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
+import {
+  METHOD_LABEL,
+  SAC_COLOR,
+  SAC_LABEL,
+  SAC_UNKNOWN_COLOR,
+  TYPE_LABEL,
+  VERIFICATION_HINT,
+  VERIFICATION_LABEL,
+  LINK_LABELS,
+} from "./labels";
+import { createProfileChart, type ProfileChart } from "./profile";
+import { renderPoiSection } from "./pois";
+import { safeUrl, sourcesHtml } from "./sources";
+import { showToast } from "./toast";
+import { ICON } from "./icons";
+
+/* inline icons (decorative, aria-hidden) */
+const ic = (d: string, extra = "") =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+const I = {
+  back: ic('<path d="M15 18l-6-6 6-6"/>'),
+  download: ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  compare: ic(
+    '<rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/>',
+  ),
+  map: ic('<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>'),
+  star: '<svg class="icon star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  ext: ic(
+    '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  ),
+  chevron: ic('<path d="M6 9l6 6 6-6"/>'),
+  close: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+};
+
+const nfM = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+const MOBILE = "(max-width: 800px)";
+
+function headerHtml(r: Route): string {
+  const sacColor = r.sac ? SAC_COLOR[r.sac] : SAC_UNKNOWN_COLOR;
+  const sacText = r.sac ? SAC_LABEL[r.sac].replace(/^T\d\s/, "") : "SAC-Grad ohne Angabe";
+  const where = [r.region, r.canton.join(", ")].filter(Boolean).join(" · ");
+  return `<header class="detail-head">
+    <h2 class="detail-title" id="detail-title" tabindex="-1">${escapeHtml(r.name)}</h2>
+    ${where ? `<p class="detail-where">${escapeHtml(where)}</p>` : ""}
+    <div class="detail-badges">
+      <span class="sac-badge${r.sac === "T1" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
+      <span class="detail-sac-text">${escapeHtml(sacText)}</span>
+    </div>
+    <div class="detail-badges">
+      <span class="chip verif verif-${r.verification}">${escapeHtml(VERIFICATION_LABEL[r.verification])}</span>
+      <span class="chip chip-method">${r.track_method === "routed" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" stroke-dasharray="4 3"/></svg>' : r.track_method !== "none" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3"/></svg>' : ""}${escapeHtml(METHOD_LABEL[r.track_method])}</span>
+    </div>
+    <p class="verif-hint">${escapeHtml(VERIFICATION_HINT[r.verification])}</p>
+    ${
+      r.checks.length
+        ? `<ul class="detail-checks" aria-label="Hinweise zu dieser Route">${r.checks
+            .map((c) => `<li>${I.info}<span>${escapeHtml(c)}</span></li>`)
+            .join("")}</ul>`
+        : ""
+    }
+  </header>`;
+}
+
+function figuresHtml(r: Route): string {
+  const fig = (label: string, value: string, note = "", wide = false) =>
+    `<div class="fig${wide ? " fig-wide" : ""}"><dt>${label}</dt><dd>${escapeHtml(value)}${note ? `<small>${note}</small>` : ""}</dd></div>`;
+  const hard = r.sac === "T4" || r.sac === "T5" || r.sac === "T6";
+  return `<section class="detail-section" aria-labelledby="fig-title">
+    <h3 class="section-title visually-hidden" id="fig-title">Kennzahlen</h3>
+    <dl class="figures">
+      ${fig("Distanz", fmtKm(r.distance_km))}
+      ${fig("Gehzeit", fmtDuration(r.duration_h), "nach SchweizMobil-Formel, ohne Pausen")}
+      ${fig("Aufstieg", fmtM(r.ascent_m))}
+      ${fig("Abstieg", fmtM(r.descent_m))}
+      ${fig("Höchster Punkt", r.high_point_m == null ? "–" : `${nfM.format(r.high_point_m)} m ü. M.`)}
+      ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${nfM.format(r.low_point_m)} m ü. M.`)}
+      ${fig("Routenform", TYPE_LABEL[r.type], "", true)}
+      <div class="fig fig-wide"><dt>Start → Ziel</dt><dd>${escapeHtml(r.start?.name ?? "–")} <span aria-hidden="true">→</span><span class="visually-hidden">bis</span> ${escapeHtml(r.type === "loop" ? (r.start?.name ?? "–") : (r.end?.name ?? "–"))}</dd></div>
+    </dl>
+    ${hard ? `<p class="section-hint">${I.info}Bei ${r.sac} unterschätzt die Formel die Gehzeit oft – im Gelände mehr Zeit einplanen.</p>` : ""}
+  </section>`;
+}
+
+function mineHtml(r: Route): string {
+  const n = `rating-${r.id}`;
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (v) =>
+        `<input type="radio" class="visually-hidden" name="${n}" id="${n}-${v}" value="${v}"><label for="${n}-${v}" class="star-label" title="${v} von 5">${I.star}<span class="visually-hidden">${v} von 5 Sternen</span></label>`,
+    )
+    .join("");
+  return `<section class="detail-section mine" aria-labelledby="mine-title">
+    <h3 class="section-title" id="mine-title">Meine Wanderung</h3>
+    <fieldset class="rating">
+      <legend>Eigene Bewertung</legend>
+      <div class="rating-stars">${stars}</div>
+      <button type="button" class="btn btn-icon rating-clear" aria-label="Bewertung entfernen" title="Bewertung entfernen">${I.close}</button>
+    </fieldset>
+    <div class="mine-row">
+      <label class="field">
+        <span>Erledigt am</span>
+        <input type="date" class="done-input" max="${new Date().toISOString().slice(0, 10)}">
+      </label>
+      <div class="mine-toggles">
+        <button type="button" class="btn toggle-btn" data-flag="wish" aria-pressed="false">${ICON.wish}Will ich noch</button>
+        <button type="button" class="btn toggle-btn" data-flag="bookmarked" aria-pressed="false">${ICON.bookmark}Merkliste</button>
+      </div>
+    </div>
+    <label class="field">
+      <span>Persönliche Notiz</span>
+      <textarea class="note-input" rows="3" placeholder="z. B. Einkehr, Wetter, Begleitung"></textarea>
+    </label>
+    <p class="section-hint">Nur in diesem Browser gespeichert.</p>
+  </section>`;
+}
+
+function textListHtml(title: string, text: string): string {
+  const parts = text
+    .split(" · ")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!parts.length) return "";
+  return `<div class="text-block"><h4>${title}</h4><ul>${parts.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul></div>`;
+}
+
+function linksHtml(r: Route): string {
+  const items = Object.entries(r.links)
+    .map(([k, url]) => [k, safeUrl(url)] as const)
+    .filter((x): x is readonly [string, string] => !!x[1])
+    .map(
+      ([k, url]) =>
+        `<li><a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(LINK_LABELS[k] ?? k)}${I.ext}<span class="visually-hidden"> (öffnet in neuem Fenster)</span></a></li>`,
+    )
+    .join("");
+  return `<section class="detail-section" aria-labelledby="links-title">
+    <h3 class="section-title" id="links-title">Offizielle Stellen &amp; Karten</h3>
+    ${items ? `<ul class="link-list">${items}</ul>` : ""}
+    <p class="section-hint">${I.info}Wetter und Sperrungen vor der Tour bei den offiziellen Stellen prüfen – die App zeigt keine Live-Daten.</p>
+  </section>`;
+}
+
+function detailHtml(r: Route): string {
+  const hasTrack = !!r.track;
+  return `<div class="detail-bar">
+      <button type="button" class="btn detail-back">${I.back}Zurück zur Liste</button>
+    </div>
+    <article class="detail-body" aria-labelledby="detail-title">
+      ${headerHtml(r)}
+      ${
+        hasTrack
+          ? figuresHtml(r)
+          : `<div class="detail-reason" role="note"><p><strong>Kein gesicherter Routenverlauf.</strong></p><p>${escapeHtml(r.notes || "Für diese Route liegen keine geprüften Daten vor.")}</p><p>Distanz, Gehzeit und Höhenprofil werden deshalb nicht angezeigt.</p></div>`
+      }
+      <div class="detail-actions" role="group" aria-label="Aktionen">
+        ${hasTrack ? `<button type="button" class="btn btn-primary act-gpx">${I.download}GPX herunterladen</button>` : ""}
+        <button type="button" class="btn act-compare" aria-pressed="false">${I.compare}Zum Vergleich</button>
+        ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
+      </div>
+      <div class="detail-profile-slot"></div>
+      ${
+        hasTrack && (r.highlights || r.notes)
+          ? `<section class="detail-section" aria-labelledby="about-title"><h3 class="section-title" id="about-title">Highlights &amp; Hinweise</h3>${textListHtml("Highlights", r.highlights)}${textListHtml("Hinweise", r.notes)}</section>`
+          : ""
+      }
+      <div class="detail-pois-slot"></div>
+      ${mineHtml(r)}
+      ${sourcesHtml(r)}
+      ${linksHtml(r)}
+    </article>`;
+}
+
 export function mountDetail(
-  _detail: HTMLElement,
-  _listView: HTMLElement,
-  _profileDock: HTMLElement,
-): void {}
+  detailEl: HTMLElement,
+  listViewEl: HTMLElement,
+  profileDockEl: HTMLElement,
+): void {
+  let current: string | null = null;
+  let returnFocus: HTMLElement | null = null;
+  let chart: ProfileChart | null = null;
+  let token = 0;
+  let noteTimer: number | undefined;
+  let flushNote: (() => void) | null = null;
+  let dockOpen = true;
+  const mq = matchMedia(MOBILE);
+
+  /* ---------- profile card (lives in the map dock on desktop, in the detail on mobile) ---------- */
+  const card = document.createElement("section");
+  card.className = "profile-card";
+  card.setAttribute("aria-labelledby", "profile-title");
+  card.innerHTML = `<div class="profile-head">
+      <h2 class="profile-title" id="profile-title">Höhenprofil</h2>
+      <p class="profile-sum"></p>
+      <button type="button" class="btn btn-icon profile-toggle" aria-expanded="true" aria-controls="profile-body" aria-label="Höhenprofil einklappen">${I.chevron}</button>
+    </div>
+    <div class="profile-body" id="profile-body">
+      <p class="visually-hidden profile-desc"></p>
+      <div class="profile-host"></div>
+    </div>`;
+  const cardBody = card.querySelector<HTMLElement>(".profile-body")!;
+  const cardHost = card.querySelector<HTMLElement>(".profile-host")!;
+  const cardToggle = card.querySelector<HTMLButtonElement>(".profile-toggle")!;
+  cardToggle.addEventListener("click", () => {
+    dockOpen = !dockOpen;
+    syncDockOpen();
+    if (!dockOpen) setState({ profileHoverKm: null });
+  });
+  function syncDockOpen(): void {
+    cardToggle.setAttribute("aria-expanded", String(dockOpen));
+    cardToggle.setAttribute(
+      "aria-label",
+      dockOpen ? "Höhenprofil einklappen" : "Höhenprofil ausklappen",
+    );
+    cardBody.hidden = !dockOpen;
+    card.classList.toggle("is-collapsed", !dockOpen);
+  }
+
+  function placeProfile(): void {
+    if (!chart) {
+      card.remove();
+      profileDockEl.hidden = true;
+      return;
+    }
+    const slot = detailEl.querySelector(".detail-profile-slot");
+    if (mq.matches && slot) {
+      slot.append(card);
+      profileDockEl.hidden = true;
+    } else {
+      profileDockEl.append(card);
+      profileDockEl.hidden = false;
+    }
+  }
+  mq.addEventListener("change", placeProfile);
+
+  function showProfile(r: Route, t: TrackFeature): void {
+    const p = t.properties.profile;
+    if (!p || p.d.length < 2) return;
+    chart = createProfileChart(p, t.properties.pois, (km) => {
+      if (getState().profileHoverKm !== km) setState({ profileHoverKm: km });
+    });
+    cardHost.replaceChildren(chart.el);
+    const lenKm = p.d[p.d.length - 1] / 1000;
+    const oneWay = r.type === "out-and-back";
+    card.querySelector(".profile-sum")!.textContent =
+      `${r.name} · ${fmtKm(lenKm)}${oneWay ? " (einfache Strecke)" : ""}`;
+    let hi = -Infinity;
+    for (const z of p.z) hi = Math.max(hi, z);
+    card.querySelector(".profile-desc")!.textContent =
+      `Höhenprofil über ${fmtKm(lenKm)}: Start auf ${nfM.format(p.z[0])} m, Ziel auf ${nfM.format(p.z[p.z.length - 1])} m, höchster Punkt ${nfM.format(hi)} m ü. M.`;
+    syncDockOpen();
+    placeProfile();
+  }
+
+  function hideProfile(): void {
+    chart?.destroy();
+    chart = null;
+    placeProfile();
+  }
+
+  /* ---------- open / close ---------- */
+  function open(id: string): void {
+    const r = routeById(id);
+    if (!r) {
+      setState({ selectedId: null });
+      return;
+    }
+    const wasOpen = current != null;
+    flushNote?.();
+    hideProfile();
+    if (!wasOpen) {
+      const a = document.activeElement;
+      returnFocus = a instanceof HTMLElement && listViewEl.contains(a) ? a : null;
+    }
+    current = id;
+    const my = ++token;
+    detailEl.innerHTML = detailHtml(r);
+    wire(r);
+    syncMine();
+    syncCompare();
+    listViewEl.hidden = true;
+    detailEl.hidden = false;
+    detailEl.closest(".panel")?.scrollTo({ top: 0 });
+    detailEl.querySelector<HTMLElement>("#detail-title")?.focus({ preventScroll: true });
+    history.replaceState(null, "", `#route=${id}`);
+
+    if (r.track) {
+      loadTrack(r.id)
+        .then((t) => {
+          if (my !== token) return;
+          showProfile(r, t);
+          const slot = detailEl.querySelector(".detail-pois-slot");
+          slot?.replaceWith(
+            renderPoiSection(t.properties.pois, { onHighlight: highlightPoi, onShow: showPoi }),
+          );
+        })
+        .catch(() => {
+          if (my === token) showToast("Routenverlauf konnte nicht geladen werden.");
+        });
+    }
+  }
+
+  function close(prevId: string | null): void {
+    flushNote?.();
+    token++;
+    current = null;
+    hideProfile();
+    highlightPoi(null);
+    detailEl.hidden = true;
+    detailEl.replaceChildren();
+    listViewEl.hidden = false;
+    if (/route=/.test(location.hash))
+      history.replaceState(null, "", location.pathname + location.search);
+    restoreFocus(prevId);
+  }
+
+  function restoreFocus(prevId: string | null): void {
+    let target: HTMLElement | null = returnFocus?.isConnected ? returnFocus : null;
+    if (!target && prevId) {
+      const sel = `[data-id="${CSS.escape(prevId)}"], [data-route-id="${CSS.escape(prevId)}"]`;
+      const card = listViewEl.querySelector<HTMLElement>(sel);
+      target = card?.matches("a, button, [tabindex]")
+        ? card
+        : (card?.querySelector<HTMLElement>("a, button, [tabindex]") ?? null);
+    }
+    if (!target) target = document.getElementById("route-panel");
+    returnFocus = null;
+    target?.focus();
+  }
+
+  /* ---------- events ---------- */
+  function wire(r: Route): void {
+    detailEl.querySelector(".detail-back")!.addEventListener("click", () => {
+      setState({ selectedId: null });
+    });
+    detailEl.querySelector(".act-gpx")?.addEventListener("click", async () => {
+      try {
+        downloadGpx(r, await loadTrack(r.id));
+      } catch {
+        showToast("GPX konnte nicht erstellt werden.");
+      }
+    });
+    detailEl.querySelector(".act-compare")!.addEventListener("click", () => toggleCompare(r.id));
+    detailEl.querySelector(".act-fit")?.addEventListener("click", () => fitSelection(true));
+
+    // Meine Wanderung
+    detailEl
+      .querySelectorAll<HTMLInputElement>(".rating-stars input")
+      .forEach((inp) =>
+        inp.addEventListener("change", () => updateUser(r.id, { rating: Number(inp.value) })),
+      );
+    detailEl.querySelector(".rating-clear")!.addEventListener("click", () => {
+      updateUser(r.id, { rating: undefined });
+      detailEl.querySelector<HTMLInputElement>(".rating-stars input")?.focus();
+    });
+    const done = detailEl.querySelector<HTMLInputElement>(".done-input")!;
+    done.addEventListener("change", () => updateUser(r.id, { doneOn: done.value || undefined }));
+    detailEl.querySelectorAll<HTMLButtonElement>(".toggle-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        const flag = b.dataset.flag as "wish" | "bookmarked";
+        const on = b.getAttribute("aria-pressed") !== "true";
+        updateUser(r.id, { [flag]: on || undefined });
+      }),
+    );
+    const note = detailEl.querySelector<HTMLTextAreaElement>(".note-input")!;
+    const save = () => {
+      window.clearTimeout(noteTimer);
+      flushNote = null;
+      const v = note.value.trim() ? note.value : undefined;
+      if ((getState().user[r.id]?.note ?? undefined) !== v) updateUser(r.id, { note: v });
+    };
+    note.addEventListener("input", () => {
+      window.clearTimeout(noteTimer);
+      flushNote = save;
+      noteTimer = window.setTimeout(save, 700);
+    });
+    note.addEventListener("blur", save);
+  }
+
+  function syncMine(): void {
+    if (!current) return;
+    const u: UserRouteData = getState().user[current] ?? {};
+    const rating = u.rating ?? 0;
+    detailEl.querySelectorAll<HTMLInputElement>(".rating-stars input").forEach((inp) => {
+      const v = Number(inp.value);
+      inp.checked = v === rating;
+      inp.nextElementSibling?.classList.toggle("on", v <= rating);
+    });
+    const clear = detailEl.querySelector<HTMLButtonElement>(".rating-clear");
+    if (clear) clear.hidden = !rating;
+    const done = detailEl.querySelector<HTMLInputElement>(".done-input");
+    if (done && document.activeElement !== done) done.value = u.doneOn ?? "";
+    detailEl.querySelectorAll<HTMLButtonElement>(".toggle-btn").forEach((b) => {
+      b.setAttribute("aria-pressed", String(!!u[b.dataset.flag as "wish" | "bookmarked"]));
+    });
+    const note = detailEl.querySelector<HTMLTextAreaElement>(".note-input");
+    if (note && document.activeElement !== note) note.value = u.note ?? "";
+  }
+
+  function syncCompare(): void {
+    if (!current) return;
+    const b = detailEl.querySelector<HTMLButtonElement>(".act-compare");
+    if (!b) return;
+    const on = getState().compareIds.includes(current);
+    b.setAttribute("aria-pressed", String(on));
+    b.lastChild!.textContent = on ? "Im Vergleich" : "Zum Vergleich";
+  }
+
+  detailEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (document.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    setState({ selectedId: null });
+  });
+
+  subscribe((s, prev) => {
+    if (s.selectedId !== prev.selectedId) {
+      if (s.selectedId) open(s.selectedId);
+      else close(prev.selectedId);
+      return;
+    }
+    if (!current) return;
+    if (s.user !== prev.user) syncMine();
+    if (s.compareIds !== prev.compareIds) syncCompare();
+  });
+
+  // deep links typed or pasted into the address bar (replaceState above does not fire this)
+  window.addEventListener("hashchange", () => {
+    const m = /route=([a-z0-9-]+)/.exec(location.hash);
+    const id = m && routeById(m[1]) ? m[1] : null;
+    if (id !== getState().selectedId) setState({ selectedId: id });
+  });
+
+  const initial = getState().selectedId;
+  if (initial) open(initial);
+}

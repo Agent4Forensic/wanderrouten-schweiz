@@ -1,0 +1,331 @@
+import type { Poi, Profile } from "../types";
+import { escapeHtml } from "./format";
+import { POI_COLOR } from "./pois";
+import { POI_LABEL } from "./labels";
+
+/* ------------------------------------------------------------------ */
+/* Pure helpers (unit-tested in tests/profile.test.ts)                 */
+/* ------------------------------------------------------------------ */
+
+/** "Nice" step (1, 2, 2.5, 5 × 10^k) for roughly `count` intervals over `span`. */
+export function niceStep(span: number, count: number): number {
+  if (!(span > 0) || !(count > 0)) return 1;
+  const raw = span / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / mag;
+  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+  return nice * mag;
+}
+
+/** Round away float noise (0.30000000000000004 → 0.3) relative to the step. */
+const clean = (v: number, step: number): number => {
+  const dec = Math.max(0, -Math.floor(Math.log10(step)) + 2);
+  return Number(v.toFixed(Math.min(dec, 10)));
+};
+
+/** Evenly spaced round tick values within [min, max] (inclusive), about `count` intervals. */
+export function niceTicks(min: number, max: number, count = 5): number[] {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+  if (min > max) [min, max] = [max, min];
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+  const step = niceStep(max - min, count);
+  const first = Math.ceil(min / step - 1e-9) * step;
+  const out: number[] = [];
+  for (let v = first; v <= max + step * 1e-9; v += step) out.push(clean(v, step));
+  return out;
+}
+
+/** Domain expanded outward to round ticks, plus the ticks themselves. */
+export function niceDomain(
+  min: number,
+  max: number,
+  count = 4,
+): { lo: number; hi: number; ticks: number[] } {
+  if (min > max) [min, max] = [max, min];
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+  const step = niceStep(max - min, count);
+  const lo = clean(Math.floor(min / step + 1e-9) * step, step);
+  const hi = clean(Math.ceil(max / step - 1e-9) * step, step);
+  return { lo, hi, ticks: niceTicks(lo, hi, Math.round((hi - lo) / step)) };
+}
+
+/** Index of the value in the ascending array `d` closest to `x` (binary search; clamps). */
+export function nearestIndex(d: number[], x: number): number {
+  const n = d.length;
+  if (n === 0) return -1;
+  if (x <= d[0]) return 0;
+  if (x >= d[n - 1]) return n - 1;
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (d[mid] <= x) lo = mid;
+    else hi = mid;
+  }
+  return x - d[lo] <= d[hi] - x ? lo : hi;
+}
+
+/** Position on the track at distance `dMeters` (linear between samples; clamped to the ends). */
+export function interpolateAt(
+  profile: Pick<Profile, "d" | "z" | "lon" | "lat">,
+  dMeters: number,
+): { lon: number; lat: number; z: number } | null {
+  const { d, z, lon, lat } = profile;
+  const n = d.length;
+  if (n === 0) return null;
+  if (n === 1 || dMeters <= d[0]) return { lon: lon[0], lat: lat[0], z: z[0] };
+  if (dMeters >= d[n - 1]) return { lon: lon[n - 1], lat: lat[n - 1], z: z[n - 1] };
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (d[mid] <= dMeters) lo = mid;
+    else hi = mid;
+  }
+  const span = d[hi] - d[lo];
+  const t = span > 0 ? (dMeters - d[lo]) / span : 0;
+  const lerp = (a: number[]) => a[lo] + (a[hi] - a[lo]) * t;
+  return { lon: lerp(lon), lat: lerp(lat), z: lerp(z) };
+}
+
+/** Indices to draw when a series has more points than pixels (keeps first and last). */
+export function sampleIndices(n: number, max: number): number[] {
+  if (n <= 0) return [];
+  if (n <= max || max < 2) return Array.from({ length: n }, (_, i) => i);
+  const out: number[] = [];
+  const step = (n - 1) / (max - 1);
+  for (let i = 0; i < max; i++) out.push(Math.round(i * step));
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* SVG chart                                                            */
+/* ------------------------------------------------------------------ */
+
+const nfKm = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const nfM = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+const nfTick = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
+
+/** POI kinds marked along the x axis (orientation: where can I stop?). */
+const TICK_KINDS = new Set<Poi["kind"]>(["hut", "food", "station"]);
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const M = { top: 10, right: 14, bottom: 26, left: 50 };
+const HEIGHT = 150;
+
+export interface ProfileChart {
+  el: HTMLElement;
+  destroy(): void;
+}
+
+/**
+ * Elevation profile as responsive SVG. Pointer/touch scrubbing and keyboard (role="slider")
+ * report the hovered position in km via `onHover` (null when leaving).
+ */
+export function createProfileChart(
+  profile: Profile,
+  pois: Poi[],
+  onHover: (km: number | null) => void,
+): ProfileChart {
+  const { d, z } = profile;
+  const totalM = d[d.length - 1] ?? 0;
+  const totalKm = totalM / 1000;
+  let zMin = Infinity;
+  let zMax = -Infinity;
+  for (const v of z) {
+    if (v < zMin) zMin = v;
+    if (v > zMax) zMax = v;
+  }
+  const pad = Math.max(20, (zMax - zMin) * 0.12);
+  const yDom = niceDomain(zMin - pad, zMax + pad, 4);
+  const tickPois = pois.filter((p) => TICK_KINDS.has(p.kind) && p.km <= totalKm + 0.05);
+
+  const el = document.createElement("div");
+  el.className = "profile-chart";
+  el.tabIndex = 0;
+  el.setAttribute("role", "slider");
+  el.setAttribute("aria-label", "Höhenprofil – Position entlang der Route");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", totalKm.toFixed(2));
+  el.setAttribute("aria-valuenow", "0");
+  el.setAttribute(
+    "aria-valuetext",
+    `Start, ${nfM.format(z[0] ?? 0)} m ü. M. Pfeiltasten bewegen die Position.`,
+  );
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "profile-svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("height", String(HEIGHT));
+  const plot = document.createElementNS(SVG_NS, "g");
+  const cursor = document.createElementNS(SVG_NS, "g");
+  cursor.setAttribute("class", "profile-cursor");
+  cursor.setAttribute("visibility", "hidden");
+  cursor.innerHTML =
+    '<line class="profile-cursor-line" y1="0" y2="0"></line><circle class="profile-cursor-dot" r="5"></circle>';
+  svg.append(plot, cursor);
+
+  const tip = document.createElement("div");
+  tip.className = "profile-tip";
+  tip.hidden = true;
+  tip.setAttribute("aria-hidden", "true");
+  el.append(svg, tip);
+
+  let width = 0;
+  let curKm: number | null = null;
+  const xOf = (km: number) =>
+    M.left + (totalKm > 0 ? (km / totalKm) * (width - M.left - M.right) : 0);
+  const yOf = (m: number) =>
+    M.top + (1 - (m - yDom.lo) / (yDom.hi - yDom.lo)) * (HEIGHT - M.top - M.bottom);
+
+  function render(): void {
+    if (width < M.left + M.right + 20) return;
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
+    const plotW = width - M.left - M.right;
+    const base = HEIGHT - M.bottom;
+    const idx = sampleIndices(d.length, Math.max(2, Math.round(plotW * 1.5)));
+    let line = "";
+    for (const [j, i] of idx.entries()) {
+      line += `${j ? "L" : "M"}${xOf(d[i] / 1000).toFixed(1)},${yOf(z[i]).toFixed(1)}`;
+    }
+    const area = `${line}L${xOf(totalKm).toFixed(1)},${base}L${M.left},${base}Z`;
+
+    const xTicks = niceTicks(0, totalKm, Math.max(2, Math.min(8, Math.floor(plotW / 70))));
+    let grid = "";
+    for (const [k, t] of yDom.ticks.entries()) {
+      const y = yOf(t).toFixed(1);
+      const unit = k === yDom.ticks.length - 1 ? " m" : "";
+      if (k > 0)
+        grid += `<line class="profile-grid" x1="${M.left}" x2="${width - M.right}" y1="${y}" y2="${y}"/>`;
+      // lowest tick sits on the x axis: lift its label so it does not collide with the km labels
+      grid += `<text class="profile-label" x="${M.left - 6}" y="${y}" dy="${k === 0 ? "-0.2em" : "0.32em"}" text-anchor="end">${nfM.format(t)}${unit}</text>`;
+    }
+    for (const [k, t] of xTicks.entries()) {
+      const x = xOf(t).toFixed(1);
+      const last = k === xTicks.length - 1;
+      grid += `<line class="profile-xtick" x1="${x}" x2="${x}" y1="${base}" y2="${base + 4}"/>`;
+      grid += `<text class="profile-label" x="${x}" y="${base + 16}" text-anchor="${last && xOf(t) > width - M.right - 20 ? "end" : "middle"}">${nfTick.format(t)}${last ? " km" : ""}</text>`;
+    }
+    let marks = "";
+    for (const p of tickPois) {
+      const x = xOf(Math.min(p.km, totalKm)).toFixed(1);
+      const name = escapeHtml(p.name ?? POI_LABEL[p.kind]);
+      marks += `<path class="profile-poi" d="M${x},${base - 1}l-4,-7h8z" fill="${POI_COLOR[p.kind]}"><title>${name}</title></path>`;
+    }
+    plot.innerHTML =
+      grid +
+      `<path class="profile-area" d="${area}"/><path class="profile-line" d="${line}"/>` +
+      `<line class="profile-axis" x1="${M.left}" x2="${width - M.right}" y1="${base}" y2="${base}"/>` +
+      marks;
+    const cl = cursor.firstElementChild as SVGLineElement;
+    cl.setAttribute("y1", String(M.top));
+    cl.setAttribute("y2", String(base));
+    if (curKm != null) place(curKm);
+  }
+
+  function place(km: number): void {
+    const dm = Math.max(0, Math.min(totalM, km * 1000));
+    const i = nearestIndex(d, dm);
+    const zz = z[i] ?? 0;
+    const x = xOf(dm / 1000);
+    const y = yOf(zz);
+    const [ln, dot] = cursor.children as unknown as [SVGLineElement, SVGCircleElement];
+    ln.setAttribute("x1", x.toFixed(1));
+    ln.setAttribute("x2", x.toFixed(1));
+    dot.setAttribute("cx", x.toFixed(1));
+    dot.setAttribute("cy", y.toFixed(1));
+    cursor.setAttribute("visibility", "visible");
+    tip.hidden = false;
+    tip.innerHTML = `<strong>${nfM.format(zz)} m</strong><span>${nfKm.format(dm / 1000)} km</span>`;
+    const tw = tip.offsetWidth || 90;
+    const left = Math.max(
+      M.left,
+      Math.min(width - tw - 4, x + 10 > width - tw - 4 ? x - tw - 10 : x + 10),
+    );
+    tip.style.transform = `translate(${left.toFixed(0)}px, ${M.top}px)`;
+    el.setAttribute("aria-valuenow", (dm / 1000).toFixed(2));
+    el.setAttribute("aria-valuetext", `${nfKm.format(dm / 1000)} km, ${nfM.format(zz)} m ü. M.`);
+  }
+
+  // rAF-throttled hover reporting (map marker sync)
+  let raf = 0;
+  let pending: number | null = null;
+  const report = (km: number | null) => {
+    pending = km;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      onHover(pending);
+    });
+  };
+
+  function setKm(km: number | null): void {
+    curKm = km == null ? null : Math.max(0, Math.min(totalKm, km));
+    if (curKm == null) {
+      cursor.setAttribute("visibility", "hidden");
+      tip.hidden = true;
+    } else place(curKm);
+    report(curKm);
+  }
+
+  const kmFromEvent = (e: PointerEvent): number => {
+    const r = svg.getBoundingClientRect();
+    const plotW = r.width - M.left - M.right;
+    return ((e.clientX - r.left - M.left) / plotW) * totalKm;
+  };
+  const onMove = (e: PointerEvent) => setKm(kmFromEvent(e));
+  const onLeave = () => {
+    if (document.activeElement !== el) setKm(null);
+  };
+  svg.addEventListener("pointermove", onMove);
+  svg.addEventListener("pointerdown", onMove);
+  svg.addEventListener("pointerleave", onLeave);
+  svg.addEventListener("pointercancel", onLeave);
+
+  el.addEventListener("keydown", (e) => {
+    const step = Math.max(0.05, totalKm / 100);
+    const cur = curKm ?? 0;
+    let next: number | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") next = cur + (e.shiftKey ? step * 10 : step);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown")
+      next = cur - (e.shiftKey ? step * 10 : step);
+    else if (e.key === "PageUp") next = cur + step * 10;
+    else if (e.key === "PageDown") next = cur - step * 10;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = totalKm;
+    if (next == null) return;
+    e.preventDefault();
+    setKm(next);
+  });
+  el.addEventListener("focus", () => {
+    if (curKm == null) setKm(0);
+  });
+  el.addEventListener("blur", () => setKm(null));
+
+  const ro = new ResizeObserver((entries) => {
+    const w = Math.floor(entries[0]?.contentRect.width ?? 0);
+    if (w && w !== width) {
+      width = w;
+      render();
+    }
+  });
+  ro.observe(el);
+
+  return {
+    el,
+    destroy() {
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      onHover(null);
+      el.remove();
+    },
+  };
+}
