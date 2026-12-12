@@ -3,7 +3,7 @@
 Lokale Web-App mit kuratierten Wanderrouten der Schweiz auf einer 2D/3D-Karte (swisstopo).
 Alle Kennzahlen stammen aus nachvollziehbaren Quellen oder sind daraus berechnet; siehe `DATA_SOURCES.md`.
 
-Stand: **Phase 1** (Gerüst, Karte). Phasenplan und Entscheidungen: `DECISIONS.md`.
+Stand: **Phase 2** (Gerüst, Karte, Datenpipeline für Tracks). Phasenplan und Entscheidungen: `DECISIONS.md`.
 
 ## Voraussetzungen
 
@@ -25,15 +25,23 @@ Der Build verwendet relative Pfade (`base: "./"`) und kann von jedem statischen 
 Hinweis: Direktes Öffnen von `dist/index.html` per `file://` blockieren Browser wegen der Web-Worker der Karte;
 dafür `npm run preview` oder z. B. `python3 -m http.server -d dist` nutzen.
 
-## Datenpipeline (ab Phase 2)
+## Datenpipeline
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pipeline.build      # erzeugt data/routes.json, data/tracks/, pipeline/report.md
+.venv/bin/python -m pipeline.fetch_osm  # einmalig: OSM-Auszug Schweiz (553 MB, MD5-geprüft)
+.venv/bin/python -m pipeline.build      # → data/tracks/*.geojson, pipeline/report.md
+.venv/bin/python -m pipeline.build --only eiger-trail lavaux   # einzelne Routen
+WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Cache, ohne Netz
 .venv/bin/pytest                        # Pipeline-Tests (offline, mit Fixtures)
 .venv/bin/ruff check pipeline
 ```
+
+- Routenliste: `pipeline/seed_routes.yaml` (nur Suchhinweise, Syntax im Dateikopf).
+- Ergebnis und offene Fälle: `pipeline/report.md`.
+- Der erste Lauf liest den OSM-Auszug zweimal (ca. 1–2 Minuten, bis 2 GB RAM). Danach läuft er aus dem Cache in
+  `pipeline/cache/` und braucht etwa 10 Sekunden.
 
 ## Desktop-App für Mac und Windows (Phase 7)
 

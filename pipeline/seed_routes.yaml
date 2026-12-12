@@ -1,0 +1,322 @@
+# Startliste der Routen – NUR SUCHHINWEISE, KEINE DATEN.
+#
+# Auswahl: bekannte, beschilderte Tageswanderungen quer durch die Schweiz (alle Landesteile,
+# SAC T1–T4). Kein Prototyp vorhanden (siehe DECISIONS.md, Nr. 13).
+#
+# Felder:
+#   id          slug
+#   name        Anzeigename (Arbeitstitel; wird durch den OSM-Namen ergänzt, falls Treffer)
+#   region      Region (Gliederung der App)
+#   start/end   Suchtext für die swisstopo-Ortssuche (SearchServer). Koordinaten kommen von dort.
+#   via         optionale Zwischenpunkte (nur für das Routing-Fallback)
+#   osm_name    regulärer Ausdruck (ohne Gross/Klein) für name/name:de/official_name der OSM-Relation
+#   type_hint   erwartete Form (loop / one-way / out-and-back). Wird mit der Geometrie abgeglichen.
+#   sac_hint    erwarteter SAC-Grad, nur für den Abgleich. Der veröffentlichte Wert kommt aus OSM (sac_scale).
+#   osm_relation  optional: OSM-Relation nach manueller Prüfung fest zuordnen (wird im Report markiert).
+#   Ortsangaben: "Name" oder "Objektart: Name" (Objektart = Anfang des swisstopo-Labels, z. B. Gipfel, See, Ort).
+routes:
+  - id: 5-seenweg-zermatt
+    name: 5-Seenweg Zermatt
+    region: Wallis
+    start: Blauherd
+    end: Sunnegga
+    via: ["See: Stellisee", "See: Grüensee", "See: Leisee"]  # Grindjisee/Moosjisee nicht im swisstopo-Index
+    osm_name: "(5|f(ü|ue)nf)[ -]?seen[ -]?weg"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: matterhorn-glacier-trail
+    name: Matterhorn Glacier Trail
+    region: Wallis
+    start: Trockener Steg
+    end: Schwarzsee
+    osm_name: "matterhorn glacier trail"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: eiger-trail
+    name: Eiger Trail
+    region: Berner Oberland
+    start: Eigergletscher
+    end: Alpiglen
+    osm_name: "eiger[ -]?trail"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: schynige-platte-first
+    name: Höhenweg Schynige Platte – First
+    region: Berner Oberland
+    start: Schynige Platte
+    end: "Gipfel: First"
+    via: [Faulhorn]
+    osm_name: "schynige.*(first|faulhorn)|(first|faulhorn).*schynige"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: hardergrat
+    name: Hardergrat
+    region: Berner Oberland
+    start: Harder Kulm
+    end: Brienzer Rothorn
+    osm_name: "hardergrat"
+    type_hint: one-way
+    sac_hint: T4
+
+  - id: oeschinensee-hoehenweg
+    name: Oeschinensee Höhenweg
+    region: Berner Oberland
+    start: "Übrige Bahnen: Oeschinen"
+    end: Oeschinensee
+    via: [Heuberg]
+    osm_name: "oeschinen"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: bachalpsee
+    name: First – Bachalpsee
+    region: Berner Oberland
+    start: "Gipfel: First"
+    end: "See: Bachsee"
+    osm_name: "bachalpsee"
+    type_hint: out-and-back
+    sac_hint: T1
+
+  - id: hohtuerli
+    name: Kandersteg – Hohtürli – Griesalp
+    region: Berner Oberland
+    start: "Ort: Kandersteg"
+    end: Griesalp
+    via: [Hohtürli]
+    osm_name: "hoht(ü|ue)rli"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: gemmipass
+    name: Gemmipass Leukerbad – Kandersteg
+    region: Wallis
+    start: "Ort: Leukerbad"
+    end: "Ort: Kandersteg"
+    via: [Gemmipass, Schwarenbach]
+    osm_name: "gemmi"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: loetschentaler-hoehenweg
+    name: Lötschentaler Höhenweg
+    region: Wallis
+    start: Lauchernalp
+    end: Fafleralp
+    osm_name: "l(ö|oe)tschentaler h(ö|oe)henweg"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: aletsch-panoramaweg
+    name: Aletsch Panoramaweg
+    region: Wallis
+    start: Moosfluh
+    end: Fiescheralp
+    osm_name: "aletsch[ -]?panorama"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: bisse-du-ro
+    name: Bisse du Ro
+    region: Wallis
+    start: Plans Mayens
+    end: Er de Chermignon
+    osm_name: "bisse du ro"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: torrent-neuf
+    name: Bisse du Torrent-Neuf
+    region: Wallis
+    start: Binii
+    end: Savièse
+    osm_name: "torrent[ -]?neuf"
+    # Pin nach Review: einziger Name „Bisse de Savièse (Torrent-Neuf)“ (zweimal, deckungsgleich);
+    # das Ende der Suone ist kein eigener Ort im swisstopo-Index.
+    osm_relation: 1115655
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: lavaux
+    name: Terrasses de Lavaux
+    region: Genferseegebiet
+    start: "Ort: Lutry"
+    end: "Ort: St-Saphorin"
+    osm_name: "lavaux"
+    type_hint: one-way
+    sac_hint: T1
+
+  - id: creux-du-van
+    name: Creux du Van
+    region: Jura
+    start: "Ort: Noiraigue"
+    end: "Ort: Noiraigue"
+    via: [Le Soliat, Ferme Robert]
+    osm_name: "creux[ -]du[ -]van"
+    type_hint: loop
+    sac_hint: T2
+
+  - id: saut-du-doubs
+    name: Les Brenets – Saut du Doubs
+    region: Jura
+    start: "Ort: Les Brenets"
+    end: Saut du Doubs
+    osm_name: "saut du doubs"
+    type_hint: out-and-back
+    sac_hint: T1
+
+  - id: weissenstein-hasenmatt
+    name: Weissenstein – Hasenmatt
+    region: Jura
+    start: "Aussichtspunkt: Weissenstein"
+    end: Hasenmatt
+    osm_name: "hasenmatt"
+    type_hint: out-and-back
+    sac_hint: T2
+
+  - id: planetenweg-uetliberg
+    name: Planetenweg Uetliberg – Felsenegg
+    region: Zürich
+    start: Uetliberg
+    end: Felsenegg
+    osm_name: "planetenweg"
+    type_hint: one-way
+    sac_hint: T1
+
+  - id: laegern-grat
+    name: Lägerngrat Baden – Regensberg
+    region: Zürich
+    start: "Ort: Baden"
+    end: "Ort: Regensberg"
+    via: [Burghorn]
+    osm_name: "l(ä|ae)gern"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: rigi-panoramaweg
+    name: Rigi Panoramaweg
+    region: Zentralschweiz
+    start: Rigi Kaltbad
+    end: Rigi Scheidegg
+    osm_name: "rigi.*panorama|panorama.*rigi"
+    type_hint: one-way
+    sac_hint: T1
+
+  - id: stoos-grat
+    name: Gratwanderung Klingenstock – Fronalpstock
+    region: Zentralschweiz
+    start: "Gipfel: Klingenstock"
+    end: "Hauptgipfel: Fronalpstock"
+    osm_name: "klingenstock|gratwanderung stoos|stoos.*grat"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: grosser-mythen
+    name: Grosser Mythen
+    region: Zentralschweiz
+    start: "Pass: Holzegg"
+    end: Grosser Mythen
+    osm_name: "gro(ss|ß)er mythen"
+    type_hint: out-and-back
+    sac_hint: T3
+
+  - id: vier-seen-wanderung
+    name: 4-Seen-Wanderung Trübsee – Melchsee-Frutt
+    region: Zentralschweiz
+    start: Trübsee
+    end: "Ort: Melchsee-Frutt"
+    via: [Jochpass, "See: Engstlensee", "See: Tannensee"]
+    osm_name: "(4|vier)[ -]?seen"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: ebenalp-seealpsee
+    name: Ebenalp – Seealpsee – Wasserauen
+    region: Ostschweiz
+    start: Ebenalp
+    end: Wasserauen
+    via: [Wildkirchli, Seealpsee]
+    osm_name: "seealpsee|wildkirchli"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: hoher-kasten-saxerluecke
+    name: Geologischer Wanderweg Hoher Kasten – Saxerlücke
+    region: Ostschweiz
+    start: Hoher Kasten
+    end: Saxerlücke
+    via: [Stauberen]
+    osm_name: "geologischer wanderweg|hoher kasten"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: lisengrat
+    name: Lisengrat Säntis – Rotsteinpass
+    region: Ostschweiz
+    start: Säntis
+    end: Rotsteinpass
+    osm_name: "lisengrat"
+    type_hint: one-way
+    sac_hint: T4
+
+  - id: muottas-muragl-languard
+    name: Panoramaweg Muottas Muragl – Alp Languard
+    region: Graubünden
+    start: Muottas Muragl
+    end: Alp Languard
+    via: [Segantini]
+    osm_name: "muottas|languard"
+    type_hint: one-way
+    sac_hint: T2
+
+  - id: morteratsch-gletscherweg
+    name: Morteratsch Gletscherweg
+    region: Graubünden
+    start: "Gebaeude: Hotel-Restaurant Morteratsch"
+    end: Vadret da Morteratsch
+    osm_name: "morteratsch"
+    # Pin nach Review: Relation „Morteratsch-Vadret da Morteratsch“ endet an der Gletscherzunge,
+    # der Ortspunkt des Gletschers liegt mitten auf dem Eis (4 km entfernt).
+    osm_relation: 953497
+    type_hint: out-and-back
+    sac_hint: T1
+
+  - id: val-trupchun
+    name: Val Trupchun
+    region: Graubünden
+    start: "Ort: S-chanf"
+    end: Alp Purcher
+    osm_name: "trupchun"
+    type_hint: out-and-back
+    sac_hint: T2
+
+  - id: tamaro-lema
+    name: Monte Tamaro – Monte Lema
+    region: Tessin
+    start: Alpe Foppa
+    end: Monte Lema
+    via: [Monte Tamaro]
+    osm_name: "tamaro.*lema|lema.*tamaro"
+    type_hint: one-way
+    sac_hint: T3
+
+  - id: sentierone-verzasca
+    name: Sentierone Valle Verzasca
+    region: Tessin
+    start: "Ort: Sonogno"
+    end: "Ort: Lavertezzo"
+    osm_name: "sentierone|verzasca"
+    type_hint: one-way
+    sac_hint: T1
+
+  - id: niederhorn-gemmenalphorn
+    name: Niederhorn – Gemmenalphorn
+    region: Berner Oberland
+    start: Niederhorn
+    end: Gemmenalphorn
+    osm_name: "gemmenalp"
+    type_hint: out-and-back
+    sac_hint: T2

@@ -4,3 +4,4 @@ PyYAML>=6.0
 jsonschema>=4.21
 pytest>=8.0
 ruff>=0.6
+osmium>=4.0

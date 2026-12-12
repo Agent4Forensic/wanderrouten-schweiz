@@ -47,12 +47,51 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     (SchweizMobil, map.geo.admin.ch). Hütten und Restaurants entlang des Tracks aus OSM (Overpass, ODbL), in der
     Pipeline vorberechnet. Keine fremden Fotos oder Bewertungen übernommen (Scraping ausgeschlossen), nur Links.
 
+## Phase 2 (2026-12-12)
+
+13. **Kein Prototyp, Routenliste neu** (Entscheid Jan: „Bau die einfach neu“). `pipeline/seed_routes.yaml`
+    enthält 32 bekannte, beschilderte Tageswanderungen aus allen Landesteilen (T1–T4). Die Liste besteht nur aus
+    Suchhinweisen (Namen, Ortsnamen, erwarteter SAC-Grad und Form zum Abgleich), sie enthält keine Kennzahlen.
+    Der Abgleich gegen Prototyp-Richtwerte (Auftrag Abschnitt 5.5) entfällt. Stattdessen vergleicht der Report
+    den OSM-SAC-Grad mit dem Seed-Hinweis (⚠ bei Abweichung).
+14. **OSM lokal aus dem Geofabrik-Auszug statt Overpass.** Am 2026-12-12 waren die öffentlichen Overpass-Server
+    überlastet (HTTP 502) oder defekt. Der Betreiber verweist für automatisierte Abfragen ausdrücklich auf eine
+    eigene Instanz. Die Pipeline lädt deshalb einmalig `switzerland-latest.osm.pbf` (553 MB, MD5-geprüft,
+    `python -m pipeline.fetch_osm`) und liest ihn mit pyosmium. Gleiche Quelle und Lizenz (ODbL), aber ohne
+    Lastprobleme. Reproduzierbar: Datenstand und MD5 stehen im Report. Zwischenergebnisse liegen in
+    `pipeline/cache/osm/`, danach läuft alles offline. Die PBF und der Wege-Cache (14 MB) sind nicht versioniert,
+    der Relations-Cache (2,6 MB) und die HTTP-Antworten (1,5 MB) schon.
+15. **Ortsauflösung über den swisstopo SearchServer** (swissNAMES3D). Die Suche ist unscharf (aus „Bachalpsee“
+    wird „Jaggisbachau“). Ein Treffer zählt deshalb nur, wenn der Objektname den Suchbegriff enthält.
+    Infrastruktur wie Kläranlagen oder Strassen wird übersprungen. Seeds können die Objektart vorgeben
+    (`"Gipfel: Klingenstock"`). Die Orte einer Route werden gemeinsam aufgelöst: die kompakteste Kombination,
+    mit 500 m Abzug je Rangplatz. Amtliche Namen gehen vor, also „Bachsee“ statt „Bachalpsee“.
+16. **Zuordnung einer OSM-Relation** (`pipeline/match.py`): Der Name passt (Regex), Start und Ziel liegen an den
+    Track-Enden (Toleranz `min(1500 m, 300 m + 0,35 × Luftlinie)`), alle Zwischenpunkte liegen ≤ 600 m am Track,
+    Rundwege sind geschlossen. Eine Relation, die länger als die Route ist, wird zwischen Start und Ziel
+    ausgeschnitten („Teilstück“). Lücken in der Relation werden über das Wegnetz geschlossen und ausgewiesen.
+    Bei mehr als 15 % Ergänzung gilt die Relation als unbrauchbar. Mehrere Treffer: Bei ≥ 80 % deckungsgleicher
+    Geometrie ist es derselbe Weg, sonst „mehrdeutig“ und kein Raten.
+    Seiten-Rollen (`alternative`, `excursion`, `approach` …) werden ignoriert.
+17. **Routing-Fallback** (`pipeline/route_graph.py`): Dijkstra auf OSM-Wegen. Kostenfaktoren: Wege in irgendeiner
+    Wanderrelation ×0,7, Pfade/Fusswege/Feldwege ×1,0, Nebenstrassen ×1,6, Durchgangsstrassen (tertiary/secondary)
+    ×2,5. Letztere sind nötig, weil Wanderwege in Dörfern oft auf der Strasse laufen und Trottoirs kaum erfasst
+    sind. Die publizierte Distanz ist immer die echte geodätische Länge. Ein Punkt wird nur an
+    Netzkomponenten ≥ 500 Knoten angehängt (≤ 1000 m Abstand). Ist der Weg länger als 2,5 × Luftlinie, gilt das
+    als **Umweg-Verdacht** und die Route bleibt offen. Geroutete Tracks sind Näherungen und im Report als
+    „manuell prüfen“ markiert. In der App werden sie höchstens `computed`, nie `verified`.
+18. **Redaktionelle Pins** (`osm_relation:` im Seed) nur nach Sichtprüfung und mit Begründung im Seed.
+    Bisher zwei: Morteratsch (der Gletscher-Ortspunkt liegt 4 km auf dem Eis) und Torrent-Neuf (das Suonen-Ende
+    ist kein eigener Ort im Index). Im Report steht dann „Relation redaktionell festgelegt“.
+19. **SAC-Grad** = höchster `sac_scale` der verwendeten OSM-Wege (Mapping laut OSM-Wiki). Die Anteile je Grad
+    nach Länge stehen im Track. Wege ohne `sac_scale` zählen als „ohne Angabe“ und nicht als T1.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |
 |---|---|
 | 1 | Gerüst, Tooling, Karte ✅ |
-| 2 | Pipeline: Seed, Overpass, Tracks, Report |
+| 2 | Pipeline: Seed, OSM (Geofabrik), Tracks, Report ✅ |
 | 3 | Pipeline: Höhenprofil, Distanz, Gehzeit, Abgleich, POIs (Hütten/Restaurants) |
 | 4 | Frontend: Funktionsparität Prototyp + Bewertung, Erledigt-/Wunschliste |
 | 5 | Frontend: Tracks, Höhenprofil, GPX, Quellenpanel, Vergleich, offizielle Links |
@@ -61,6 +100,7 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 
 ## Offene Punkte
 
-- **Prototyp fehlt:** `wanderrouten-schweiz.html` liegt nicht im Projektordner. Die ~30 Seed-Routen,
-  Richtwerte für den Abgleich (Phase 2/3) und die Referenz-UI (Phase 4) hängen davon ab.
+- **Hohtürli** (Kandersteg – Griesalp) offen: Das Routing ergibt einen Umweg von 33 km, das Wegnetz ist im Auszug
+  offenbar unterbrochen. Lösungsweg: Ursache im OSM-Netz suchen oder eine passende Relation pinnen.
+- **Geroutete Routen (20)** brauchen eine Sichtprüfung auf der Karte (ab Phase 5 in der App möglich).
 - GitHub-Repository (Name, öffentlich/privat) für das Release in Phase 7.

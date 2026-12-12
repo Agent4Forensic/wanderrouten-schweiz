@@ -1,0 +1,211 @@
+{
+ "url": "https://api3.geo.admin.ch/rest/services/api/SearchServer",
+ "params": {
+  "searchText": "Bachalpsee",
+  "type": "locations",
+  "sr": "4326",
+  "limit": 10
+ },
+ "retrieved": "2026-12-12",
+ "body": {
+  "fuzzy": "true",
+  "results": [
+   {
+    "attrs": {
+     "detail": "buch am irchel zh",
+     "featureId": "24",
+     "geom_quadindex": "0300",
+     "geom_st_box2d": "BOX(8.59652 47.526857,8.653623 47.567014)",
+     "label": "<b>Buch am Irchel (ZH)</b>",
+     "lat": 47.54690170288086,
+     "lon": 8.627263069152832,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 8.627263069152832,
+     "y": 47.54690170288086,
+     "zoomlevel": 4294967295
+    },
+    "id": 17,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "le paquier fr",
+     "featureId": "2145",
+     "geom_quadindex": "0212",
+     "geom_st_box2d": "BOX(7.032955 46.576203,7.069146 46.611427)",
+     "label": "<b>Le Pâquier (FR)</b>",
+     "lat": 46.59357833862305,
+     "lon": 7.054812431335449,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 7.054812431335449,
+     "y": 46.59357833862305,
+     "zoomlevel": 4294967295
+    },
+    "id": 735,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "buch sh",
+     "featureId": "2961",
+     "geom_quadindex": "01223",
+     "geom_st_box2d": "BOX(8.769273 47.704158,8.799738 47.729053)",
+     "label": "<b>Buch (SH)</b>",
+     "lat": 47.71633529663086,
+     "lon": 8.781485557556152,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 8.781485557556152,
+     "y": 47.71633529663086,
+     "zoomlevel": 4294967295
+    },
+    "id": 1042,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "uesslingen-buch tg",
+     "featureId": "4616",
+     "geom_quadindex": "0",
+     "geom_st_box2d": "BOX(8.797639 47.569579,8.863378 47.612456)",
+     "label": "<b>Uesslingen-Buch (TG)</b>",
+     "lat": 47.59126281738281,
+     "lon": 8.831789016723633,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 8.831789016723633,
+     "y": 47.59126281738281,
+     "zoomlevel": 4294967295
+    },
+    "id": 1483,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "bougy-villars vd",
+     "featureId": "5426",
+     "geom_quadindex": "02211001",
+     "geom_st_box2d": "BOX(6.333157 46.473907,6.363293 46.495157)",
+     "label": "<b>Bougy-Villars (VD)</b>",
+     "lat": 46.4846305847168,
+     "lon": 6.3561177253723145,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 6.3561177253723145,
+     "y": 46.4846305847168,
+     "zoomlevel": 4294967295
+    },
+    "id": 1654,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "chene-paquier vd",
+     "featureId": "5908",
+     "geom_quadindex": "0212",
+     "geom_st_box2d": "BOX(6.759581 46.756401,6.782427 46.775674)",
+     "label": "<b>Chêne-Pâquier (VD)</b>",
+     "lat": 46.76600646972656,
+     "lon": 6.770688533782959,
+     "num": 1,
+     "objectclass": "",
+     "origin": "gg25",
+     "rank": 2,
+     "x": 6.770688533782959,
+     "y": 46.76600646972656,
+     "zoomlevel": 4294967295
+    },
+    "id": 1911,
+    "weight": 1514
+   },
+   {
+    "attrs": {
+     "detail": "jaggisbachau frauenkappelen",
+     "geom_quadindex": "021211211202012300021",
+     "geom_st_box2d": "BOX(7.316429 46.962556,7.316429 46.962556)",
+     "label": "<i>Ort</i> <b>Jaggisbachau</b> (BE) - Frauenkappelen",
+     "lat": 46.96255874633789,
+     "lon": 7.31643009185791,
+     "num": 1,
+     "objectclass": "TLM_SIEDLUNGSNAME",
+     "origin": "gazetteer",
+     "rank": 5,
+     "x": 7.31643009185791,
+     "y": 46.96255874633789,
+     "zoomlevel": 10
+    },
+    "id": 81963,
+    "weight": 1512
+   },
+   {
+    "attrs": {
+     "detail": "bachaecker andelfingen",
+     "geom_quadindex": "012232232213132220111",
+     "geom_st_box2d": "BOX(8.696491 47.579213,8.696491 47.579213)",
+     "label": "<i>Ort</i> <b>Bachäcker</b> (ZH) - Andelfingen",
+     "lat": 47.5792121887207,
+     "lon": 8.696504592895508,
+     "num": 1,
+     "objectclass": "TLM_SIEDLUNGSNAME",
+     "origin": "gazetteer",
+     "rank": 5,
+     "x": 8.696504592895508,
+     "y": 47.5792121887207,
+     "zoomlevel": 10
+    },
+    "id": 330701,
+    "weight": 1512
+   },
+   {
+    "attrs": {
+     "detail": "bachacker fischingen",
+     "geom_quadindex": "030011332230022123130",
+     "geom_st_box2d": "BOX(8.986296 47.438757,8.986296 47.438757)",
+     "label": "<i>Ort</i> <b>Bachacker</b> (TG) - Fischingen",
+     "lat": 47.43875503540039,
+     "lon": 8.986306190490723,
+     "num": 1,
+     "objectclass": "TLM_SIEDLUNGSNAME",
+     "origin": "gazetteer",
+     "rank": 5,
+     "x": 8.986306190490723,
+     "y": 47.43875503540039,
+     "zoomlevel": 10
+    },
+    "id": 358762,
+    "weight": 1512
+   },
+   {
+    "attrs": {
+     "detail": "le paquier le paquier _fr_",
+     "geom_quadindex": "021232020210113002110",
+     "geom_st_box2d": "BOX(7.055998 46.593131,7.055998 46.593131)",
+     "label": "<i>Ort</i> <b>Le Pâquier</b> (FR) - Le Pâquier (FR)",
+     "lat": 46.59313201904297,
+     "lon": 7.05599308013916,
+     "num": 1,
+     "objectclass": "TLM_SIEDLUNGSNAME",
+     "origin": "gazetteer",
+     "rank": 5,
+     "x": 7.05599308013916,
+     "y": 46.59313201904297,
+     "zoomlevel": 10
+    },
+    "id": 27749,
+    "weight": 1511
+   }
+  ]
+ }
+}

@@ -9,9 +9,19 @@ Abrufdatum für alle Einträge: 2026-12-12 (Phase 1). Wird mit jeder Pipeline-Ph
 | swisstopo WMTS `ch.swisstopo.swisstlm3d-wanderwege` | Overlay Wanderwegnetz | wie oben | „© swisstopo“ |
 | AWS Open Data „Terrain Tiles“ (Terrarium), <https://registry.opendata.aws/terrain-tiles/> | nur 3D-Darstellung, keine Kennzahlen | Offene Daten mehrerer Quellen (u. a. SRTM, EU-DEM); Attribution laut <https://github.com/tilezen/joerd/blob/master/docs/attribution.md> | „Relief: Mapzen Terrain Tiles“ (sichtbar, sobald 3D aktiv) |
 
-## Geplant (ab Phase 2)
+## Datenpipeline (Phase 2)
+
+| Quelle | Verwendung | Lizenz / Bedingungen | Abruf |
+|---|---|---|---|
+| OpenStreetMap, Auszug Schweiz von Geofabrik (<https://download.geofabrik.de/europe/switzerland.html>) | Routenverläufe (`route=hiking`-Relationen), Wegnetz für das Routing, `sac_scale` | ODbL 1.0, © OpenStreetMap-Mitwirkende (<https://www.openstreetmap.org/copyright>). Die Tracks in `data/tracks/` sind abgeleitete Datenbanken und stehen ebenfalls unter ODbL. Quellenangabe in der Karte, sobald Tracks angezeigt werden | 2026-12-12, Datenstand 2026-12-11T21:21:20Z, MD5 `867836bec838…` |
+| swisstopo SearchServer `api3.geo.admin.ch/rest/services/api/SearchServer` (swissNAMES3D u. a.) | Koordinaten der Start-, Ziel- und Zwischenorte | swisstopo OGD, Quellenangabe | 2026-12-12, Antworten in `pipeline/cache/http/` |
+
+Je Track sind in `data/tracks/<id>.geojson` gespeichert: OSM-Relation (ID, Version, Zeitstempel),
+verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und die Methode
+(Relation, Teilstück oder Routing).
+
+## Geplant (Phase 3)
 
 | Quelle | Verwendung | Lizenz |
 |---|---|---|
-| OpenStreetMap über Overpass API | Routenverläufe (`route=hiking`), Wegnetz | ODbL 1.0 — „© OpenStreetMap-Mitwirkende“, in der Karte sichtbar, sobald Tracks angezeigt werden |
 | swisstopo `api3.geo.admin.ch/rest/services/profile.json` | Höhenprofil, Auf-/Abstieg | swisstopo OGD, Quellenangabe |

@@ -17,3 +17,7 @@ coverage
 # Tauri (Phase 7)
 src-tauri/target
 src-tauri/gen/schemas
+# Pipeline: grosse OSM-Daten nicht versionieren (siehe README). HTTP-Antworten (klein) bleiben im Repo.
+pipeline/cache/osm/*.pbf
+pipeline/cache/osm/*.part
+pipeline/cache/osm/ways_*.json.gz
