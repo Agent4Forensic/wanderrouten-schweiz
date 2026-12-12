@@ -35,6 +35,7 @@ import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
 import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/travel";
 import { fillPlanner, plannerHtml } from "./planner";
+import { hikeQuickHtml, syncHikeQuick, wireHikeQuick } from "./hikelog-form";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -167,11 +168,8 @@ function mineHtml(r: Route): string {
       <div class="rating-stars">${stars}</div>
       <button type="button" class="btn btn-icon rating-clear" aria-label="Bewertung entfernen" title="Bewertung entfernen">${I.close}</button>
     </fieldset>
+    ${hikeQuickHtml()}
     <div class="mine-row">
-      <label class="field">
-        <span>Erledigt am</span>
-        <input type="date" class="done-input" max="${new Date().toISOString().slice(0, 10)}">
-      </label>
       <div class="mine-toggles">
         <button type="button" class="btn toggle-btn" data-flag="wish" aria-pressed="false">${ICON.wish}Will ich noch</button>
         <button type="button" class="btn toggle-btn" data-flag="bookmarked" aria-pressed="false">${ICON.bookmark}Merkliste</button>
@@ -518,8 +516,7 @@ export function mountDetail(
       updateUser(r.id, { rating: undefined });
       detailEl.querySelector<HTMLInputElement>(".rating-stars input")?.focus();
     });
-    const done = detailEl.querySelector<HTMLInputElement>(".done-input")!;
-    done.addEventListener("change", () => updateUser(r.id, { doneOn: done.value || undefined }));
+    wireHikeQuick(detailEl, r.id);
     detailEl.querySelectorAll<HTMLButtonElement>(".toggle-btn").forEach((b) =>
       b.addEventListener("click", () => {
         const flag = b.dataset.flag as "wish" | "bookmarked";
@@ -553,8 +550,7 @@ export function mountDetail(
     });
     const clear = detailEl.querySelector<HTMLButtonElement>(".rating-clear");
     if (clear) clear.hidden = !rating;
-    const done = detailEl.querySelector<HTMLInputElement>(".done-input");
-    if (done && document.activeElement !== done) done.value = u.doneOn ?? "";
+    syncHikeQuick(detailEl, current);
     detailEl.querySelectorAll<HTMLButtonElement>(".toggle-btn").forEach((b) => {
       b.setAttribute("aria-pressed", String(!!u[b.dataset.flag as "wish" | "bookmarked"]));
     });

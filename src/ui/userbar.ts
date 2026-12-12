@@ -4,11 +4,10 @@ import type { Filters } from "../types";
 import { ICON } from "./icons";
 import { showToast } from "./toast";
 
-type ListKey = Exclude<Filters["list"], "all" | "open">;
+type ListKey = Exclude<Filters["list"], "all" | "open" | "done">;
 const BUTTONS: { key: ListKey; label: string; icon: string }[] = [
   { key: "bookmarked", label: "Merkliste", icon: ICON.bookmark },
   { key: "wish", label: "Will ich noch", icon: ICON.wish },
-  { key: "done", label: "Erledigt", icon: ICON.done },
 ];
 
 export function mountUserbar(el: HTMLElement): void {
@@ -18,18 +17,20 @@ export function mountUserbar(el: HTMLElement): void {
       (b) => `<button type="button" class="btn ub-btn" data-list="${b.key}" aria-pressed="false">
         ${b.icon}<span class="ub-label">${b.label}</span><span class="ub-count" aria-hidden="true">0</span></button>`,
     ).join("")}
+    <button type="button" class="btn ub-btn ub-log" id="ub-log" aria-pressed="false" aria-controls="log-view">
+      ${ICON.done}<span class="ub-label">Mein Wanderjahr</span><span class="ub-count" aria-hidden="true">0</span></button>
     <div class="ub-menu-wrap">
       <button type="button" class="btn ub-menu-btn" id="ub-menu-btn" aria-haspopup="menu"
         aria-expanded="false" aria-controls="ub-menu">${ICON.data}<span class="ub-label">Meine Daten</span>${ICON.chevron}</button>
       <div class="ub-menu" id="ub-menu" role="menu" aria-labelledby="ub-menu-btn" hidden>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="export">${ICON.download}Exportieren (JSON)</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="import">${ICON.upload}Importieren …</button>
-        <p class="ub-menu-note">Bewertungen, Listen und Notizen liegen nur in diesem Browser.</p>
+        <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr und Notizen liegen nur in diesem Browser.</p>
       </div>
       <input type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" id="ub-file" />
     </div>`;
 
-  const listBtns = [...el.querySelectorAll<HTMLButtonElement>(".ub-btn")];
+  const listBtns = [...el.querySelectorAll<HTMLButtonElement>(".ub-btn[data-list]")];
   const menuBtn = el.querySelector<HTMLButtonElement>("#ub-menu-btn")!;
   const menu = el.querySelector<HTMLElement>("#ub-menu")!;
   const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
@@ -132,12 +133,11 @@ export function mountUserbar(el: HTMLElement): void {
   function sync(): void {
     const { user, routes, filters } = getState();
     const known = new Set(routes.map((r) => r.id));
-    const counts: Record<ListKey, number> = { bookmarked: 0, wish: 0, done: 0 };
+    const counts: Record<ListKey, number> = { bookmarked: 0, wish: 0 };
     for (const [id, u] of Object.entries(user)) {
       if (!known.has(id)) continue;
       if (u.bookmarked) counts.bookmarked++;
       if (u.wish) counts.wish++;
-      if (u.doneOn) counts.done++;
     }
     listBtns.forEach((b) => {
       const key = b.dataset.list as ListKey;

@@ -1,10 +1,21 @@
-import type { UserData, UserRouteData } from "../types";
+import type { Hike, UserData, UserRouteData } from "../types";
 import { downloadText } from "./gpx";
+import {
+  MAX_DURATION_H,
+  MAX_HIKES_PER_ROUTE,
+  MAX_HIKE_TEXT,
+  MAX_WITH_WHOM,
+  mergeEntry,
+  normalizeEntry,
+  validDate,
+} from "./hikelog";
 
 export const USER_EXPORT_APP = "wanderrouten-schweiz";
-export const USER_EXPORT_VERSION = 1;
+/** v2: `hikes` per route (several hikes, with note/rating/company/time). v1 files (only `doneOn`) still import. */
+export const USER_EXPORT_VERSION = 2;
+const SUPPORTED_VERSIONS = [1, 2];
 /** Imports larger than this are rejected (a full export of all routes is a few kB). */
-export const MAX_IMPORT_BYTES = 1_000_000;
+export const MAX_IMPORT_BYTES = 5_000_000;
 
 export interface UserExport {
   app: typeof USER_EXPORT_APP;
@@ -16,8 +27,8 @@ export interface UserExport {
 export type ImportResult = { ok: true; user: UserData } | { ok: false; error: string };
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const KNOWN_KEYS = new Set(["rating", "doneOn", "wish", "bookmarked", "note"]);
+const KNOWN_KEYS = new Set(["rating", "doneOn", "hikes", "wish", "bookmarked", "note"]);
+const HIKE_KEYS = new Set(["date", "note", "rating", "withWhom", "durationH"]);
 const MAX_NOTE = 5000;
 
 export function exportUserData(user: UserData, now: Date = new Date()): string {
@@ -25,7 +36,14 @@ export function exportUserData(user: UserData, now: Date = new Date()): string {
     app: USER_EXPORT_APP,
     version: USER_EXPORT_VERSION,
     exported: now.toISOString(),
-    user,
+    // `doneOn` is derived from `hikes`: not exported twice
+    user: Object.fromEntries(
+      Object.entries(user).map(([id, u]) => {
+        const e = { ...normalizeEntry(u) };
+        delete e.doneOn;
+        return [id, e];
+      }),
+    ),
   };
   return JSON.stringify(doc, null, 2) + "\n";
 }
@@ -33,11 +51,33 @@ export function exportUserData(user: UserData, now: Date = new Date()): string {
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-function validDate(s: string): boolean {
-  const m = DATE_RE.exec(s);
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+function validateHike(id: string, v: unknown): Hike | string {
+  if (!isPlainObject(v)) return `Eintrag «${id}»: Wanderung ist kein Objekt.`;
+  for (const k of Object.keys(v))
+    if (!HIKE_KEYS.has(k)) return `Eintrag «${id}»: unbekanntes Feld «${k}» in einer Wanderung.`;
+  if (!validDate(v.date)) return `Eintrag «${id}»: Datum einer Wanderung muss JJJJ-MM-TT sein.`;
+  const h: Hike = { date: v.date };
+  if (v.note !== undefined) {
+    if (typeof v.note !== "string" || v.note.length > MAX_HIKE_TEXT)
+      return `Eintrag «${id}»: Notiz einer Wanderung ungültig oder zu lang.`;
+    if (v.note) h.note = v.note;
+  }
+  if (v.withWhom !== undefined) {
+    if (typeof v.withWhom !== "string" || v.withWhom.length > MAX_WITH_WHOM)
+      return `Eintrag «${id}»: «Mit wem» ungültig oder zu lang.`;
+    if (v.withWhom) h.withWhom = v.withWhom;
+  }
+  if (v.rating !== undefined) {
+    if (!Number.isInteger(v.rating) || (v.rating as number) < 1 || (v.rating as number) > 5)
+      return `Eintrag «${id}»: Bewertung einer Wanderung muss 1 bis 5 sein.`;
+    h.rating = v.rating as number;
+  }
+  if (v.durationH !== undefined) {
+    if (typeof v.durationH !== "number" || !(v.durationH > 0) || v.durationH > MAX_DURATION_H)
+      return `Eintrag «${id}»: Zeit einer Wanderung ungültig.`;
+    h.durationH = v.durationH;
+  }
+  return h;
 }
 
 function validateEntry(id: string, v: unknown): UserRouteData | string {
@@ -56,6 +96,18 @@ function validateEntry(id: string, v: unknown): UserRouteData | string {
           return `Eintrag «${id}»: Datum muss JJJJ-MM-TT sein.`;
         out.doneOn = val;
         break;
+      case "hikes": {
+        if (!Array.isArray(val) || val.length > MAX_HIKES_PER_ROUTE)
+          return `Eintrag «${id}»: «hikes» muss eine Liste sein (höchstens ${MAX_HIKES_PER_ROUTE}).`;
+        const hikes: Hike[] = [];
+        for (const x of val) {
+          const h = validateHike(id, x);
+          if (typeof h === "string") return h;
+          hikes.push(h);
+        }
+        if (hikes.length) out.hikes = hikes;
+        break;
+      }
       case "wish":
       case "bookmarked":
         if (typeof val !== "boolean") return `Eintrag «${id}»: «${k}» muss true/false sein.`;
@@ -82,7 +134,7 @@ export function parseUserImport(text: string): ImportResult {
   }
   if (!isPlainObject(doc) || doc.app !== USER_EXPORT_APP)
     return { ok: false, error: "Keine Export-Datei von Wanderrouten Schweiz." };
-  if (doc.version !== USER_EXPORT_VERSION)
+  if (typeof doc.version !== "number" || !SUPPORTED_VERSIONS.includes(doc.version))
     return { ok: false, error: `Nicht unterstützte Version (${String(doc.version)}).` };
   if (typeof doc.exported !== "string" || Number.isNaN(Date.parse(doc.exported)))
     return { ok: false, error: "Exportdatum fehlt oder ist ungültig." };
@@ -92,14 +144,18 @@ export function parseUserImport(text: string): ImportResult {
     if (!ID_RE.test(id)) return { ok: false, error: `Ungültige Routen-ID «${id.slice(0, 40)}».` };
     const entry = validateEntry(id, v);
     if (typeof entry === "string") return { ok: false, error: entry };
-    if (Object.keys(entry).length) user[id] = entry;
+    // v1 files: a lone `doneOn` becomes one hike
+    const norm = normalizeEntry(entry);
+    if (Object.keys(norm).length) user[id] = norm;
   }
   return { ok: true, user };
 }
 
-/** Imported entries replace existing entries of the same route; other routes stay untouched. */
+/** Imported fields override per route; hikes of both sides are united (no duplicates). Other routes stay untouched. */
 export function mergeUserData(current: UserData, imported: UserData): UserData {
-  return { ...current, ...imported };
+  const out: UserData = { ...current };
+  for (const [id, e] of Object.entries(imported)) out[id] = mergeEntry(current[id], e);
+  return out;
 }
 
 export function downloadUserData(user: UserData, now: Date = new Date()): void {

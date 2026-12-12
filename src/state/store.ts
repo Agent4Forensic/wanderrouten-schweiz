@@ -1,4 +1,12 @@
-import type { Filters, Route, SortKey, UserData } from "../types";
+import type { Filters, Hike, Route, SortKey, UserData } from "../types";
+import {
+  addHike,
+  applyDoneOn,
+  migrateUserData,
+  normalizeEntry,
+  removeHike,
+  replaceHike,
+} from "../logic/hikelog";
 import { loadJson, saveJson } from "../logic/storage";
 import { persistableFilters, sanitizeFilters, sanitizeSort } from "../logic/filterstate";
 
@@ -25,7 +33,9 @@ const FILTERS_KEY = "wr.filters.v2";
 const FILTERS_KEY_V1 = "wr.filters.v1";
 const SORT_KEY = "wr.sort.v2";
 const SORT_KEY_V1 = "wr.sort.v1";
-const USER_KEY = "wr.user.v1";
+// v2: hikes per route. v1 (only doneOn) is migrated on load; the v1 key stays untouched as a backup.
+const USER_KEY = "wr.user.v2";
+const USER_KEY_V1 = "wr.user.v1";
 
 export const MAX_COMPARE = 3;
 
@@ -38,7 +48,7 @@ let state: State = {
   selectedId: null,
   hoverId: null,
   compareIds: [],
-  user: loadJson<UserData>(USER_KEY, {}),
+  user: migrateUserData(loadJson<unknown>(USER_KEY, null) ?? loadJson<unknown>(USER_KEY_V1, null)),
   profileHoverKm: null,
 };
 
@@ -70,7 +80,11 @@ export function setFilters(patch: Partial<Filters>): void {
 }
 
 export function updateUser(id: string, patch: Partial<UserData[string]>): void {
-  const cur = { ...(state.user[id] ?? {}), ...patch };
+  let cur = { ...(state.user[id] ?? {}), ...patch };
+  // legacy callers set `doneOn`: add / remove one hike instead of overwriting the log
+  if ("doneOn" in patch)
+    cur = applyDoneOn({ ...cur, doneOn: state.user[id]?.doneOn }, patch.doneOn);
+  else if ("hikes" in patch) cur = normalizeEntry({ ...cur, doneOn: undefined });
   // drop empty keys so exports stay small
   for (const k of Object.keys(cur) as (keyof typeof cur)[]) {
     if (cur[k] === undefined || cur[k] === false || cur[k] === "") delete cur[k];
@@ -79,6 +93,20 @@ export function updateUser(id: string, patch: Partial<UserData[string]>): void {
   if (Object.keys(cur).length) user[id] = cur;
   else delete user[id];
   setState({ user });
+}
+
+/** Log a hike (also takes the route off "Will ich noch"). */
+export function logHike(id: string, hike: Hike): void {
+  const e = addHike(state.user[id], hike);
+  updateUser(id, { hikes: e.hikes, wish: false });
+}
+
+export function editHike(id: string, index: number, hike: Hike): void {
+  updateUser(id, { hikes: replaceHike(state.user[id], index, hike).hikes });
+}
+
+export function deleteHike(id: string, index: number): void {
+  updateUser(id, { hikes: removeHike(state.user[id], index).hikes });
 }
 
 export function toggleCompare(id: string): void {

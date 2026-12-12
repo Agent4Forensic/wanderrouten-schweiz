@@ -171,6 +171,9 @@ async function computeAndRender(
   p: TripPrefs,
 ): Promise<string> {
   const prof = t.properties.profile;
+  // no elevation profile for this track: no timetable from guesses
+  if (!prof?.d?.length)
+    return `<p class="muted">Für diese Route fehlt das Höhenprofil – ohne es gibt es keinen Zeitplan.</p>`;
   const pois: Poi[] = t.properties.pois ?? [];
   const cum = walkProfile(prof, r.duration_h != null ? r.duration_h * 60 : null);
   const walkMin = cum[cum.length - 1] ?? 0;

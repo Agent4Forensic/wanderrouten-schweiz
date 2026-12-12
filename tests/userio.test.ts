@@ -20,10 +20,22 @@ describe("userio", () => {
     const text = exportUserData(user, new Date("2026-12-12T10:00:00Z"));
     const doc = JSON.parse(text);
     expect(doc.app).toBe("wanderrouten-schweiz");
-    expect(doc.version).toBe(1);
+    expect(doc.version).toBe(2);
     expect(doc.exported).toBe("2026-12-12T10:00:00.000Z");
     const res = parseUserImport(text);
-    expect(res).toEqual({ ok: true, user });
+    // doneOn is migrated to a hike; the file itself holds only `hikes`
+    expect(res).toEqual({
+      ok: true,
+      user: {
+        "5-seenweg-zermatt": {
+          rating: 4,
+          doneOn: "2026-08-14",
+          hikes: [{ date: "2026-08-14" }],
+          note: "schön",
+        },
+        "unknown-route": { wish: true, bookmarked: true },
+      },
+    });
   });
 
   it("merge: imported entries override per route", () => {
@@ -40,7 +52,7 @@ describe("userio", () => {
   it.each([
     ["not json", "{"],
     ["wrong app", JSON.stringify({ app: "x", version: 1, exported: "2026-01-01", user: {} })],
-    ["wrong version", wrap({}, { version: 2 })],
+    ["wrong version", wrap({}, { version: 3 })],
     ["bad exported", wrap({}, { exported: "gestern" })],
     ["user array", wrap([])],
     ["entry not object", wrap({ a: 5 })],

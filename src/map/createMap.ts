@@ -3,7 +3,6 @@ import * as maplibregl from "maplibre-gl";
 // and hand MapLibre the resulting URL, so dev server and static build both work.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
-import { ensureVegetation } from "./vegetation";
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
@@ -218,7 +217,6 @@ export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
     }
   }
   if (planReady) setPlanVisible(map, base === "plan");
-  ensureVegetation(map, base === "plan");
   // stronger shading far out (mountains read as mountains), finer close up
   map.setPaintProperty(
     "relief",

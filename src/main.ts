@@ -6,6 +6,7 @@ import "./styles/app.css";
 import "./styles/list.css";
 import "./styles/detail.css";
 import "./styles/map.css";
+import "./styles/hikelog.css";
 import { createMap } from "./map/createMap";
 import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
@@ -15,6 +16,7 @@ import { mountList } from "./ui/list";
 import { mountCompare } from "./ui/compare";
 import { mountUserbar } from "./ui/userbar";
 import { mountDetail } from "./ui/detail";
+import { mountHikelog } from "./ui/hikelog";
 import { attachRouteLayers } from "./map/layers";
 import { showToast } from "./ui/toast";
 
@@ -51,6 +53,7 @@ async function start(): Promise<void> {
     mountCompare($("compare-tray"), $<HTMLDialogElement>("compare-dialog"));
     mountUserbar($("userbar"));
     mountDetail($("detail-view"), $("list-view"), $("profile-dock"));
+    mountHikelog($("log-view"), $("list-view"), $("ub-log"));
     await mapReady;
     attachRouteLayers(map, overview, $("legend"));
     afterRoutes();

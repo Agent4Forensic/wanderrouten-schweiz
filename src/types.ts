@@ -169,11 +169,29 @@ export interface TrackFeature {
   };
 }
 
+/** One logged hike of a route (a route can be hiked several times). Stored only in localStorage. */
+export interface Hike {
+  /** ISO date (YYYY-MM-DD) */
+  date: string;
+  note?: string;
+  /** own rating of this hike, 1–5 */
+  rating?: number;
+  /** free text, e.g. names */
+  withWhom?: string;
+  /** own walking time in hours (optional) */
+  durationH?: number;
+}
+
 /** Personal data, stored only in localStorage. */
 export interface UserRouteData {
   /** own rating 1–5 */
   rating?: number;
-  /** ISO date (YYYY-MM-DD) when hiked */
+  /** logged hikes, sorted by date ascending (logic/hikelog.ts normalizeEntry keeps this) */
+  hikes?: Hike[];
+  /**
+   * Date of the latest hike (YYYY-MM-DD). Derived from `hikes` and kept in sync by the store, so the list
+   * filter "Erledigt" and the route cards keep working. Old data (v1) had only this field.
+   */
   doneOn?: string;
   /** on the wish list ("will ich noch") */
   wish?: boolean;

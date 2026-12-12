@@ -383,6 +383,16 @@ begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.g
 Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
 29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
 
+65. **«Mein Wanderjahr»: mehrere Wanderungen je Route, Auswertung nur aus eigenen Einträgen**
+
+- **Datenmodell:** `UserRouteData.hikes: Hike[]` mit `{date, note?, rating?, withWhom?, durationH?}`, nach Datum sortiert. Eine Route kann mehrfach gelaufen werden. `doneOn` bleibt als abgeleiteter Spiegel des letzten Eintrags bestehen. So funktionieren Filter «Erledigt», Routenkarten und Vergleich unverändert. Der Store hält beides synchron (`normalizeEntry`).
+- **Migration:** Speicherschlüssel `wr.user.v1` → `wr.user.v2`. Beim Laden wird v1 gelesen und umgewandelt (`doneOn` → eine Wanderung). Der v1-Schlüssel bleibt als Sicherung unangetastet. Export-Version 2 (nur `hikes`, kein doppeltes `doneOn`). Der Import akzeptiert v1 und v2 und prüft streng, auch die einzelnen Wanderungen. Beim Import werden Wanderungen vereinigt statt überschrieben (Duplikate entfallen), damit eine alte Datei das lokale Wanderjahr nicht löscht. Alle übrigen Felder ersetzt der Import wie bisher.
+- **Altes Verhalten:** Die Karte «Gelaufen» in der Liste fügt eine Wanderung (heute) hinzu. Erneutes Drücken entfernt nur die neueste.
+- **Seite:** Ansicht im linken Panel (auf dem Desktop breiter), damit die Karte sichtbar bleibt. Kein Modal. Der Header-Knopf «Erledigt» ist ersetzt durch «Mein Wanderjahr» mit Anzahl Wanderungen. Deep Link `#log`, Escape und «Routenliste» schliessen. Ein Klick auf eine Route öffnet das Detail und kehrt danach zum Eintrag zurück. Eintragen und Bearbeiten laufen über einen nativen Dialog (Fokusfalle, Escape). Das Löschen braucht eine zweite Bestätigung.
+- **Auswertung (nur aus Routendaten und Einträgen):** Anzahl, km, Aufstieg, Gehzeit, höchster Punkt, längste Wanderung, Regionen und Kantone für ein Jahr oder alle Jahre. km, Aufstieg und Höhe sind die Werte der Route, nicht eine gemessene Tour (steht so in der Oberfläche). Gehzeit: eigene Zeit, sonst Routenangabe (mit Hinweis, bei wie vielen). Monatsdiagramm als reines SVG mit aria-Beschriftung und Tabelle. Dazu Serie aufeinanderfolgender Monate, «Noch nie in» (Regionen ohne Wanderung), Meilensteine aus den Einträgen, Umschalter «Gelaufene Routen auf der Karte» (setzt `filters.list = "done"`).
+- **«Ähnlich wie …»:** nur eine einfache Regel, ausdrücklich keine Empfehlung. Gleiche Region, gleicher SAC-Grad, Länge ±30 %, noch nicht gelaufen. Ausgangsroute ist die am besten bewertete (ab 4 von 5), sortiert nach App-Score. Kein Saison-Tipp, weil dafür nur eine Schätzung vorliegt.
+- **Dateien:** `src/logic/hikelog.ts`, `src/ui/hikelog.ts`, `src/ui/hikelog-form.ts`, `src/styles/hikelog.css`, `tests/hikelog.test.ts`. Geändert: `types.ts`, `store.ts`, `userio.ts`, `userbar.ts`, `detail.ts` (Abschnitt «Meine Wanderung»), `index.html`, `main.ts`, `tests/userio.test.ts`.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
@@ -392,8 +402,8 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - Lokaler Speicher: die ganze Schweiz einmal im Hintergrund (Höhen und Karte bis z12, Relief bis z11), dazu
       Schriften, Symbole und Kachel-Index; gespeichert wird nur der Inhaltstyp (kein `Vary`). Gemessen: Beim zweiten
       Besuch kommt die sichtbare Ansicht vollständig lokal, externe Anfragen nur noch fürs restliche Hintergrund-Laden.
-    - Vegetation: ab Zoom 13,5 auf „Karte“ Wald/Gehölz und Gebüsch (swisstopo `landcover`, echte Flächen) als Textur
-      aus schattierten Baumkronen bzw. Büschen, unter der Relief-Schattierung. Illustration, keine Einzelbäume.
+    - Vegetation als 2D-Textur (Baumkronen auf Waldflächen) ausprobiert und wieder entfernt (Jan: wirkt beim Zoomen
+      unruhig, nicht fotorealistisch). Keine gezeichnete Vegetation; echte 3D-Bäume nur mit 3D-Daten (offen, TODO).
 
 66. **Externe Dienste nur über die lokale Datenbank, Cache-First** (Wunsch Jan, 2026-12-12). Alle Abfragen an
     Wetter (Open-Meteo), Fahrplan und Haltestellensuche (transport.opendata.ch), Autoroute (OSRM/FOSSGIS) und die
