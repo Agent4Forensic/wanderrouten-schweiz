@@ -12,6 +12,7 @@ import {
 } from "./overlays";
 import { setSlopeLegend } from "./tactical";
 import { attachTrailSlope } from "./trailslope";
+import { attachAvalanche } from "./avalanche";
 import { attachLandscape, landscapeLegendHtml } from "./landscape";
 import { attachTrees, TREES_LAYER } from "./trees";
 import { landscapeMonth } from "../logic/landscape";
@@ -31,7 +32,7 @@ const KEYS = Object.keys(DEFAULT_OVERLAYS) as OverlayKey[];
 const GROUPS: { title: string; keys: OverlayKey[] }[] = [
   { title: "Gelände", keys: ["realistic", "trees"] },
   { title: "Auf der Karte", keys: ["trails", "huts", "water", "rail", "roads", "names"] },
-  { title: "Taktik", keys: ["slope", "trailslope"] },
+  { title: "Taktik", keys: ["slope", "trailslope", "avalanche"] },
   { title: "Prüfen", keys: ["luftbild"] },
 ];
 
@@ -74,6 +75,7 @@ function saveMapPrefs(p: MapPrefs): void {
 export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: () => void } {
   const prefs = loadMapPrefs();
   const trailSlope = attachTrailSlope(map, { legend: document.getElementById("legend") });
+  const avalanche = attachAvalanche(map, { legend: document.getElementById("legend") });
 
   void loadMask(map);
 
@@ -143,6 +145,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       setOverlayVisible(map, k, b.checked);
       if (k === "slope") setSlopeLegend(b.checked);
       if (k === "trailslope") trailSlope.setVisible(b.checked);
+      if (k === "avalanche") avalanche.setVisible(b.checked);
       if (k === "realistic") {
         landscape.setRealistic(b.checked);
         syncLandscapeLegend();
@@ -186,6 +189,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       raiseLabels(map);
       // the route layers build the legend: add the trail-slope section now that it exists
       trailSlope.setVisible(prefs.overlays.trailslope);
+      if (prefs.overlays.avalanche) avalanche.setVisible(true);
       syncLandscapeLegend();
       // trees above the draped map, below labels and 3D route symbols
       if (map.getLayer(TREES_LAYER) && map.getLayer("ov-water-label"))

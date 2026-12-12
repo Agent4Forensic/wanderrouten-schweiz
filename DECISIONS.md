@@ -1450,7 +1450,7 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Lauterbrunnen (erheblich 3, Neuschnee über 1800 m, N–NW), Legende, Ausschalten, simuliert abgelaufen (Uhr
       +3 Tage → 0 Flächen, Hinweis), leeres Bulletin (Hinweis). **Nicht geprüft:** Desktop-App, Handy-Ansicht,
       Dunkelmodus, Bulletin mit Stufe 4/5 oder Tageszeit-Wechsel in echt.
-    - **Integration:** Schalter im Ebenen-Menü folgt, sobald die Gelände-Arbeit an `mapControls.ts`/`overlays.ts` übernommen ist.
+    - **Integration:** Schalter „Lawinenbulletin SLF (Winter)“ unter „Ebenen“ > „Taktik“ (standardmässig aus).
 
 87. **CI Phase 6: Rust auf allen drei Systemen** (Rust-Plan Phase 6, TODO „Phase 5–6“).
     - `.github/workflows/ci.yml` neu Job `rust` (Matrix ubuntu-latest, macos-latest, windows-latest, `fail-fast:

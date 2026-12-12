@@ -37,6 +37,7 @@ export type OverlayKey =
   | "names"
   | "slope"
   | "trailslope"
+  | "avalanche"
   | "luftbild";
 export const OVERLAY_LABEL: Record<OverlayKey, string> = {
   realistic: "Gelände realistisch (Jahreszeit)",
@@ -49,6 +50,7 @@ export const OVERLAY_LABEL: Record<OverlayKey, string> = {
   names: "Orte, Gipfel und Pässe",
   slope: "Hangneigung über 30°",
   trailslope: "Steigung der Wege",
+  avalanche: "Lawinenbulletin SLF (Winter)",
   luftbild: "Luftbild (nur zum Abgleich)",
 };
 export const OVERLAY_HINT: Record<OverlayKey, string> = {
@@ -65,6 +67,8 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
   names: "Städte, Dörfer, Gipfel und Pässe mit Höhe",
   slope:
     "swisstopo, aus dem Höhenmodell swissALTI3D (10 m): 30–35°, 35–40°, 40–45°, 45–50°, über 50°. Geländehinweis, keine Lawinenbeurteilung",
+  avalanche:
+    "Gefahrenstufe je Warnregion aus dem offiziellen SLF-Bulletin, nur auf Abruf geladen; Klick zeigt Höhen, Expositionen und Gültigkeit. Ersetzt keine Lawinenbeurteilung",
   trailslope:
     "Steilste 50 m je Wegstück aus den swissTLM3D-Höhen des Wanderwegnetzes (ab Zoom 13); eigene Klassen, Schätzung",
   luftbild:
@@ -81,6 +85,7 @@ export const DEFAULT_OVERLAYS: Record<OverlayKey, boolean> = {
   names: true,
   slope: false,
   trailslope: false,
+  avalanche: false,
   luftbild: false,
 };
 /** toggles that are not kept between visits (check options) */
@@ -104,6 +109,8 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   slope: ["slope30"],
   // own source, loaded on demand by map/trailslope.ts (toggled through its handle)
   trailslope: ["trailslope-line"],
+  // own source, loaded on demand by map/avalanche.ts (toggled through its handle)
+  avalanche: ["avalanche-fill", "avalanche-line"],
   luftbild: ["luftbild"],
   water: ["ov-water", "ov-water-label"],
   // mountain transport from OSM (map/lifts.ts) replaces the flat "ov-aerialway" of the base tiles
