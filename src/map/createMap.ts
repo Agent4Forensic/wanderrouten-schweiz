@@ -8,6 +8,7 @@ import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
 import { ViewPadControl } from "./navigation";
 import { SHEET } from "./mask";
+import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -86,8 +87,11 @@ export function showSwitzerland(map: MlMap): void {
 }
 
 export function createMap(container: HTMLElement): MlMap {
+  registerTileCache();
   const map = new maplibregl.Map({
     container,
+    // tiles come from the local store on this device (see tilecache.ts)
+    transformRequest: tileRequest,
     style: createStyle(),
     bounds: SWISS_BOUNDS,
     fitBoundsOptions: { padding: 16 },
@@ -109,6 +113,11 @@ export function createMap(container: HTMLElement): MlMap {
     renderWorldCopies: false,
   });
   map.scrollZoom.setWheelZoomRate(1 / 300);
+  map.once("load", () => {
+    startPrefetch(map);
+    // 3D: allow more zoom levels side by side, so distant mountains keep their detail
+    map.setSourceTileLodParams(5, 4, "terrain");
+  });
   map.addControl(new CompassControl(), "top-right");
   map.addControl(new ViewPadControl(), "top-right");
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");

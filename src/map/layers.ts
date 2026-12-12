@@ -7,6 +7,7 @@ import type {
 } from "maplibre-gl";
 import { getState, routeById, setState, subscribe, type State } from "../state/store";
 import { loadTrack } from "../data/load";
+import { prefetchRoute } from "./tilecache";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
 import {
@@ -590,6 +591,8 @@ async function select(id: string | null): Promise<void> {
     })),
   });
   const prof = track.properties.profile ?? { lon: [], lat: [] };
+  // load the slopes around this route in full 3D detail first
+  prefetchRoute(prof.lon.map((x, i) => [x, prof.lat[i]] as [number, number]));
   const first: [number, number] | null = prof.lon.length
     ? [prof.lon[0], prof.lat[0]]
     : route.start && [route.start.lon, route.start.lat];

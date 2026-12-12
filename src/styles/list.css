@@ -1371,3 +1371,39 @@ select.f-select:has(option[value=""]:not(:checked)) {
     white-space: nowrap;
   }
 }
+
+/* season: green only when the route is in season now; out of season the months turn grey and
+   the current month is marked, so "everything green" no longer hides a closed route */
+.season-bar.is-out .sb-cell.on {
+  color: var(--c-text-muted);
+  background: var(--c-surface-2);
+  border-color: var(--c-border-strong);
+}
+.sb-cell.now {
+  outline: 2px solid var(--c-text);
+  outline-offset: 1px;
+}
+.season-bar.is-out .sb-cell.now {
+  outline-color: #c2410c;
+}
+.season-bar.is-out .sb-out {
+  color: #9a3412;
+  border: 1px solid #c2410c;
+  border-radius: 4px;
+}
+
+/* "Mit Bus und Bahn in …": travel-time presets for the radius */
+.f-transit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--sp-2);
+}
+.f-transit-label {
+  margin: 0 4px 0 0;
+}
+.f-transit-btn {
+  min-height: 36px;
+  padding: 0 10px;
+}

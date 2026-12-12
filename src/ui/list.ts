@@ -77,6 +77,8 @@ export function sacBadge(sac: Route["sac"]): string {
 
 function seasonBar(r: Route): string {
   const s = r.season;
+  const nowM = new Date().getMonth() + 1;
+  const inNow = s ? seasonCovers(s, nowM) : null;
   const cells = MONTHS.map((m, i) => {
     const mo = i + 1;
     const on = s
@@ -84,7 +86,8 @@ function seasonBar(r: Route): string {
         ? mo >= s.from && mo <= s.to
         : mo >= s.from || mo <= s.to
       : false;
-    return `<span class="sb-cell${s ? (on ? " on" : "") : " unknown"}" title="${m}">${m[0]}</span>`;
+    const cur = mo === nowM ? " now" : "";
+    return `<span class="sb-cell${s ? (on ? " on" : "") : " unknown"}${cur}" title="${m}">${m[0]}</span>`;
   }).join("");
   const label = s
     ? `Saison (geschätzt) ${MONTHS[s.from - 1]}–${MONTHS[s.to - 1]}`
@@ -95,7 +98,7 @@ function seasonBar(r: Route): string {
       ? `<span class="sb-now sb-in">jetzt Saison</span>`
       : `<span class="sb-now sb-out">${escapeHtml(MONTHS[now - 1])}: ausserhalb</span>`
     : "";
-  return `<div class="season-bar" role="img" aria-label="${escapeHtml(label + (s ? (seasonCovers(s, now) ? ", jetzt in Saison" : `, im ${MONTHS[now - 1]} ausserhalb der Saison`) : ""))}" title="Schätzung nach höchstem Punkt – Schneelage vor Ort prüfen"><span class="sb-cells" aria-hidden="true">${cells}</span><span class="sb-label" aria-hidden="true">${escapeHtml(label)}</span>${status ? `<span aria-hidden="true">${status}</span>` : ""}</div>`;
+  return `<div class="season-bar${inNow === false ? " is-out" : inNow ? " is-in" : ""}" role="img" aria-label="${escapeHtml(label + (s ? (seasonCovers(s, now) ? ", jetzt in Saison" : `, im ${MONTHS[now - 1]} ausserhalb der Saison`) : ""))}" title="Schätzung nach höchstem Punkt – Schneelage vor Ort prüfen"><span class="sb-cells" aria-hidden="true">${cells}</span><span class="sb-label" aria-hidden="true">${escapeHtml(label)}</span>${status ? `<span aria-hidden="true">${status}</span>` : ""}</div>`;
 }
 
 function figures(r: Route): string {

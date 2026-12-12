@@ -1,3 +1,4 @@
+import { TRANSIT_MINUTES, transitKm, transitPresetFor } from "../logic/transit";
 import { tierCounts } from "../logic/filter";
 import { STAR_OPTIONS } from "../logic/stars";
 import { buildPlaceOptions, searchPlaces, type PlaceOption } from "../logic/places";
@@ -114,6 +115,14 @@ export function mountFilters(
           list="f-radius-marks" aria-label="Umkreis in Kilometern" />
         <button type="button" class="btn f-geo">${ICON.locate}Mein Standort</button>
       </div>
+      <div class="f-transit" role="group" aria-labelledby="f-transit-label">
+        <span class="f-label f-transit-label" id="f-transit-label">Mit Bus und Bahn in</span>
+        ${TRANSIT_MINUTES.map(
+          (m) =>
+            `<button type="button" class="tgl f-transit-btn" data-min="${m}" aria-pressed="false" title="≈ ${transitKm(m)} km Luftlinie (Schätzung)">${m < 60 ? `${m} min` : `${m / 60} h`.replace(".5", "½")}</button>`,
+        ).join("")}
+      </div>
+      <p class="f-hint f-transit-note" aria-live="polite" hidden></p>
       <datalist id="f-radius-marks">${RADII_KM.map((k) => `<option value="${k}"></option>`).join("")}</datalist>
       <p class="f-hint" id="f-start-hint" aria-live="polite">Luftlinie zum Startpunkt der Route.</p>
     </div>
@@ -308,6 +317,10 @@ export function mountFilters(
     if (!v || !Number.isFinite(n)) return null;
     return Math.min(RADIUS_RANGE[1], Math.max(RADIUS_RANGE[0], n));
   };
+  const transitBtns = [...el.querySelectorAll<HTMLButtonElement>(".f-transit-btn")];
+  transitBtns.forEach((b) =>
+    b.addEventListener("click", () => setFilters({ radiusKm: transitKm(Number(b.dataset.min)) })),
+  );
   // slider: live while dragging (cheap filter over 1'000 routes); number field: on change/Enter
   rangeRadius.addEventListener("input", () => {
     const km = clampKm(rangeRadius.value);
@@ -437,6 +450,12 @@ export function mountFilters(
     if (document.activeElement !== inRadius) inRadius.value = String(f.radiusKm);
     rangeRadius.value = String(f.radiusKm);
     rangeRadius.setAttribute("aria-valuetext", `${f.radiusKm} km`);
+    const preset = transitPresetFor(f.radiusKm);
+    transitBtns.forEach((b) => pressed(b, Number(b.dataset.min) === preset));
+    const note = q<HTMLElement>(".f-transit-note");
+    note.hidden = preset == null;
+    if (preset != null)
+      note.textContent = `${preset} min mit Bus und Bahn ≈ ${f.radiusKm} km Luftlinie – grobe Schätzung. Die echte Verbindung steht bei jeder Route.`;
     selDist.value = f.maxDistanceKm == null ? "" : String(f.maxDistanceKm);
     selDistMin.value = f.minDistanceKm == null ? "" : String(f.minDistanceKm);
     selStars.value = f.minStars == null ? "" : String(f.minStars);

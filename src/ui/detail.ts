@@ -33,6 +33,7 @@ import { appStars, ICON } from "./icons";
 import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
 import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/travel";
+import { fillPlanner, plannerHtml } from "./planner";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -294,13 +295,14 @@ function detailHtml(r: Route): string {
           ? figuresHtml(r)
           : `<div class="detail-reason" role="note"><p><strong>Kein gesicherter Routenverlauf.</strong></p><p>${escapeHtml(r.status_note || "Für diese Route liegen keine geprüften Daten vor.")}</p><p>Distanz, Gehzeit und Höhenprofil werden deshalb nicht angezeigt.</p></div>`
       }
+      <div class="detail-profile-slot"></div>
       <div class="detail-actions" role="group" aria-label="Aktionen">
         ${hasTrack ? `<button type="button" class="btn btn-primary act-gpx">${I.download}GPX herunterladen</button>` : ""}
         <button type="button" class="btn act-compare" aria-pressed="false">${I.compare}Zum Vergleich</button>
         ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
         ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
       </div>
-      <div class="detail-profile-slot"></div>
+      ${hasTrack ? plannerHtml() : ""}
       ${travelHtml(r)}
       <div class="detail-about-slot"></div>
       <div class="detail-pois-slot"></div>
@@ -365,14 +367,10 @@ export function mountDetail(
       profileDockEl.hidden = true;
       return;
     }
+    // the profile lives in the route panel on the left, next to the figures – the map stays free
     const slot = detailEl.querySelector(".detail-profile-slot");
-    if (mq.matches && slot) {
-      slot.append(card);
-      profileDockEl.hidden = true;
-    } else {
-      profileDockEl.append(card);
-      profileDockEl.hidden = false;
-    }
+    profileDockEl.hidden = true;
+    if (slot) slot.append(card);
   }
   mq.addEventListener("change", placeProfile);
 
@@ -433,6 +431,8 @@ export function mountDetail(
           if (my !== token) return;
           fillDetail(detailEl, r, t.properties.detail ?? null);
           showProfile(r, t);
+          const plan = detailEl.querySelector<HTMLElement>(".detail-plan");
+          if (plan) fillPlanner(plan, r, t, () => my === token);
           // with the track's POIs: car parks at start/end, car links straight to them
           const travel = detailEl.querySelector(".detail-travel");
           if (travel) {
