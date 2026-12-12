@@ -71,11 +71,15 @@ def simplify(coords: list[Coord], tol_m: float) -> list[Coord]:
         a, b = stack.pop()
         (ax, ay), (bx, by) = pts[a], pts[b]
         dx, dy = bx - ax, by - ay
-        norm = (dx * dx + dy * dy) ** 0.5 or 1e-9
+        norm = (dx * dx + dy * dy) ** 0.5
         best, idx = 0.0, -1
         for i in range(a + 1, b):
             px, py = pts[i]
-            d = abs(dy * (px - ax) - dx * (py - ay)) / norm
+            # closed loops: start == end, so measure the distance to that point instead of a line
+            if norm < 1e-6:
+                d = math.hypot(px - ax, py - ay)
+            else:
+                d = abs(dy * (px - ax) - dx * (py - ay)) / norm
             if d > best:
                 best, idx = d, i
         if best > tol_m and idx > 0:
@@ -135,11 +139,15 @@ def official_figures(tags: dict[str, str]) -> dict | None:
     return out if any(v is not None for v in out.values()) else None
 
 
-def _nearest_pt(pois: list[dict], km: float) -> str | None:
+def _nearest_pt(pois: list[dict], km: float, also_km: float | None = None) -> str | None:
+    """Named stop/station nearest to the position ``km`` (loops: also ``also_km``, the other end)."""
     best = None
     for p in pois:
         if p["kind"] in ("station", "stop") and p["name"]:
-            score = abs(p["km"] - km) * 1000 + p["dist_to_track_m"]
+            off = abs(p["km"] - km)
+            if also_km is not None:
+                off = min(off, abs(p["km"] - also_km))
+            score = off * 1000 + p["dist_to_track_m"]
             if score <= 600 and (best is None or score < best[0]):
                 best = (score, p["name"])
     return best[1] if best else None
@@ -293,8 +301,10 @@ def build_route(
         "checks": checks,
         **{k: v for k, v in meta.items() if k not in ("start_name", "end_name")},
     }
-    route["pt_start"] = _nearest_pt(pois, 0.0)
-    route["pt_end"] = _nearest_pt(pois, length_m / 1000)
+    # loops end where they start: a stop near the last km is also a stop at the start
+    loop_km = length_m / 1000 if route.get("type") != "one-way" else None
+    route["pt_start"] = _nearest_pt(pois, 0.0, loop_km)
+    route["pt_end"] = _nearest_pt(pois, length_m / 1000, 0.0 if loop_km is not None else None)
     if route.get("why_url"):
         route["sources"].append({"field": "why", "url": route["why_url"], "retrieved": "2026-12-12",
                                  "note": route.get("why") or "redaktionelle Empfehlung"})
@@ -309,7 +319,8 @@ def build_route(
 
 
 TRACK_TOL_M = 3.0  # stored track: Douglas–Peucker 3 m, 5 decimals (~1 m); figures use full res
-POI_TAGS = ("ele", "website", "contact:website", "opening_hours", "wikipedia")
+POI_TAGS = ("ele", "website", "contact:website", "opening_hours", "wikipedia", "fee", "capacity",
+            "park_ride")
 
 
 def _round_geom(g: dict, nd: int = 5) -> dict:

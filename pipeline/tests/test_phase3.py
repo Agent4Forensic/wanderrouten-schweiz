@@ -67,6 +67,32 @@ def test_poi_classification_and_attachment():
     assert 0.7 < out[0]["km"] < 0.8
 
 
+def test_public_car_parks_near_the_ends_only():
+    assert classify({"amenity": "parking"}) == "parking"
+    assert classify({"amenity": "parking", "access": "private"}) is None
+    assert classify({"amenity": "parking", "access": "customers"}) is None
+    track = [(7.4 + i * 0.001, 46.9) for i in range(30)]  # ~2.2 km eastwards
+    at_start = [Poi("node", 10 + i, "parking", 7.4 + i * 0.0005, 46.9003, {}) for i in range(4)]
+    mid = Poi("node", 20, "parking", 7.415, 46.9002, {"fee": "no"})  # on the way, far from ends
+    out = pois_for_track(track, [*at_start, mid])
+    parks = [p for p in out if p["kind"] == "parking"]
+    assert len(parks) == 2  # nearest two at the start; none in the middle
+    assert {p["osm"].rsplit("/", 1)[1] for p in parks} == {"10", "11"}
+
+
+def test_simplify_keeps_closed_loops():
+    # square loop, ~110 m sides, start == end: must not collapse to two points
+    loop = [(7.0, 46.0), (7.0014, 46.0), (7.0014, 46.001), (7.0, 46.001), (7.0, 46.0)]
+    assert len(simplify(loop, 3)) == 5
+
+
+def test_nearest_stop_on_loop_matches_either_end():
+    from pipeline.routes import _nearest_pt
+    pois = [{"kind": "station", "name": "Noiraigue", "km": 11.44, "dist_to_track_m": 220}]
+    assert _nearest_pt(pois, 0.0) is None
+    assert _nearest_pt(pois, 0.0, 11.52) == "Noiraigue"
+
+
 def test_simplify_keeps_ends():
     line = [(7.0 + i * 1e-4, 46.0) for i in range(100)]
     assert simplify(line, 5) == [line[0], line[-1]]

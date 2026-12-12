@@ -1,4 +1,4 @@
-import type { Route, RouteDetail, TrackFeature, UserRouteData } from "../types";
+import type { Poi, Route, RouteDetail, TrackFeature, UserRouteData } from "../types";
 import {
   getState,
   routeById,
@@ -32,7 +32,7 @@ import { showToast } from "./toast";
 import { appStars, ICON } from "./icons";
 import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
-import { travelLinks, type TravelLink } from "../logic/travel";
+import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/travel";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -206,10 +206,32 @@ function linksHtml(r: Route, detail: RouteDetail | null): string {
 }
 
 /** "Anreise und Rückreise": stops at both ends plus route-planner links (logic/travel.ts). */
-function travelHtml(r: Route): string {
+function travelHtml(r: Route, pois: Poi[] | null = null): string {
   if (!r.start) return "";
   const from = getState().filters.start;
-  const { there, back } = travelLinks(r, from);
+  const endPt = r.end ?? r.start;
+  const parkStart = pois ? parkingNear(pois, r.start) : null;
+  const parkEnd = pois ? parkingNear(pois, endPt) : null;
+  const { there, back } = travelLinks(r, from, {
+    start: parkStart?.poi ?? null,
+    end: parkEnd?.poi ?? null,
+  });
+  const nf = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+  const parkLine = (label: string, p: ReturnType<typeof parkingNear>) => {
+    if (!pois) return "";
+    if (!p)
+      return `<div><dt>${label}</dt><dd><span class="muted">kein öffentlicher Parkplatz in OpenStreetMap erfasst (bis 400 m)</span></dd></div>`;
+    const fee = parkingFee(p.poi);
+    const extra = [
+      p.poi.name ? escapeHtml(p.poi.name) : null,
+      `${nf.format(Math.max(10, Math.round(p.distM / 10) * 10))} m entfernt`,
+      fee ?? "Gebühr unbekannt",
+      p.poi.tags.capacity ? `${escapeHtml(p.poi.tags.capacity)} Plätze` : null,
+      p.poi.tags.park_ride && p.poi.tags.park_ride !== "no" ? "Park+Rail" : null,
+    ].filter(Boolean);
+    const osm = safeUrl(p.poi.osm);
+    return `<div><dt>${label}</dt><dd>${extra.join(" · ")}${osm ? ` ${extLink(osm, "OSM")}` : ""}</dd></div>`;
+  };
   const link = (l: TravelLink) =>
     `<li>${extLink(l.url, `${l.label}${from && l.label.endsWith("Start") ? ` ab ${from.name}` : ""}${l.label.endsWith("zurück") && from ? ` nach ${from.name}` : ""}`)}</li>`;
   const endName = (r.end ?? r.start).name;
@@ -219,13 +241,15 @@ function travelHtml(r: Route): string {
     <dl class="travel-ends">
       <div><dt>Hin: Start</dt><dd>${escapeHtml(r.start.name)}${r.pt_start ? `<span class="muted"> · ÖV: ${escapeHtml(r.pt_start)}</span>` : '<span class="muted"> · keine Haltestelle in der Nähe</span>'}</dd></div>
       <div><dt>Zurück: ${loop ? "Ziel = Start" : "Ziel"}</dt><dd>${escapeHtml(endName)}${(loop ? r.pt_start : r.pt_end) ? `<span class="muted"> · ÖV: ${escapeHtml((loop ? r.pt_start : r.pt_end) ?? "")}</span>` : '<span class="muted"> · keine Haltestelle in der Nähe</span>'}</dd></div>
+      ${parkLine("Parkplatz beim Start", parkStart)}
+      ${r.type === "one-way" ? parkLine("Parkplatz beim Ziel", parkEnd) : ""}
     </dl>
     <ul class="link-list">${there.map(link).join("")}${back.map(link).join("")}</ul>
     <p class="section-hint">${I.info}${
       from
         ? `Verbindungen ab „${escapeHtml(from.name)}“ (Feld „Start ab“).`
         : "Ohne „Start ab“ fragt der Routenplaner nach deinem Standort. Für die Rückreise oben einen Startort wählen."
-    } Die Links öffnen Google Maps; Fahrpläne vor der Tour beim Verkehrsbetrieb prüfen.</p>
+    } Die Links öffnen Google Maps; mit dem Auto geht es direkt zum Parkplatz beim Start, falls einer erfasst ist. Fahrpläne und Parkregeln vor der Tour prüfen.</p>
   </section>`;
 }
 
@@ -405,6 +429,13 @@ export function mountDetail(
           if (my !== token) return;
           fillDetail(detailEl, r, t.properties.detail ?? null);
           showProfile(r, t);
+          // with the track's POIs: car parks at start/end, car links straight to them
+          const travel = detailEl.querySelector(".detail-travel");
+          if (travel) {
+            const tpl = document.createElement("template");
+            tpl.innerHTML = travelHtml(r, t.properties.pois ?? []);
+            travel.replaceWith(tpl.content);
+          }
           const slot = detailEl.querySelector(".detail-pois-slot");
           slot?.replaceWith(
             renderPoiSection(t.properties.pois ?? [], {

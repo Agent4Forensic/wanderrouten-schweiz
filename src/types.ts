@@ -107,7 +107,16 @@ export interface Place {
   lon: number;
 }
 
-export type PoiKind = "hut" | "food" | "station" | "stop" | "water" | "viewpoint" | "peak";
+export type PoiKind =
+  | "hut"
+  | "food"
+  | "station"
+  | "stop"
+  | "water"
+  | "viewpoint"
+  | "peak"
+  /** public car park near start or end (OSM amenity=parking, no private access) */
+  | "parking";
 
 export interface Poi {
   kind: PoiKind;

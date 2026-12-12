@@ -304,6 +304,22 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Kennzahlen der Routenkarten in einem Feld; Detailansicht mit klarer Rangordnung;
     - Handy ohne seitliches Scrollen;
     - Barrierefreiheit (Lighthouse) weiter 100.
+56. **Parkplätze an Start und Ziel** (Wunsch Jan, 2026-12-12).
+    - Aus OSM: `amenity=parking` ohne private oder eingeschränkte Zufahrt (`access` ≠ private, no, customers,
+      permit …), höchstens die zwei nächsten je Routenende innerhalb von 400 m.
+    - Angezeigt bei „Anreise und Rückreise“ mit Entfernung, Gebühr (OSM-Tag `fee`, sonst „Gebühr
+      unbekannt“), Kapazität und Park+Rail, sofern erfasst.
+    - Der Auto-Link führt direkt zum Parkplatz.
+    - Abdeckung: 807 der 1'000 Routen haben mindestens einen Parkplatz. Fehlt einer, steht „kein öffentlicher
+      Parkplatz in OpenStreetMap erfasst“; das heisst nicht, dass es keinen gibt.
+57. **Fehler bei Rundwegen behoben** (gefunden beim Parkplatz-Test, 2026-12-12).
+    - **Vereinfachung (Douglas–Peucker):** Bei geschlossenen Wegen (Start = Ziel) war die Bezugslinie ein
+      Punkt, alle Abstände wurden 0, und der Track fiel auf zwei Punkte zusammen. 60 Rundwege waren dadurch
+      auf der Karte unsichtbar. Jetzt zählt in diesem Fall der Abstand zum Start/Ziel-Punkt.
+    - **„ÖV am Start“ bei Rundwegen:** Eine Haltestelle beim letzten Kilometer zählt jetzt auch als
+      Haltestelle am Start. 795 statt 768 Routen haben nun ÖV am Start.
+    - Weil „ÖV am Start“ in den Auswahlwert eingeht, haben 9 Routen die Top 1'000 neu erreicht, 9 andere sind
+      herausgefallen.
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

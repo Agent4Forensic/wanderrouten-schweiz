@@ -1750,6 +1750,6 @@ Auswahlregeln: pipeline/catalog.py (Kopfkommentar). Zähler der Auswahl:
 - top_kandidaten: 1844
 - top_score_min: 18.0
 
-Routen in routes.json nach Stufe: empfohlen: 134, osm: 316, schweizmobil: 550
+Routen in routes.json nach Stufe: empfohlen: 134, osm: 322, schweizmobil: 544
 
-Nach Region: Basel: 25, Berner Oberland: 68, Freiburg: 25, Genferseegebiet: 40, Graubünden: 183, Jura: 28, Mittelland: 69, Ostschweiz: 117, Tessin: 128, Wallis: 176, Zentralschweiz: 108, Zürich: 33
+Nach Region: Basel: 25, Berner Oberland: 67, Freiburg: 25, Genferseegebiet: 39, Graubünden: 183, Jura: 28, Mittelland: 71, Ostschweiz: 119, Tessin: 127, Wallis: 175, Zentralschweiz: 107, Zürich: 34

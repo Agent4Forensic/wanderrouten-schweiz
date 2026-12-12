@@ -9,8 +9,8 @@ Selection (OSM tags):
   viewpoint   tourism=viewpoint (only named ones)
   peak        natural=peak (only named ones) – with viewpoints the basis of the "Aussicht" filter
 
-A POI is attached to a route if it lies within ``NEAR_TRACK_M`` of the track (transport stops: within
-``NEAR_END_M`` of start or end). Ways (buildings) are reduced to the mean of their nodes.
+A POI is attached to a route if it lies within ``NEAR_TRACK_M`` of the track (transport stops and
+public car parks: within ``NEAR_END_M`` of start or end; car parks at most ``PARKING_PER_END`` per end). Ways (buildings) are reduced to the mean of their nodes.
 """
 
 from __future__ import annotations
@@ -26,12 +26,14 @@ from .config import OSM_DIR, PBF_FILE
 from .elevation import to_lv95
 from .geo import Coord
 
-POI_VERSION = 2  # bump when the selection changes (cache key)
+POI_VERSION = 3  # bump when the selection changes (cache key); 3: public car parks
 NEAR_TRACK_M = 250.0
 NEAR_END_M = 400.0
 KEEP_TAGS = ("name", "ele", "website", "contact:website", "phone", "opening_hours", "operator",
              "capacity", "beds", "description", "wikipedia", "wikidata", "natural", "railway",
-             "aerialway", "public_transport")
+             "aerialway", "public_transport", "fee", "access", "parking", "park_ride")
+PARKING_PER_END = 2  # nearest public car parks kept at start and at end
+NO_PUBLIC_ACCESS = ("private", "no", "customers", "permit", "delivery", "agricultural", "forestry")
 
 
 @dataclass
@@ -60,6 +62,9 @@ def classify(tags: dict[str, str]) -> str | None:
         return "viewpoint"
     if t("natural") == "peak" and t("name"):
         return "peak"
+    # public car parks only (no private, customer-only or permit parking)
+    if t("amenity") == "parking" and t("access") not in NO_PUBLIC_ACCESS:
+        return "parking"
     return None
 
 
@@ -72,7 +77,7 @@ def read_pois(box: tuple[float, float, float, float]) -> list[Poi]:
         ("amenity", "restaurant"), ("amenity", "cafe"), ("amenity", "biergarten"),
         ("amenity", "drinking_water"), ("railway", "station"), ("railway", "halt"),
         ("aerialway", "station"), ("highway", "bus_stop"), ("public_transport", "platform"),
-        ("natural", "peak"),
+        ("natural", "peak"), ("amenity", "parking"),
     )
     fp = (
         osmium.FileProcessor(str(PBF_FILE), osmium.osm.NODE | osmium.osm.WAY)
@@ -162,7 +167,7 @@ def pois_for_track(coords: list[Coord], pois: list[Poi]) -> list[dict]:
     out = []
     for p in pois:
         d, along = idx.nearest((p.lon, p.lat))
-        if p.kind == "stop":
+        if p.kind in ("stop", "parking"):
             x, y = to_lv95((p.lon, p.lat))
             d_end = min(math.hypot(x - start[0], y - start[1]), math.hypot(x - end[0], y - end[1]))
             if d_end > NEAR_END_M:
@@ -185,6 +190,17 @@ def pois_for_track(coords: list[Coord], pois: list[Poi]) -> list[dict]:
             "osm": f"https://www.openstreetmap.org/{p.osm_type}/{p.osm_id}",
             "tags": {k: v for k, v in p.tags.items() if k != "name"},
         })
+    # car parks: only the nearest few at each end (cities have hundreds)
+    parks = [o for o in out if o["kind"] == "parking"]
+    if parks:
+        keep: set[int] = set()
+        for ref in (start, end):
+            def d_ref(o: dict, ref=ref) -> float:
+                x, y = to_lv95((o["lon"], o["lat"]))
+                return math.hypot(x - ref[0], y - ref[1])
+            near = sorted((o for o in parks if d_ref(o) <= NEAR_END_M), key=d_ref)
+            keep.update(id(o) for o in near[:PARKING_PER_END])
+        out = [o for o in out if o["kind"] != "parking" or id(o) in keep]
     # de-duplicate stops with the same name (several platforms)
     seen: set[tuple[str, str | None]] = set()
     uniq = []

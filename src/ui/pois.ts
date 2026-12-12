@@ -12,6 +12,7 @@ export const POI_COLOR: Record<PoiKind, string> = {
   water: "#0b7fb3",
   viewpoint: "#2f7d32",
   peak: "#5b4a2e",
+  parking: "#2b4fa8",
 };
 
 /** Display order: overnight/food first, transport last. */
@@ -23,6 +24,7 @@ export const POI_ORDER: PoiKind[] = [
   "viewpoint",
   "station",
   "stop",
+  "parking",
 ];
 
 const nfKm = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1, minimumFractionDigits: 1 });

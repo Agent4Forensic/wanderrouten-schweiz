@@ -13,7 +13,7 @@ Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser 
 und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
 Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
 
-## Stand (v0.5.0, 2026-12-12)
+## Stand (v0.5.1, 2026-12-12)
 
 - **1'000 Top-Routen.** 134 kuratierte Empfehlungen, jeweils mit Quelle. 550 Routen des offiziellen
   SchweizMobil-Netzes. 316 weitere benannte OSM-Wanderrouten nach Auswahlwert. Jede Region ist mit
@@ -33,10 +33,10 @@ Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
   - **Ebenen**, einzeln zuschaltbar: Flüsse und Seen, Bahn und Bergbahnen, Hauptstrassen, Orte und Gipfel,
     Wanderwegnetz. Die Beschriftung bleibt in 3D aufrecht.
   - **Bedienung:** Kompass mit Blickrichtung; Startpunkte als Zahlen-Gruppen; „Route in 3D ansehen“.
-- **Anreise und Rückreise:** Haltestellen an Start und Ziel, dazu Links für ÖV oder Auto ab dem Ort aus
-  „Start ab“ (Google Maps).
+- **Anreise und Rückreise:** Haltestellen und öffentliche Parkplätze (OSM) an Start und Ziel, dazu Links für ÖV
+  oder Auto ab dem Ort aus „Start ab“ (Google Maps). Mit dem Auto geht es direkt zum Parkplatz.
 - Persönlich: Bewertung, Merkliste, „Will ich“ und „Gelaufen“, lokal gespeichert, Export und Import als JSON.
-- Tests: Vitest 97, pytest 44. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
+- Tests: Vitest 99, pytest 47. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
 - Offene Punkte und Grenzen: Abschnitt „Offene Punkte“ in `DECISIONS.md`.
 
 ## Desktop-App (macOS und Windows)

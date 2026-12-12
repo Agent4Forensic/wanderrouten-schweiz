@@ -63,6 +63,7 @@ export const POI_LABEL: Record<PoiKind, string> = {
   water: "Trinkwasser",
   viewpoint: "Aussichtspunkt",
   peak: "Gipfel",
+  parking: "Parkplatz",
 };
 
 export const FIELD_LABEL: Record<string, string> = {

@@ -24,7 +24,16 @@ interface Row {
   better?: Better;
 }
 
-const POI_ORDER: PoiKind[] = ["hut", "food", "station", "stop", "water", "peak", "viewpoint"];
+const POI_ORDER: PoiKind[] = [
+  "hut",
+  "food",
+  "station",
+  "stop",
+  "water",
+  "peak",
+  "viewpoint",
+  "parking",
+];
 
 function poiCell(r: Route): string {
   const parts = POI_ORDER.filter((k) => r.poi_counts?.[k]).map(

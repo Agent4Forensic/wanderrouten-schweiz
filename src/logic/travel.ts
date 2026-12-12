@@ -1,4 +1,5 @@
-import type { Route, StartPlace } from "../types";
+import type { Poi, Route, StartPlace } from "../types";
+import { haversineKm } from "./geo";
 
 /**
  * "Anreise und Rückreise": links into Google Maps directions, which is the only route planner
@@ -32,6 +33,35 @@ export function directionsUrl(
   return `${GMAPS}&${q.toString()}`;
 }
 
+/** Public car park near a route end (pipeline keeps at most two within 400 m of each end). */
+export interface ParkingNear {
+  poi: Poi;
+  distM: number;
+}
+
+export function parkingNear(
+  pois: Poi[],
+  at: { lat: number; lon: number } | null,
+  maxM = 450,
+): ParkingNear | null {
+  if (!at) return null;
+  let best: ParkingNear | null = null;
+  for (const p of pois) {
+    if (p.kind !== "parking") continue;
+    const d = haversineKm(at.lat, at.lon, p.lat, p.lon) * 1000;
+    if (d <= maxM && (!best || d < best.distM)) best = { poi: p, distM: d };
+  }
+  return best;
+}
+
+/** "kostenlos" / "gebührenpflichtig" / null (unknown) from the OSM fee tag. */
+export function parkingFee(p: Poi): string | null {
+  const f = p.tags.fee;
+  if (f === "no") return "kostenlos";
+  if (f === "yes") return "gebührenpflichtig";
+  return null;
+}
+
 /**
  * Outbound: from the "Start ab" place (or the own position, chosen in Google Maps) to the route
  * start. Return: from the route end back to the "Start ab" place (or to the start of a loop).
@@ -39,6 +69,7 @@ export function directionsUrl(
 export function travelLinks(
   r: Route,
   from: StartPlace | null,
+  parking: { start?: Poi | null; end?: Poi | null } = {},
 ): {
   there: TravelLink[];
   back: TravelLink[];
@@ -51,7 +82,12 @@ export function travelLinks(
       there.push({
         mode,
         label: mode === "transit" ? "Mit ÖV zum Start" : "Mit dem Auto zum Start",
-        url: directionsUrl(origin, r.start, mode),
+        // by car straight to the car park at the start, if one is known
+        url: directionsUrl(
+          origin,
+          mode === "driving" && parking.start ? parking.start : r.start,
+          mode,
+        ),
       });
   const end = r.end ?? r.start;
   if (end && origin)
@@ -59,7 +95,7 @@ export function travelLinks(
       back.push({
         mode,
         label: mode === "transit" ? "Mit ÖV zurück" : "Mit dem Auto zurück",
-        url: directionsUrl(end, origin, mode),
+        url: directionsUrl(mode === "driving" && parking.end ? parking.end : end, origin, mode),
       });
   return { there, back };
 }
