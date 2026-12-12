@@ -6,6 +6,7 @@
 //! - map tiles via the `wrtile://` scheme, JSON answers and user data via commands
 
 mod commands;
+mod pack;
 mod state;
 mod tiles;
 
@@ -65,6 +66,13 @@ pub fn run() {
             commands::save_text_file,
             commands::open_external,
             commands::frontend_log,
+            pack::pack_estimate,
+            pack::pack_start,
+            pack::pack_base,
+            pack::pack_cancel,
+            pack::pack_status,
+            pack::pack_map_busy,
+            pack::data_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Wanderrouten Schweiz");

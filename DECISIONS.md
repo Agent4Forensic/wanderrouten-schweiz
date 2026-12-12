@@ -1218,6 +1218,93 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Eingehängt (Integration):** Schalter „Steigung der Wege“ unter „Ebenen“ > „Taktik“ (`src/map/mapControls.ts`,
       `overlays.ts`), gespeichert in `wr.map.v3`; Legendenabschnitt wird erst eingefügt, wenn die Legende steht.
 
+83. **Alles lokal, online nur bei Bedarf: Offline-Karte Schweiz, Vorladen in Rust, Datenstand** (Wunsch Jan,
+    2026-12-12; TODO „Alles lokal, online nur bei Bedarf“, Rust-Plan Phase 4, „Vorladen in Rust mit Fortschritt“,
+    „Kachel-Obergrenze einstellbar“).
+    - **Bestand (Kopie der Desktop-Datenbank vom 12.12.2026, nur gelesen):** `net_log` hat einen Tag: 8'574
+      Anfragen, 776 MB – fast alles Kacheln (AWS Terrarium 4'229 / 503 MB, swisstopo-Vektorkacheln 4'186 /
+      269 MB, WMTS 156 / 3,7 MB), Open-Meteo 3 Anfragen. Grund: Das TypeScript-Vorladen der ganzen Schweiz
+      (Höhen und Karte bis Zoom 12, Relief bis 11, CH-Rechteck) läuft beim ersten Start still im Hintergrund
+      (≈ 6'500 Kacheln, ≈ 555 MB); danach kommt beim Start nichts mehr aus dem Netz, beim Zoomen nur Kacheln
+      ausserhalb des Bestands (ab Zoom 13). Routen, Wegnetz, Haltestellen, Linien, Bergbahnen, Orte liegen als
+      Dateien in der App (`data/`), kein Netz. Im Netz nur auf Bedarf: Wetter (1 h), Abfahrten (15 min, auf Klick),
+      Verbindungen (12 h), Fahrzeit (30 Tage), Adresssuche (auf Klick), Kartenstil (7 Tage). Die 156 WMTS-Kacheln
+      sind Landeskarte/Luftbild aus der Zeit vor Nr. 78 (Landeskarte wird nicht mehr geladen).
+    - **Vorladen in Rust** (`crates/wr-net/src/pack.rs`): ein Hintergrund-Lader (tokio-Aufgabe), immer nur einer.
+      Plan je Ebene (AWS-Höhen, swisstopo Basiskarte, swisstopo Relief; alle Server höchstens Zoom 14 laut
+      `tiles.json`) und Zoomstufe: **Kacheln, die die Landesgrenze berühren** (swissBOUNDARIES3D aus
+      `ch-outline.json`, auf ≈ 300–450 m vereinfacht, 821 Punkte, `ch_outline.json`) statt des Rechtecks – bei
+      Zoom 12 1'053 statt 1'890 Kacheln. Oberhalb von „ganze Schweiz bis“ nur Kacheln entlang der Routen (Zellen
+      Zoom 14 mit 0,5 km Rand aus `tracks-overview.geojson`, 7'623 von 15'342). Gespeicherte und gültige Kacheln
+      (< 90 Tage) werden ohne Anfrage übersprungen (eine Abfrage je Ebene und Zoom); deshalb ist „Fortsetzen“
+      einfach derselbe Plan. Grobe Stufen zuerst.
+      - **Höflich:** 4 Kacheln/s über alle Server, 2 gleichzeitig, zusätzlich zur Drosselung je Server (Nr. 69);
+        wartet, solange die Karte bewegt wird oder lädt (`pack_map_busy` aus `movestart`/`idle`); hält nach 20
+        Fehlern in Folge an („später fortsetzen“), sofort bei Offline-Modus; 404 zählt als fehlend, nicht als
+        Fehler.
+      - **Übersicht automatisch:** In der Desktop-App ersetzt der Rust-Lader das TypeScript-Vorladen der Schweiz
+        (gleiche Stufen: Höhen und Karte bis 12, Relief bis 11, `pack_base` nach dem Laden der Karte). Ist alles da,
+        geht keine Anfrage hinaus. Das Vorladen um die Ansicht und die gewählte Route bleibt in TypeScript (läuft
+        durch `wrtile`). Browser unverändert.
+    - **Einstellungen „Offline-Karte Schweiz“** (nur Desktop): „Ganze Schweiz bis“ (Zoom 10–14, Standard 12),
+      „Entlang der Routen bis“ (bis 14, Standard 14). **Schätzung vorab**: je Ebene Kacheln, schon da, noch zu
+      laden; Grösse = Kacheln je Zoomstufe × mittlere gespeicherte Grösse – gemessen im eigenen Speicher (ab 20
+      Kacheln je Stufe, sonst Nachbarstufe ± 2, sonst Referenzmessung vom 12.12.2026), immer als „≈“/Schätzung
+      gekennzeichnet; Dauer bei 4 Kacheln/s. Fortschrittsbalken (Abfrage `pack_status` jede Sekunde), Abbrechen,
+      Fortsetzen (auch nach Neustart: Plan in `user.db` `meta.pack_user_options`, fertig = `pack_user_done_at`).
+      Passt die Schätzung nicht unter 90 % der Obergrenze, startet nichts; Knopf „Obergrenze auf … erhöhen“.
+      Ab „ganze Schweiz bis 13“ Hinweis auf die swisstopo-Bedingungen (siehe unten).
+    - **Kachel-Obergrenze einstellbar:** Auswahl 1/2/4/8/16/32 GB (`tiles_set_cap`, gespeichert, sofort
+      durchgesetzt). Schliesst den offenen Punkt aus Nr. 76.
+    - **Schätzung (Referenzgrössen, Kopie des Desktop-Speichers, `real_store_estimate`):**
+
+      | Paket | Kacheln | gesamt ≈ | noch zu laden (Jan) ≈ | Dauer bei 4/s |
+      | --- | --- | --- | --- | --- |
+      | Übersicht (Höhen/Karte bis 12, Relief bis 11) | 3'366 | 301 MB | 0 (alles da) | – |
+      | Ganze Schweiz bis 12 | 4'419 | 396 MB | 91 MB | ≈ 4 min |
+      | bis 12, Routen bis 14 (Standard) | 35'094 | 2,2 GB | 1,8 GB | ≈ 2,1 h |
+      | bis 13, Routen bis 14 | 39'219 | 2,5 GB | 2,0 GB | ≈ 2,4 h |
+      | ganze Schweiz bis 14 | 62'376 | 3,8 GB | 3,3 GB | ≈ 3,9 h |
+
+      Schätzung, nicht gemessen: Die Referenzgrössen ab Zoom 13 stammen aus Berner Oberland/Wallis; ein echter
+      Testblock bei First (30 Kacheln, je eine pro Stufe und Ebene) war 52 % grösser als geschätzt (4,0 statt
+      2,6 MB) – Alpenkacheln sind grösser als der Durchschnitt, das Mittelland kleiner.
+    - **Nutzungsbedingungen (gelesen 12.12.2026):** swisstopo OGD: Nutzung frei, Quellenangabe Pflicht; „bei
+      übermässiger Nutzung … kann der Zugang eingeschränkt“ werden. BGDI-Nutzungsbedingungen
+      (<https://www.geo.admin.ch/terms-of-use>, 2.3): Desktopanwendungen sind Fair Use; aber „Für den Bezug der
+      Datensätze ausserhalb des Kontextes der Webdienste (Nutzung in offline Systemen, Datenbanken usw.) ist der
+      Downloadservice zu nutzen“ und kein automatisches Parsing mit hoher Abfrageintensität. Die Zahlen-Tabelle
+      der Request-Limite steht nicht im Seitentext (nicht geprüft). Für die Vektorkacheln `ch.swisstopo.base.vt`
+      und `relief.vt` gibt es im STAC-Katalog (data.geo.admin.ch, alle Sammlungen durchsucht) **keinen**
+      Download; nur Rasterkarten (`pixelkarte-*`) und swissALTI3D. Deshalb: Standard nur bis Zoom 12 ganz CH (wie
+      bisher), feiner nur entlang der Routen, langsam, nur auf Klick; ganze Schweiz ab 13 mit Hinweis „nur nach
+      Rücksprache (info@geo.admin.ch)“. AWS Terrain Tiles: öffentlicher Bucket ohne Anmeldung, keine Grenzen
+      genannt, Quellenangabe je Quelle (Joerd attribution.md).
+    - **Datenstand** (Einstellungen, Desktop und Browser): Tabelle Quelle / Stand / Zustand (aktuell, veraltet,
+      abgelaufen, noch nicht gültig, ungeprüft). OSM-Auszug (Datum aus `lifts.json`, veraltet nach 90 Tagen –
+      eigene Faustregel), Wanderwegnetz (swissTLM3D-Stand aus `trailgraph/index.json`, veraltet nach 400 Tagen –
+      Faustregel, swisstopo aktualisiert jährlich), Fahrplan (Gültigkeit aus GTFS; zurzeit „noch nicht gültig“
+      bis 13.12.2026). Desktop zusätzlich je Kachelquelle Anzahl, Alter, Anzahl älter als 90 Tage („online beim
+      Anzeigen neu geprüft, offline mit altem Stand“), Kachel-Index/Schriften (7 Tage) und gespeicherte Antworten
+      je Server mit abgelaufenen. Neue Befehle `data_status`, Speicher-Abfragen `zoom_stats`, `source_ages`,
+      `fetched_at_map`, `host_ages` (lesen nur Kopfdaten, nicht die Kacheln).
+    - **Browser: Service-Worker** `public/sw.js` (ohne Abhängigkeit, ≈ 50 Zeilen): gebaute Dateien (`assets/…`,
+      mit Hash) Cache-First, alles andere der eigenen Seite (index.html, `data/…`) Netz zuerst, gespeicherte Kopie
+      nur bei Netzfehler – so verdeckt nie eine alte Kopie neue Routendaten. Kacheln nicht (eigener Speicher
+      `tilecache.ts`), fremde Seiten nie. Registriert nur im gebauten Web-Build über HTTPS/localhost, nicht in der
+      Entwicklung und nicht in der Desktop-App (`src/platform/sw.ts`).
+    - **SLF-Freigabe:** `aws.slf.ch` nur mit Pfad `/api/bulletin/` in den API-Hosts von `wr-net` (Standard-Abstand
+      0,5 s). Anzeige des Bulletins bleibt ein eigener TODO-Punkt.
+    - **Tests:** Rust: Grenze Schweiz (Bern/Zermatt/Chiasso drin, Mailand/Strassburg nicht), Plan mit
+      Routenzellen und Relief-Obergrenze, mittlere Grösse (gemessen/Nachbarstufe/Referenz), Übersicht = bisherige
+      Stufen; mit Mock-Server: einmal laden, zweiter Lauf ohne Anfrage, Drosselung (10/s), Abbrechen und
+      Fortsetzen ohne doppelte Kachel, Warten bei bewegter Karte, Anhalten bei 503, Offline; Speicher-Statistiken;
+      SLF-Pfad. Echter Testblock (30 Kacheln bei First, 4/s, temporärer Speicher): 30 geladen, zweiter Lauf 0
+      Anfragen. Vitest `offline.test.ts` (Routenzellen, echte Routen, Dauer, Fortschritt, Datenstand-Regeln,
+      Service-Worker-Bedingung). Playwright: Einstellungen im Browser und gegen nachgebildete Desktop-Befehle.
+    - **Nicht geprüft:** in der echten Desktop-App (Binary nicht gestartet), ganze Schweiz nicht geladen (nur
+      Testblock), Windows/macOS, Dunkelmodus.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

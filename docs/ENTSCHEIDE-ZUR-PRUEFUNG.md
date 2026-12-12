@@ -118,3 +118,23 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     Kategorie bleiben.
     - Alternative: Ampelfarben grün → rot (intuitiver, aber verwechselbar mit Bergwanderweg rot).
 42. **Wegnetz (Nr. 82):** **Wegstücke in gespeicherten Routen nicht abgelegt** – Speicherformat (Browser und Rust) unverändert.
+43. **Offline (Nr. 83):** **Offline-Paket als Einzelkacheln von den swisstopo-Servern** – Nr. 83. BGDI verlangt für Offline-Nutzung den
+    Downloadservice, für die Vektorkacheln gibt es keinen. Umgesetzt: nur auf Klick, 4 Kacheln/s, ganze Schweiz
+    standardmässig nur bis 12 (wie bisher), feiner nur entlang der Routen; ab 13 Hinweis. Alternativen: bei
+    swisstopo (info@geo.admin.ch) nachfragen bzw. Erlaubnis holen; Paket einmal bauen und als Release-Datei
+    verteilen (Plan Phase 4 – Weitergabe erlaubt laut OGD, aber Abruf wäre derselbe); Zoom 13/14 ganz sperren.
+    Folgen: Ohne Klärung bleibt das Risiko einer Sperre bei vielen Nutzern mit „ganze Schweiz bis 14“.
+44. **Offline (Nr. 83):** **Routenrand 0,5 km auf Zoom 14** – `src/logic/offline.ts` `ROUTE_MARGIN_M`. 1,5 km (wie beim Vorladen der
+    gewählten Route) hätte bei Zoom 13 81 % der Schweiz bedeutet. Alternative: 1 km (9'440 statt 7'623 z14-Zellen).
+45. **Offline (Nr. 83):** **Tempo 4 Kacheln/s, 2 gleichzeitig** – `PackRun::default`. Standard-Paket ≈ 2 h. Alternativen: 10/s
+    (≈ 50 min), 1/s (≈ 8 h). Die Zahlen der BGDI-Limite waren nicht lesbar.
+46. **Offline (Nr. 83):** **Übersicht automatisch beim Start auch in Rust** – wie bisher ungefragt (≈ 300 MB beim ersten Start).
+    Alternative: erst nach Zustimmung in den Einstellungen.
+47. **Offline (Nr. 83):** **„Veraltet“-Faustregeln** – OSM-Auszug 90 Tage, swissTLM3D 400 Tage, Kacheln 90 Tage (wie Gültigkeit).
+    Keine amtlichen Fristen; gekennzeichnet als Faustregel.
+48. **Offline (Nr. 83):** **Service-Worker: Netz zuerst für data/** – nie alte Routen online; dafür beim langsamen Netz kein
+    Geschwindigkeitsgewinn. Alternative: zuerst gespeichert, im Hintergrund erneuern (schneller, eine Sitzung
+    Verzug).
+49. **Offline (Nr. 83):** **Obergrenze-Auswahl 1–32 GB** – feste Stufen statt freier Eingabe.
+50. **Offline (Nr. 83):** **SLF-Freigabe nur Pfad `/api/bulletin/`** – andere SLF-Endpunkte (z. B. Schneehöhen) bräuchten eine neue
+    Freigabe.

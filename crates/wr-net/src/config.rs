@@ -107,6 +107,8 @@ impl NetConfig {
                 HostRule::new("transport.opendata.ch", "/"),
                 HostRule::new("routing.openstreetmap.de", "/"),
                 HostRule::new("vectortiles.geo.admin.ch", "/"),
+                // SLF avalanche bulletin (CC BY 4.0, DECISIONS Nr. 78): only the bulletin API
+                HostRule::new("aws.slf.ch", "/api/bulletin/"),
             ],
             tile_hosts,
             allow_http: false,
@@ -122,5 +124,32 @@ impl NetConfig {
             tile_cap_bytes: 2 * 1024 * 1024 * 1024,
             max_backoff: Duration::from_secs(300),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn allowed(rules: &[HostRule], url: &str) -> bool {
+        let u = url::Url::parse(url).unwrap();
+        rules.iter().any(|r| r.matches(&u))
+    }
+
+    #[test]
+    fn slf_bulletin_only() {
+        let c = NetConfig::production("t");
+        assert!(allowed(
+            &c.api_hosts,
+            "https://aws.slf.ch/api/bulletin/caaml/de/geojson"
+        ));
+        assert!(!allowed(&c.api_hosts, "https://aws.slf.ch/other/x.json"));
+        assert!(!allowed(
+            &c.tile_hosts,
+            "https://aws.slf.ch/api/bulletin/1/2/3.png"
+        ));
+        // polite default gap (0.5 s) for the new host
+        assert!(!c.throttle.contains_key("aws.slf.ch"));
+        assert_eq!(c.default_throttle.gap, Duration::from_millis(500));
     }
 }

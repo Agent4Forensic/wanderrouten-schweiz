@@ -73,6 +73,19 @@ pub struct ApiStats {
     pub bytes: i64,
 }
 
+/// Stored answers of one server: number, size, age, expired ones (Einstellungen > Datenstand).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct HostAge {
+    pub host: String,
+    pub entries: i64,
+    pub bytes: i64,
+    pub oldest: i64,
+    pub newest: i64,
+    /// past their validity: used only offline or when the server fails (shown as "älter")
+    pub expired: i64,
+}
+
 pub struct CacheStore {
     db: Db,
 }
@@ -176,6 +189,28 @@ impl CacheStore {
     }
 
     /// Remove all stored answers (the request log stays). Returns the number removed.
+    /// Stored answers per server with their age; `now` decides which are past their validity.
+    pub fn host_ages(&self, now: i64) -> Result<Vec<HostAge>> {
+        self.db.read(|c| {
+            let mut st = c.prepare(
+                "SELECT host, count(*), coalesce(sum(length(body)), 0), min(fetched_at),
+                        max(fetched_at), sum(CASE WHEN fetched_at + ttl_s * 1000 < ?1 THEN 1 ELSE 0 END)
+                 FROM api_cache GROUP BY host ORDER BY host",
+            )?;
+            let rows = st.query_map([now], |r| {
+                Ok(HostAge {
+                    host: r.get(0)?,
+                    entries: r.get(1)?,
+                    bytes: r.get(2)?,
+                    oldest: r.get(3)?,
+                    newest: r.get(4)?,
+                    expired: r.get(5)?,
+                })
+            })?;
+            Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        })
+    }
+
     pub fn clear_api(&self) -> Result<usize> {
         self.db.write(|c| {
             let n = c.execute("DELETE FROM api_cache", [])?;
@@ -236,6 +271,38 @@ impl CacheStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ages_per_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = CacheStore::open(&dir.path().join("cache.db")).unwrap();
+        for (k, at, ttl) in [("a", 1_000, 10), ("b", 50_000, 3600), ("c", 2_000, 1)] {
+            s.put(ApiEntry {
+                key: k.into(),
+                host: if k == "c" { "h2" } else { "h1" }.into(),
+                fetched_at: at,
+                ttl_s: ttl,
+                etag: None,
+                last_modified: None,
+                status: 200,
+                body: b"{}".to_vec(),
+            });
+        }
+        s.db().flush().unwrap();
+        let a = s.host_ages(60_000).unwrap();
+        assert_eq!(a.len(), 2);
+        assert_eq!(
+            (
+                a[0].host.as_str(),
+                a[0].entries,
+                a[0].oldest,
+                a[0].newest,
+                a[0].expired
+            ),
+            ("h1", 2, 1_000, 50_000, 1)
+        );
+        assert_eq!((a[1].entries, a[1].expired, a[1].bytes), (1, 1, 2));
+    }
 
     #[test]
     fn put_get_touch_prune_log() {

@@ -49,3 +49,104 @@ export async function browserInfo(): Promise<BrowserInfo> {
   }
   return { online, usage, quota };
 }
+
+/* ---------- offline pack and data status (src-tauri/src/pack.rs, crates/wr-net/src/pack.rs) ---------- */
+
+export interface PackOptions {
+  /** whole country up to this zoom level (5–14) */
+  zAll: number;
+  /** along the routes up to this level (zAll–14) */
+  zRoutes: number;
+  /** tiles at level `routeCellZ` the routes pass through */
+  routeCells: [number, number][];
+  routeCellZ: number;
+  layerZMax?: Record<string, number>;
+}
+
+export interface PackEstimateRow {
+  layer: string;
+  label: string;
+  z: number;
+  all: boolean;
+  tiles: number;
+  local: number;
+  avgBytes: number;
+  /** "gemessen" | "Zoom n" | "Referenz" | "Annahme" */
+  avgFrom: string;
+  missingBytes: number;
+}
+
+export interface PackEstimate {
+  rows: PackEstimateRow[];
+  tiles: number;
+  local: number;
+  missing: number;
+  totalBytes: number;
+  missingBytes: number;
+  ratePerS: number;
+  etaS: number;
+  usedBytes: number;
+  capBytes: number;
+  fits: boolean;
+  neededCapBytes: number;
+}
+
+export type PackPhase =
+  "idle" | "planning" | "running" | "paused" | "done" | "cancelled" | "stopped";
+
+export interface PackStatus {
+  phase: PackPhase;
+  kind: string;
+  options: PackOptions | null;
+  total: number;
+  local: number;
+  downloaded: number;
+  failed: number;
+  bytes: number;
+  startedAt: number;
+  finishedAt: number | null;
+  zoom: number | null;
+  message: string | null;
+  ratePerS: number;
+}
+
+export interface SourceAge {
+  source: string;
+  tiles: number;
+  bytes: number;
+  oldest: number;
+  newest: number;
+  outdated: number;
+}
+
+export interface HostAge {
+  host: string;
+  entries: number;
+  bytes: number;
+  oldest: number;
+  newest: number;
+  expired: number;
+}
+
+export interface DataStatus {
+  now: number;
+  tiles: SourceAge[];
+  tileValidDays: number;
+  resourceValidDays: number;
+  api: HostAge[];
+  pack: { options: PackOptions | null; doneAt: number | null; baseDoneAt: number | null };
+}
+
+export const packEstimate = (options: PackOptions): Promise<PackEstimate> =>
+  invoke<PackEstimate>("pack_estimate", { options });
+export const packStart = (options: PackOptions): Promise<PackStatus> =>
+  invoke<PackStatus>("pack_start", { options });
+export const packBase = (): Promise<PackStatus> => invoke<PackStatus>("pack_base");
+export const packCancel = (): Promise<void> => invoke<void>("pack_cancel");
+export const packStatus = (): Promise<PackStatus> => invoke<PackStatus>("pack_status");
+export const packMapBusy = (busy: boolean): Promise<void> =>
+  invoke<void>("pack_map_busy", { busy });
+export const dataStatus = (): Promise<DataStatus> => invoke<DataStatus>("data_status");
+/** new size cap of the tile store in bytes; returns the cap in force (min. 50 MB) */
+export const setTileCap = (bytes: number): Promise<number> =>
+  invoke<number>("tiles_set_cap", { bytes });

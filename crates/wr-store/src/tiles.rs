@@ -7,6 +7,7 @@ use crate::db::{Db, OpenOptions, Result};
 use rusqlite::{params, OptionalExtension};
 use rusqlite_migration::{Migrations, M};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::Path;
 
 fn migrations() -> Migrations<'static> {
@@ -70,6 +71,32 @@ pub struct TileStats {
     pub tiles: i64,
     /// space used in the file (bytes)
     pub bytes: i64,
+}
+
+/// Tiles of one source and zoom level: number, stored size, oldest and newest fetch time.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ZoomStat {
+    pub source: String,
+    pub z: i64,
+    pub tiles: i64,
+    /// stored bytes (as kept in the file, vector tiles gzip-compressed)
+    pub bytes: i64,
+    pub oldest: i64,
+    pub newest: i64,
+}
+
+/// Age of the tiles of one source (Einstellungen > Datenstand).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceAge {
+    pub source: String,
+    pub tiles: i64,
+    pub bytes: i64,
+    pub oldest: i64,
+    pub newest: i64,
+    /// tiles fetched before `older_than` (they are checked again with the server when shown online)
+    pub outdated: i64,
 }
 
 pub struct TileStore {
@@ -154,6 +181,71 @@ impl TileStore {
             )?;
             Ok(())
         });
+    }
+
+    /// Number, size and age of the stored tiles per source and zoom level (z = -1: tile index,
+    /// fonts, symbols). Reads only the record headers, not the tile data.
+    pub fn zoom_stats(&self) -> Result<Vec<ZoomStat>> {
+        self.db.read(|c| {
+            let mut st = c.prepare(
+                "SELECT source, z, count(*), coalesce(sum(length(data)), 0), min(fetched_at),
+                        max(fetched_at)
+                 FROM tiles GROUP BY source, z ORDER BY source, z",
+            )?;
+            let rows = st.query_map([], |r| {
+                Ok(ZoomStat {
+                    source: r.get(0)?,
+                    z: r.get(1)?,
+                    tiles: r.get(2)?,
+                    bytes: r.get(3)?,
+                    oldest: r.get(4)?,
+                    newest: r.get(5)?,
+                })
+            })?;
+            Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        })
+    }
+
+    /// Age per source: tiles fetched before `tile_older_than` (z ≥ 0) or `resource_older_than`
+    /// (z = -1) count as outdated.
+    pub fn source_ages(
+        &self,
+        tile_older_than: i64,
+        resource_older_than: i64,
+    ) -> Result<Vec<SourceAge>> {
+        self.db.read(|c| {
+            let mut st = c.prepare(
+                "SELECT CASE WHEN z < 0 THEN 'resources' ELSE source END AS s, count(*),
+                        coalesce(sum(length(data)), 0), min(fetched_at), max(fetched_at),
+                        sum(CASE WHEN (z >= 0 AND fetched_at < ?1) OR (z < 0 AND fetched_at < ?2)
+                                 THEN 1 ELSE 0 END)
+                 FROM tiles GROUP BY s ORDER BY s",
+            )?;
+            let rows = st.query_map(params![tile_older_than, resource_older_than], |r| {
+                Ok(SourceAge {
+                    source: r.get(0)?,
+                    tiles: r.get(1)?,
+                    bytes: r.get(2)?,
+                    oldest: r.get(3)?,
+                    newest: r.get(4)?,
+                    outdated: r.get(5)?,
+                })
+            })?;
+            Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        })
+    }
+
+    /// Fetch time of every stored tile of `source` at zoom `z`, by (x, y). For the offline pack:
+    /// which tiles are already here (one query instead of one per tile).
+    pub fn fetched_at_map(&self, source: &str, z: i64) -> Result<HashMap<(i64, i64), i64>> {
+        self.db.read(|c| {
+            let mut st =
+                c.prepare("SELECT x, y, fetched_at FROM tiles WHERE source = ?1 AND z = ?2")?;
+            let rows = st.query_map(params![source, z], |r| {
+                Ok(((r.get(0)?, r.get(1)?), r.get(2)?))
+            })?;
+            Ok(rows.collect::<std::result::Result<HashMap<_, _>, _>>()?)
+        })
     }
 
     pub fn stats(&self) -> Result<TileStats> {
@@ -267,5 +359,48 @@ mod tests {
         assert!(s.get(&key(12, 2142, 1449)).unwrap().is_some());
         s.clear().unwrap();
         assert_eq!(s.stats().unwrap().tiles, 0);
+    }
+
+    #[test]
+    fn stats_per_zoom_and_age() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = TileStore::open(&dir.path().join("tiles.mbtiles")).unwrap();
+        let t = |at: i64, n: usize| Tile {
+            data: vec![1u8; n],
+            fetched_at: at,
+            etag: None,
+            last_modified: None,
+        };
+        s.put(key(12, 2142, 1441), t(100, 10));
+        s.put(key(12, 2143, 1441), t(300, 30));
+        s.put(key(13, 4284, 2882), t(200, 5));
+        s.put(
+            TileKey {
+                source: "https://x/fonts/a.pbf".into(),
+                z: -1,
+                x: -1,
+                y: -1,
+            },
+            t(50, 7),
+        );
+        s.db().flush().unwrap();
+        let z = s.zoom_stats().unwrap();
+        let z12 = z.iter().find(|r| r.z == 12).unwrap();
+        assert_eq!(
+            (z12.tiles, z12.bytes, z12.oldest, z12.newest),
+            (2, 40, 100, 300)
+        );
+        let m = s.fetched_at_map("s/{z}/{x}/{y}.png", 12).unwrap();
+        assert_eq!(m.len(), 2);
+        assert_eq!(m[&(2143, 1441)], 300);
+        assert!(s
+            .fetched_at_map("s/{z}/{x}/{y}.png", 14)
+            .unwrap()
+            .is_empty());
+        let a = s.source_ages(250, 60).unwrap();
+        let tiles = a.iter().find(|r| r.source.starts_with("s/")).unwrap();
+        assert_eq!((tiles.tiles, tiles.outdated), (3, 2));
+        let res = a.iter().find(|r| r.source == "resources").unwrap();
+        assert_eq!((res.tiles, res.outdated), (1, 1));
     }
 }

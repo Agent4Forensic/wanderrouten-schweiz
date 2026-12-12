@@ -117,3 +117,59 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* Offline-Karte Schweiz, Obergrenze, Datenstand */
+.st-pack-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.st-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.st-cap {
+  margin-top: var(--sp-2);
+}
+.st-pack-status {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.st-pack-line {
+  margin: 0;
+}
+.st-pack-actions {
+  flex-wrap: wrap;
+  margin-top: var(--sp-2);
+}
+.st-warn {
+  color: var(--c-text);
+  border-left: 3px solid #c98a00;
+  padding-left: var(--sp-2);
+}
+.st-est td:first-child,
+.st-stand td:first-child {
+  max-width: 14rem;
+}
+.st-state {
+  display: inline-block;
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  border: 1px solid var(--c-border);
+}
+.st-state-ok {
+  background: color-mix(in srgb, #2e7d32 14%, transparent);
+}
+.st-state-old {
+  background: color-mix(in srgb, #c98a00 22%, transparent);
+  font-weight: 600;
+}
+.st-state-bad {
+  background: color-mix(in srgb, #c62828 20%, transparent);
+  font-weight: 600;
+}

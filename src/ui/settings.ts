@@ -10,6 +10,15 @@ import {
   type StorageInfo,
 } from "../platform";
 import { escapeHtml } from "./format";
+import {
+  capSectionHtml,
+  onOfflineChange,
+  onOfflineClick,
+  packSectionHtml,
+  standSectionHtml,
+  stopOffline,
+  wireOffline,
+} from "./offline";
 import { ICON } from "./icons";
 import { showToast } from "./toast";
 import "../styles/settings.css";
@@ -45,6 +54,7 @@ function build(): HTMLDialogElement {
   });
   d.addEventListener("close", () => {
     pending = null;
+    stopOffline();
     opener?.focus();
   });
   d.addEventListener("click", (e) => void onClick(e));
@@ -77,6 +87,7 @@ function storageHtml(s: StorageInfo): string {
       ${row("Sicherungen", s.backups ? `${fmtCount(s.backups)} Dateien, ${fmtBytes(s.backupsBytes)}` : "keine")}
       ${row("Datenordner", `<code class="st-path">${escapeHtml(s.dataDir || "unbekannt")}</code>`)}
     </dl>
+    ${capSectionHtml(s.tiles.capBytes)}
   </section>
   <section class="st-sec" aria-labelledby="st-h-clear">
     <h3 id="st-h-clear">Aufräumen</h3>
@@ -135,20 +146,34 @@ async function render(): Promise<void> {
         ${row("Browser-Speicher", b.usage === null ? "ungeprüft" : fmtBytes(b.usage), b.quota === null ? "" : `von ${fmtBytes(b.quota)} verfügbar`)}
       </dl>
       <p class="st-note">Bewertungen, Listen und Notizen liegen nur in diesem Browser. Sichern kannst du sie über «Exportieren (JSON)».</p>
-      <p class="st-note">Kacheln löschen, Offline-Schalter, Datenordner und die Liste der Anfragen nach aussen gibt es nur in der Desktop-App.</p></section>`;
+      <p class="st-note">Die App-Dateien und Routendaten bleiben nach dem ersten Besuch auch ohne Netz verfügbar (Service-Worker, nur in der veröffentlichten Version).</p>
+      <p class="st-note">Kacheln löschen, Offline-Karte Schweiz, Offline-Schalter, Datenordner und die Liste der Anfragen nach aussen gibt es nur in der Desktop-App.</p></section>
+      ${await standSectionHtml()}`;
     return;
   }
   el.innerHTML = `<p class="st-note">Wird geladen …</p>`;
   try {
-    const [s, n] = await Promise.all([storageInfo(), netStatus()]);
+    const [s, n, pack, stand] = await Promise.all([
+      storageInfo(),
+      netStatus(),
+      packSectionHtml(),
+      standSectionHtml(),
+    ]);
     if (!dialog?.open) return;
-    el.innerHTML = storageHtml(s) + netHtml(groupNetLog(n.log, Date.now(), NET_DAYS), n.offline);
+    el.innerHTML =
+      storageHtml(s) + pack + stand + netHtml(groupNetLog(n.log, Date.now(), NET_DAYS), n.offline);
+    wireOffline(el);
   } catch (e) {
     el.innerHTML = `<p class="hd-error" role="alert">Einstellungen konnten nicht gelesen werden${err(e) ? `: ${escapeHtml(err(e))}` : "."}</p>`;
   }
 }
 
 async function onClick(e: Event): Promise<void> {
+  const p = (e.target as HTMLElement).closest<HTMLElement>("[data-pack]");
+  if (p && !p.hasAttribute("disabled")) {
+    await onOfflineClick(p);
+    return;
+  }
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-ask],[data-do],[data-cancel]");
   if (!t) return;
   if (t.dataset.ask) {
@@ -178,6 +203,7 @@ async function onClick(e: Event): Promise<void> {
 
 async function onChange(e: Event): Promise<void> {
   const t = e.target as HTMLInputElement;
+  if (await onOfflineChange(t)) return;
   if (t.id !== "st-offline") return;
   try {
     await setOffline(t.checked);

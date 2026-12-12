@@ -1,5 +1,7 @@
 import * as maplibregl from "maplibre-gl";
+import { lonLatToTile } from "../logic/tiles";
 import { isTauri, tileSchemeUrl } from "../platform/native";
+import { packBase, packMapBusy } from "../platform/settings";
 
 type MlMap = maplibregl.Map;
 
@@ -115,13 +117,7 @@ type Bbox = [number, number, number, number];
 /** Switzerland with a small margin [W, S, E, N] */
 export const CH_BBOX: Bbox = [5.9, 45.78, 10.55, 47.85];
 
-export function lonLatToTile(lon: number, lat: number, z: number): [number, number] {
-  const n = 2 ** z;
-  const x = Math.floor(((lon + 180) / 360) * n);
-  const r = (lat * Math.PI) / 180;
-  const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
-  return [Math.min(n - 1, Math.max(0, x)), Math.min(n - 1, Math.max(0, y))];
-}
+export { lonLatToTile };
 
 /** All tile URLs of `template` covering `bbox` at zoom levels `z0`…`z1`. */
 export function tileUrls(template: string, bbox: Bbox, z0: number, z1: number): string[] {
@@ -198,6 +194,18 @@ const clip = (b: Bbox): Bbox => [
   Math.min(b[3], CH_BBOX[3]),
 ];
 
+/** Tell the Rust loader when the map moves or loads its own tiles (it waits meanwhile). */
+function wirePackBusy(map: MlMap): void {
+  let busy = false;
+  const set = (b: boolean) => {
+    if (b === busy) return;
+    busy = b;
+    void packMapBusy(b).catch(() => undefined);
+  };
+  map.on("movestart", () => set(true));
+  map.on("idle", () => set(false));
+}
+
 /**
  * Start loading ahead for this map:
  * - at once (in the background): relief and map of all Switzerland up to the regional zoom
@@ -205,10 +213,17 @@ const clip = (b: Bbox): Bbox => [
  */
 export function startPrefetch(map: MlMap): void {
   mapRef = map;
-  // all of Switzerland once into the local store (a few thousand tiles, then never again)
-  prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
-  prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
-  prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 11), 2);
+  if (isTauri()) {
+    // desktop: the Rust loader keeps the overview of all Switzerland (same levels as below),
+    // throttled, skips what is stored, waits while the map moves (src-tauri/src/pack.rs)
+    wirePackBusy(map);
+    void packBase().catch(() => undefined);
+  } else {
+    // all of Switzerland once into the local store (a few thousand tiles, then never again)
+    prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
+    prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
+    prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 11), 2);
+  }
   // one map only (Nr. 78): no raster map looks loaded ahead; aerial image and slope on demand
   map.on("moveend", () => {
     const z = Math.round(map.getZoom());

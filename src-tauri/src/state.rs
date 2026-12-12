@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use wr_net::pack::{Pack, PackOptions};
 use wr_net::{Net, NetConfig};
 use wr_store::cache::CacheStore;
 use wr_store::tiles::TileStore;
@@ -17,6 +18,8 @@ pub const META_TILE_CAP: &str = "tiles_cap_bytes";
 pub struct AppState {
     pub net: Arc<Net>,
     pub user: Arc<UserStore>,
+    /// offline pack / loading ahead in the background (one at a time)
+    pub pack: Arc<Pack>,
     pub backup_dir: PathBuf,
     /// day of the last backup check (YYYY-MM-DD)
     pub backup_day: Mutex<String>,
@@ -39,9 +42,21 @@ impl AppState {
         {
             net.set_tile_cap(cap);
         }
+        let pack = Pack::new();
+        // a pack chosen in the settings that did not finish: offer to continue
+        let unfinished = user
+            .meta(crate::pack::META_PACK_USER)?
+            .and_then(|v| serde_json::from_str::<PackOptions>(&v).ok());
+        let done = user
+            .meta(crate::pack::META_PACK_USER_DONE)?
+            .is_some_and(|v| !v.is_empty());
+        if let (Some(o), false) = (unfinished, done) {
+            pack.set_interrupted("user", o);
+        }
         let state = Self {
             net,
             user,
+            pack,
             backup_dir: dir.join("backups"),
             backup_day: Mutex::new(String::new()),
         };

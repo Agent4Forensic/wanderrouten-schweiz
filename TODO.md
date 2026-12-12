@@ -55,7 +55,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - Quelle: offizieller Fahrplan GTFS (opentransportdata.swiss) – Haltestellen und Linien je Halt einmal in der
     Pipeline auswerten und lokal ablegen. Linien nur aus dem Fahrplan, nie geraten; Gültigkeit (Fahrplanjahr)
     anzeigen.
-- [ ] **Alles lokal, online nur bei Bedarf** (Wunsch Jan, 2026-12-12): Wegnetz, Routen, Haltestellen, Linien,
+- [x] **Alles lokal, online nur bei Bedarf** (Nr. 83: Offline-Karte Schweiz in Rust, Datenstand, Service-Worker) (Wunsch Jan, 2026-12-12): Wegnetz, Routen, Haltestellen, Linien,
       Bergbahnen und Kartendaten liegen lokal, damit Wege und Karte ohne Netz dargestellt werden. Online
       nachgeladen wird nur, was fehlt oder veraltet ist (Kacheln ausserhalb des lokalen Bestands, aktuelle
       Abfahrten, Wetter).

@@ -11,6 +11,7 @@
 mod config;
 mod error;
 mod net;
+pub mod pack;
 mod tiles;
 
 pub use config::{HostRule, NetConfig, Throttle};
