@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FILTERS, type Filters, type UserData } from "../src/types";
-import { activeFilterCount, filterRoutes, seasonCovers } from "../src/logic/filter";
-import { mkRoute } from "./fixtures";
+import { activeFilterCount, filterRoutes, seasonCovers, tierCounts } from "../src/logic/filter";
+import { sortRoutes } from "../src/logic/sort";
+import { mkRoute, syntheticRoutes } from "./fixtures";
 
 const f = (p: Partial<Filters>): Filters => ({ ...DEFAULT_FILTERS, ...p });
 const ids = (rs: { id: string }[]) => rs.map((r) => r.id).sort();
+const BERN = { name: "Bern", lat: 46.949, lon: 7.43713, kind: "city" as const };
 
 const routes = [
   mkRoute({ id: "a", sac: "T1", duration_h: 2, region: "Wallis" }),
@@ -15,8 +17,9 @@ const routes = [
 ];
 
 describe("filterRoutes", () => {
-  it("returns all with default filters", () => {
+  it("returns all with default filters (all tiers on)", () => {
     expect(filterRoutes(routes, DEFAULT_FILTERS, {})).toHaveLength(routes.length);
+    expect(DEFAULT_FILTERS.tiers).toEqual(["empfohlen", "schweizmobil", "osm"]);
   });
 
   it("SAC multi-select; null SAC only without SAC filter", () => {
@@ -26,6 +29,16 @@ describe("filterRoutes", () => {
 
   it("max walking time excludes longer and unknown durations", () => {
     expect(ids(filterRoutes(routes, f({ maxDurationH: 3 }), {}))).toEqual(["a", "e"]);
+  });
+
+  it("max distance and max ascent; unknown values excluded", () => {
+    const rs = [
+      mkRoute({ id: "s", distance_km: 8, ascent_m: 300 }),
+      mkRoute({ id: "l", distance_km: 25, ascent_m: 1500 }),
+      mkRoute({ id: "n", distance_km: null, ascent_m: null }),
+    ];
+    expect(ids(filterRoutes(rs, f({ maxDistanceKm: 10 }), {}))).toEqual(["s"]);
+    expect(ids(filterRoutes(rs, f({ maxAscentM: 1500 }), {}))).toEqual(["l", "s"]);
   });
 
   it("region", () => {
@@ -48,15 +61,51 @@ describe("filterRoutes", () => {
     expect(seasonCovers(null, 5)).toBe(true);
   });
 
-  it("start city + max air-line distance; unknown start excluded", () => {
+  it("start place + radius (air-line to the route start); unknown start excluded", () => {
     const rs = [
       mkRoute({ id: "near", start: { name: "Gurten", lat: 46.92, lon: 7.44 } }),
+      mkRoute({ id: "mid", start: { name: "Thun", lat: 46.758, lon: 7.628 } }),
       mkRoute({ id: "far", start: { name: "Lugano", lat: 46.0, lon: 8.95 } }),
       mkRoute({ id: "none", start: null }),
     ];
-    expect(ids(filterRoutes(rs, f({ fromCity: "bern", maxCityKm: 25 }), {}))).toEqual(["near"]);
-    // city without radius does not filter
-    expect(filterRoutes(rs, f({ fromCity: "bern" }), {})).toHaveLength(3);
+    expect(ids(filterRoutes(rs, f({ start: BERN, radiusKm: 5 }), {}))).toEqual(["near"]);
+    expect(ids(filterRoutes(rs, f({ start: BERN, radiusKm: 30 }), {}))).toEqual(["mid", "near"]);
+    expect(filterRoutes(rs, f({ start: BERN, radiusKm: 200 }), {})).toHaveLength(3);
+  });
+
+  it("source tiers and per-tier counts", () => {
+    const rs = [
+      mkRoute({ id: "e1", tier: "empfohlen" }),
+      mkRoute({ id: "s1", tier: "schweizmobil" }),
+      mkRoute({ id: "o1", tier: "osm" }),
+      mkRoute({ id: "o2", tier: "osm", sac: "T5" }),
+    ];
+    const ff = f({ tiers: ["empfohlen", "schweizmobil"] });
+    expect(ids(filterRoutes(rs, ff, {}))).toEqual(["e1", "s1"]);
+    expect(tierCounts(rs, ff, {})).toEqual({ empfohlen: 1, schweizmobil: 1, osm: 2 });
+    expect(tierCounts(rs, { ...ff, sac: ["T5"] }, {})).toEqual({
+      empfohlen: 0,
+      schweizmobil: 0,
+      osm: 1,
+    });
+  });
+
+  it("route form, network level, view, PT at start, known", () => {
+    const rs = [
+      mkRoute({ id: "loop", type: "loop", network: "nwn", poi_counts: { peak: 1 } }),
+      mkRoute({ id: "oab", type: "out-and-back", network: "lwn", pt_start: "Bahnhof" }),
+      mkRoute({ id: "ow", type: "one-way", network: null, tier: "empfohlen" }),
+      mkRoute({ id: "wd", network: "iwn", wikidata: "Q1", poi_counts: { viewpoint: 2 } }),
+    ];
+    expect(ids(filterRoutes(rs, f({ types: ["loop", "out-and-back"] }), {}))).toEqual([
+      "loop",
+      "oab",
+    ]);
+    expect(ids(filterRoutes(rs, f({ networks: ["national"] }), {}))).toEqual(["loop", "wd"]);
+    expect(ids(filterRoutes(rs, f({ networks: ["lokal"] }), {}))).toEqual(["oab"]);
+    expect(ids(filterRoutes(rs, f({ view: true }), {}))).toEqual(["loop", "wd"]);
+    expect(ids(filterRoutes(rs, f({ ptStart: true }), {}))).toEqual(["oab"]);
+    expect(ids(filterRoutes(rs, f({ known: true }), {}))).toEqual(["ow", "wd"]);
   });
 
   it("family filter only keeps family_friendly === true", () => {
@@ -79,7 +128,7 @@ describe("filterRoutes", () => {
   it("search is case- and diacritics-insensitive over several fields", () => {
     const rs = [
       mkRoute({ id: "z", name: "Uetliberg", region: "Zürich", canton: ["ZH"] }),
-      mkRoute({ id: "g", name: "Grat", highlights: "Hütten: Grünsee" }),
+      mkRoute({ id: "g", name: "Grat", pt_start: "Grünsee" }),
       mkRoute({
         id: "o",
         name: "X",
@@ -103,6 +152,33 @@ describe("filterRoutes", () => {
 
   it("activeFilterCount", () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
-    expect(activeFilterCount(f({ sac: ["T1"], month: 3, fromCity: "bern" }))).toBe(2);
+    expect(activeFilterCount(f({ sac: ["T1"], month: 3, start: BERN }))).toBe(3);
+    expect(activeFilterCount(f({ tiers: ["empfohlen"], view: true }))).toBe(2);
+  });
+});
+
+describe("performance (5'000 synthetic routes)", () => {
+  const big = syntheticRoutes(5000);
+  it("filter + sort stay well below the budget", () => {
+    // warm-up builds the search-text cache once (as on first render in the app)
+    filterRoutes(big, f({ query: "alpli" }), {});
+    const t0 = performance.now();
+    const cases: Partial<Filters>[] = [
+      {},
+      { query: "wallis alpli" },
+      { start: BERN, radiusKm: 50 },
+      { sac: ["T2", "T3"], maxDurationH: 5, view: true, ptStart: true, tiers: ["schweizmobil"] },
+    ];
+    let n = 0;
+    for (const c of cases) {
+      const ff = f(c);
+      const shown = sortRoutes(filterRoutes(big, ff, {}), c.start ? "near" : "relevance", ff);
+      tierCounts(big, ff, {});
+      n += shown.length;
+    }
+    const ms = performance.now() - t0;
+    expect(n).toBeGreaterThan(0);
+    // generous limit against CI flakiness; typical is ~10–30 ms for all four cases
+    expect(ms).toBeLessThan(500);
   });
 });

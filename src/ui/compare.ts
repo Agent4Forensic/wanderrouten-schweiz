@@ -2,9 +2,12 @@ import { getState, routeById, setState, subscribe, toggleCompare } from "../stat
 import type { PoiKind, Route } from "../types";
 import { escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import { ICON, stars } from "./icons";
+import { viewCount } from "../logic/filter";
 import {
   METHOD_LABEL,
+  NETWORK_LABEL,
   POI_LABEL,
+  TIER_LABEL,
   TYPE_LABEL,
   VERIFICATION_HINT,
   VERIFICATION_LABEL,
@@ -21,7 +24,7 @@ interface Row {
   better?: Better;
 }
 
-const POI_ORDER: PoiKind[] = ["hut", "food", "station", "stop", "water", "viewpoint"];
+const POI_ORDER: PoiKind[] = ["hut", "food", "station", "stop", "water", "peak", "viewpoint"];
 
 function poiCell(r: Route): string {
   const parts = POI_ORDER.filter((k) => r.poi_counts?.[k]).map(
@@ -36,6 +39,15 @@ function rows(): Row[] {
   const user = getState().user;
   return [
     { label: "Region", html: (r) => escapeHtml([r.region, r.canton.join(", ")].join(" · ")) },
+    {
+      label: "Quelle",
+      html: (r) =>
+        escapeHtml(
+          r.tier === "schweizmobil"
+            ? `SchweizMobil${r.ref ? ` ${r.ref}` : ""}${r.network ? ` (${NETWORK_LABEL[r.network]})` : ""}`
+            : TIER_LABEL[r.tier],
+        ),
+    },
     { label: "SAC", html: (r) => sacBadge(r.sac) },
     {
       label: "Distanz",
@@ -67,6 +79,19 @@ function rows(): Row[] {
       label: "Verifikation",
       html: (r) =>
         `<span class="verif verif-${r.verification}" title="${escapeHtml(VERIFICATION_HINT[r.verification])}">${VERIFICATION_LABEL[r.verification]}</span>`,
+    },
+    {
+      label: "ÖV am Start",
+      html: (r) => escapeHtml(r.pt_start ?? "keine Haltestelle in der Nähe"),
+    },
+    {
+      label: "Aussicht",
+      html: (r) => {
+        const n = viewCount(r);
+        return n ? `${n} Aussichtspunkt${n === 1 ? "" : "e"}/Gipfel` : "–";
+      },
+      num: (r) => viewCount(r),
+      better: "max",
     },
     { label: "Punkte am Weg", html: poiCell },
     {
@@ -139,7 +164,7 @@ export function mountCompare(trayEl: HTMLElement, dialogEl: HTMLDialogElement): 
       </div>
       <div class="cd-scroll" tabindex="0" role="group" aria-label="Vergleichstabelle, horizontal scrollbar">
         <table class="cd-table">
-          <caption class="f-hint">Hervorgehoben: kürzeste Distanz und Gehzeit, wenigster Auf- und Abstieg, höchster Punkt, beste eigene Bewertung.</caption>
+          <caption class="f-hint">Hervorgehoben: kürzeste Distanz und Gehzeit, wenigster Auf- und Abstieg, höchster Punkt, meiste Aussichtspunkte, beste eigene Bewertung.</caption>
           <thead><tr><td></td>${routes
             .map(
               (r) => `<th scope="col"><span class="cd-name">${escapeHtml(r.name)}</span>

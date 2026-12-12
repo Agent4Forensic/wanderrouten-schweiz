@@ -1,4 +1,13 @@
-import type { PoiKind, RouteType, Sac, TrackMethod, Verification } from "../types";
+import type {
+  NetLevel,
+  Network,
+  PoiKind,
+  RouteType,
+  Sac,
+  Tier,
+  TrackMethod,
+  Verification,
+} from "../types";
 
 /** Track colours per SAC grade (CSS vars in tokens.css hold the same values). */
 export const SAC_COLOR: Record<Sac, string> = {
@@ -53,6 +62,7 @@ export const POI_LABEL: Record<PoiKind, string> = {
   stop: "Haltestelle",
   water: "Trinkwasser",
   viewpoint: "Aussichtspunkt",
+  peak: "Gipfel",
 };
 
 export const FIELD_LABEL: Record<string, string> = {
@@ -67,6 +77,32 @@ export const FIELD_LABEL: Record<string, string> = {
   type: "Routenform",
   season: "Saison",
   family_friendly: "Familientauglich",
+  official: "Angaben Betreiber",
+};
+
+export const TIER_LABEL: Record<Tier, string> = {
+  empfohlen: "Empfohlen",
+  schweizmobil: "SchweizMobil",
+  osm: "Weitere OSM-Routen",
+};
+
+export const TIER_HINT: Record<Tier, string> = {
+  empfohlen: "Kuratierter Klassiker mit öffentlicher Quelle",
+  schweizmobil: "Offiziell signalisierte Route von SchweizMobil (Wanderland)",
+  osm: "Weitere benannte Wanderroute aus OpenStreetMap",
+};
+
+export const NET_LEVEL_LABEL: Record<NetLevel, string> = {
+  national: "national",
+  regional: "regional",
+  lokal: "lokal",
+};
+
+export const NETWORK_LABEL: Record<Network, string> = {
+  iwn: "international",
+  nwn: "national",
+  rwn: "regional",
+  lwn: "lokal",
 };
 
 /** Keys of Route.links (filled by pipeline/links.py). */

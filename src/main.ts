@@ -3,10 +3,16 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/list.css";
 import "./styles/detail.css";
-import { createMap, setBaseLayer, setTerrain, setTrailsVisible } from "./map/createMap";
+import {
+  createMap,
+  setBaseLayer,
+  setHillshade,
+  setTerrainOn,
+  setTrailsVisible,
+} from "./map/createMap";
 import type { BaseLayer } from "./map/basemap";
-import { loadOverview, loadRoutes } from "./data/load";
-import { getState, setState } from "./state/store";
+import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
+import { routeById, setState } from "./state/store";
 import { mountFilters } from "./ui/filters";
 import { mountList } from "./ui/list";
 import { mountCompare } from "./ui/compare";
@@ -35,16 +41,22 @@ map.on("load", () => {
       const on = btn.getAttribute("aria-pressed") !== "true";
       btn.setAttribute("aria-pressed", String(on));
       if (btn.dataset.toggle === "trails") setTrailsVisible(map, on);
-      if (btn.dataset.toggle === "terrain") setTerrain(map, on);
+      if (btn.dataset.toggle === "terrain") setTerrainOn(map, on);
+      if (btn.dataset.toggle === "hillshade") setHillshade(map, on);
     });
   });
 });
 
+document.addEventListener("wr:hint", (e) => showToast((e as CustomEvent<string>).detail));
+
 async function start(): Promise<void> {
   try {
+    // places are only needed for the "Start ab" combobox: do not block the first render
+    const places = loadPlaces();
+    places.catch(() => showToast("Ortsliste konnte nicht geladen werden – nur Städte wählbar."));
     const [routes, overview] = await Promise.all([loadRoutes(), loadOverview()]);
     setState({ routes });
-    mountFilters($("filters"), $<HTMLInputElement>("search"));
+    mountFilters($("filters"), $<HTMLInputElement>("search"), places);
     mountList($("list-toolbar"), $("route-list"));
     mountCompare($("compare-tray"), $<HTMLDialogElement>("compare-dialog"));
     mountUserbar($("userbar"));
@@ -54,7 +66,7 @@ async function start(): Promise<void> {
     else map.once("load", attach);
     // deep link: #route=<id>
     const m = /route=([a-z0-9-]+)/.exec(location.hash);
-    if (m && getState().routes.some((r) => r.id === m[1])) setState({ selectedId: m[1] });
+    if (m && routeById(m[1])) setState({ selectedId: m[1] });
   } catch (err) {
     console.error(err);
     showToast("Routendaten konnten nicht geladen werden.");

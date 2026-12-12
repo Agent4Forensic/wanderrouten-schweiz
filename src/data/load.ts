@@ -1,4 +1,4 @@
-import type { Route, TrackFeature } from "../types";
+import type { Place, Route, TrackFeature } from "../types";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
 const BASE = "./data/";
@@ -10,6 +10,8 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export const loadRoutes = () => getJson<Route[]>("routes.json");
+
+export const loadPlaces = () => getJson<Place[]>("places.json");
 
 export const loadOverview = () =>
   getJson<GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, { id: string }>>(

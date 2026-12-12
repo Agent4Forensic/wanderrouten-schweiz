@@ -1,10 +1,9 @@
-import type { Filters, Route, UserData } from "../types";
-import { distanceFromCity } from "./geo";
+import type { Filters, NetLevel, Route, Tier, UserData } from "../types";
+import { ALL_TIERS } from "../types";
+import { haversineKm } from "./geo";
+import { normalizeText } from "./text";
 
-/** Lower-case, strip diacritics ("Zürich" → "zurich"). */
-export function normalizeText(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
+export { normalizeText };
 
 /** true if month (1–12) lies in season; handles wrap-around (Nov–Apr). null season = unknown → true. */
 export function seasonCovers(season: Route["season"], month: number): boolean {
@@ -13,9 +12,25 @@ export function seasonCovers(season: Route["season"], month: number): boolean {
   return from <= to ? month >= from && month <= to : month >= from || month <= to;
 }
 
+export const NET_LEVEL: Record<NonNullable<Route["network"]>, NetLevel> = {
+  iwn: "national",
+  nwn: "national",
+  rwn: "regional",
+  lwn: "lokal",
+};
+
+/** Viewpoints + named peaks along the route. */
+export const viewCount = (r: Route): number =>
+  (r.poi_counts?.viewpoint ?? 0) + (r.poi_counts?.peak ?? 0);
+
+/** "Bekannt": encyclopedia coverage (Wikidata) or curated classic. */
+export const isKnown = (r: Route): boolean => r.wikidata != null || r.tier === "empfohlen";
+
+// Precomputed once per route object (routes are immutable after loading).
 const searchCache = new WeakMap<Route, string>();
 
-function searchText(r: Route): string {
+/** Normalized search text of a route (name, region, cantons, start/end, PT stops, ref, relation). */
+export function searchText(r: Route): string {
   let t = searchCache.get(r);
   if (t === undefined) {
     t = normalizeText(
@@ -25,9 +40,11 @@ function searchText(r: Route): string {
         r.canton.join(" "),
         r.start?.name ?? "",
         r.end?.name ?? "",
-        r.highlights,
-        r.notes,
+        r.pt_start ?? "",
+        r.pt_end ?? "",
+        r.ref ?? "",
         r.osm_relation?.name ?? "",
+        r.why ?? "",
       ].join(" \u0001 "),
     );
     searchCache.set(r, t);
@@ -35,61 +52,117 @@ function searchText(r: Route): string {
   return t;
 }
 
+const queryTerms = (query: string): string[] => normalizeText(query).split(/\s+/).filter(Boolean);
+
 /** Full-text match: every whitespace-separated term must occur (case/diacritics-insensitive). */
 export function matchesQuery(r: Route, query: string): boolean {
-  const terms = normalizeText(query).split(/\s+/).filter(Boolean);
+  const terms = queryTerms(query);
   if (!terms.length) return true;
   const hay = searchText(r);
   return terms.every((t) => hay.includes(t));
 }
+
+const tiersActive = (f: Filters): boolean => ALL_TIERS.some((t) => !f.tiers.includes(t));
 
 /** Number of active filters (excluding the full-text query). */
 export function activeFilterCount(f: Filters): number {
   return (
     (f.sac.length ? 1 : 0) +
     (f.maxDurationH != null ? 1 : 0) +
+    (f.maxDistanceKm != null ? 1 : 0) +
+    (f.maxAscentM != null ? 1 : 0) +
     (f.region ? 1 : 0) +
     (f.month != null ? 1 : 0) +
-    (f.fromCity && f.maxCityKm != null ? 1 : 0) +
+    (f.start ? 1 : 0) +
+    (tiersActive(f) ? 1 : 0) +
+    (f.types.length ? 1 : 0) +
+    (f.networks.length ? 1 : 0) +
+    (f.view ? 1 : 0) +
+    (f.ptStart ? 1 : 0) +
+    (f.known ? 1 : 0) +
     (f.family ? 1 : 0) +
     (f.list !== "all" ? 1 : 0)
   );
 }
 
 /**
- * Routes passing all filters (pure, no side effects).
- * Unknown values (null) never satisfy an active numeric limit – except season, which is
- * unknown for all routes in open data and therefore never hides a route.
+ * Predicate for all filters. `ignoreTier` skips the source-tier filter (used for the per-tier
+ * counts in the UI). Unknown values (null) never satisfy an active numeric limit – except season,
+ * which is an estimate and unknown means "no information" (never hides a route).
  */
-export function filterRoutes(routes: Route[], filters: Filters, user: UserData): Route[] {
-  const f = filters;
-  const cityActive = !!f.fromCity && f.maxCityKm != null;
-  return routes.filter((r) => {
-    if (f.sac.length && (r.sac == null || !f.sac.includes(r.sac))) return false;
+export function routePredicate(
+  f: Filters,
+  user: UserData,
+  ignoreTier = false,
+): (r: Route) => boolean {
+  const terms = queryTerms(f.query);
+  const tierSet = ignoreTier || !tiersActive(f) ? null : new Set<Tier>(f.tiers);
+  const sacSet = f.sac.length ? new Set(f.sac) : null;
+  const typeSet = f.types.length ? new Set(f.types) : null;
+  const netSet = f.networks.length ? new Set(f.networks) : null;
+  const st = f.start;
+  // cheap bounding box before the haversine (1° lat ≈ 111 km; lon scaled by cos(lat))
+  const dLat = st ? f.radiusKm / 110 : 0;
+  const dLon = st ? f.radiusKm / (110 * Math.max(0.2, Math.cos((st.lat * Math.PI) / 180))) : 0;
+  return (r) => {
+    if (tierSet && !tierSet.has(r.tier)) return false;
+    if (sacSet && (r.sac == null || !sacSet.has(r.sac))) return false;
     if (f.maxDurationH != null && (r.duration_h == null || r.duration_h > f.maxDurationH))
       return false;
+    if (f.maxDistanceKm != null && (r.distance_km == null || r.distance_km > f.maxDistanceKm))
+      return false;
+    if (f.maxAscentM != null && (r.ascent_m == null || r.ascent_m > f.maxAscentM)) return false;
     if (f.region && r.region !== f.region) return false;
     if (f.month != null && !seasonCovers(r.season, f.month)) return false;
-    if (cityActive) {
-      const d = distanceFromCity(r, f.fromCity);
-      if (d == null || d > f.maxCityKm!) return false;
+    if (st) {
+      const s = r.start;
+      if (!s || Math.abs(s.lat - st.lat) > dLat || Math.abs(s.lon - st.lon) > dLon) return false;
+      if (haversineKm(st.lat, st.lon, s.lat, s.lon) > f.radiusKm) return false;
     }
+    if (typeSet && !typeSet.has(r.type)) return false;
+    if (netSet && (r.network == null || !netSet.has(NET_LEVEL[r.network]))) return false;
+    if (f.view && viewCount(r) < 1) return false;
+    if (f.ptStart && r.pt_start == null) return false;
+    if (f.known && !isKnown(r)) return false;
     if (f.family && r.family_friendly !== true) return false;
-    const u = user[r.id];
-    switch (f.list) {
-      case "bookmarked":
-        if (!u?.bookmarked) return false;
-        break;
-      case "wish":
-        if (!u?.wish) return false;
-        break;
-      case "done":
-        if (!u?.doneOn) return false;
-        break;
-      case "open":
-        if (u?.doneOn) return false;
-        break;
+    if (f.list !== "all") {
+      const u = user[r.id];
+      switch (f.list) {
+        case "bookmarked":
+          if (!u?.bookmarked) return false;
+          break;
+        case "wish":
+          if (!u?.wish) return false;
+          break;
+        case "done":
+          if (!u?.doneOn) return false;
+          break;
+        case "open":
+          if (u?.doneOn) return false;
+          break;
+      }
     }
-    return matchesQuery(r, f.query);
-  });
+    if (terms.length) {
+      const hay = searchText(r);
+      for (const t of terms) if (!hay.includes(t)) return false;
+    }
+    return true;
+  };
+}
+
+/** Routes passing all filters (pure, no side effects). */
+export function filterRoutes(routes: Route[], filters: Filters, user: UserData): Route[] {
+  return routes.filter(routePredicate(filters, user));
+}
+
+/** Per tier: how many routes would pass all other filters (shown next to the tier toggles). */
+export function tierCounts(
+  routes: Route[],
+  filters: Filters,
+  user: UserData,
+): Record<Tier, number> {
+  const out: Record<Tier, number> = { empfohlen: 0, schweizmobil: 0, osm: 0 };
+  const pass = routePredicate(filters, user, true);
+  for (const r of routes) if (pass(r)) out[r.tier]++;
+  return out;
 }

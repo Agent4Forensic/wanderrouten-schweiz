@@ -1,0 +1,66 @@
+import { ALL_TIERS, DEFAULT_FILTERS, type Filters } from "../types";
+import { NET_LEVEL_LABEL, TIER_LABEL, TYPE_LABEL } from "../ui/labels";
+
+/** Removable summary of one active filter ("chip" above the list). */
+export interface FilterChip {
+  key: string;
+  label: string;
+}
+
+const MONTH = [
+  "Januar",
+  "Februar",
+  "März",
+  "April",
+  "Mai",
+  "Juni",
+  "Juli",
+  "August",
+  "September",
+  "Oktober",
+  "November",
+  "Dezember",
+];
+const LIST: Record<Exclude<Filters["list"], "all">, string> = {
+  bookmarked: "Merkliste",
+  wish: "Will ich noch",
+  done: "Erledigt",
+  open: "Noch nicht gemacht",
+};
+const nf = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
+
+/** Active filters as chips, in the order of the filter panel. */
+export function filterChips(f: Filters): FilterChip[] {
+  const c: FilterChip[] = [];
+  if (f.start) c.push({ key: "start", label: `Start ab ${f.start.name} · ${f.radiusKm} km` });
+  if (ALL_TIERS.some((t) => !f.tiers.includes(t)))
+    c.push({ key: "tiers", label: `Quelle: ${f.tiers.map((t) => TIER_LABEL[t]).join(", ")}` });
+  if (f.sac.length) c.push({ key: "sac", label: `SAC ${f.sac.join(", ")}` });
+  if (f.maxDurationH != null)
+    c.push({ key: "maxDurationH", label: `bis ${nf.format(f.maxDurationH)} h` });
+  if (f.maxDistanceKm != null) c.push({ key: "maxDistanceKm", label: `bis ${f.maxDistanceKm} km` });
+  if (f.maxAscentM != null) c.push({ key: "maxAscentM", label: `bis ${f.maxAscentM} m Aufstieg` });
+  if (f.region) c.push({ key: "region", label: f.region });
+  if (f.types.length) c.push({ key: "types", label: f.types.map((t) => TYPE_LABEL[t]).join(", ") });
+  if (f.networks.length)
+    c.push({
+      key: "networks",
+      label: `Netz ${f.networks.map((n) => NET_LEVEL_LABEL[n]).join(", ")}`,
+    });
+  if (f.view) c.push({ key: "view", label: "Aussicht" });
+  if (f.ptStart) c.push({ key: "ptStart", label: "ÖV am Start" });
+  if (f.known) c.push({ key: "known", label: "Bekannt" });
+  if (f.month != null) c.push({ key: "month", label: `Saison ${MONTH[f.month - 1]}` });
+  if (f.family) c.push({ key: "family", label: "Familientauglich" });
+  if (f.list !== "all") c.push({ key: "list", label: LIST[f.list] });
+  if (f.query) c.push({ key: "query", label: `«${f.query}»` });
+  return c;
+}
+
+/** Filters with the chip's filter reset to its default. */
+export function removeChip(f: Filters, key: string): Filters {
+  if (!(key in DEFAULT_FILTERS) || key === "radiusKm") return f;
+  const k = key as keyof Filters;
+  const def = DEFAULT_FILTERS[k];
+  return { ...f, [k]: Array.isArray(def) ? [...def] : def };
+}

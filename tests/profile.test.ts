@@ -9,7 +9,8 @@ import {
 } from "../src/ui/profile";
 import { groupPois, poiDistText } from "../src/ui/pois";
 import { fieldValue, safeUrl, sourcesHtml } from "../src/ui/sources";
-import type { Poi, Route } from "../src/types";
+import type { Poi } from "../src/types";
+import { mkDetail, mkRoute } from "./fixtures";
 
 describe("niceStep / niceTicks", () => {
   it("picks 1-2-2.5-5 steps", () => {
@@ -119,45 +120,29 @@ describe("sources", () => {
     expect(safeUrl("pipeline/seed_routes.yaml")).toBeNull();
     expect(safeUrl("")).toBeNull();
   });
-  const route = {
+  const route = mkRoute({
     id: "x",
     name: "X",
-    region: "R",
-    canton: [],
-    start: { name: "A", lat: 46, lon: 7 },
-    end: { name: "B", lat: 46, lon: 7 },
-    type: "one-way",
-    sac: null,
     distance_km: 6.3,
     ascent_m: 88,
     descent_m: 779,
     duration_h: 1.94,
-    season: null,
-    family_friendly: null,
-    highlights: "",
-    notes: "",
+    sac: null,
     track: "t",
+  });
+  const detail = mkDetail({
     sources: [
       { field: "track", url: "https://www.openstreetmap.org/relation/1", retrieved: "2026-12-11" },
       { field: "type", url: "pipeline/seed_routes.yaml", retrieved: "2026-12-11", note: "<b>" },
     ],
-    verification: "computed",
-    track_method: "relation",
-    osm_relation: null,
-    high_point_m: null,
-    low_point_m: null,
-    sac_share: {},
-    poi_counts: {},
-    links: {},
-    checks: [],
-  } as Route;
+  });
   it("formats field values", () => {
     expect(fieldValue(route, "distance_km")).toMatch(/^6.3 km$/);
     expect(fieldValue(route, "sac")).toBe("ohne Angabe");
     expect(fieldValue(route, "season")).toBe("ungeprüft");
   });
   it("lists season and family as unchecked and escapes data", () => {
-    const html = sourcesHtml(route);
+    const html = sourcesHtml(route, detail);
     expect(html).toContain("Saison");
     expect(html).toContain("Familientauglich");
     expect(html.match(/tag-unchecked/g)).toHaveLength(2);

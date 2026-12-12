@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildGpx, GPX_ATTRIBUTION } from "../src/logic/gpx";
 import type { TrackFeature } from "../src/types";
-import { mkRoute } from "./fixtures";
+import { mkDetail, mkRoute } from "./fixtures";
 
 const profile = {
   source: "swisstopo",
@@ -29,7 +29,7 @@ const multi: TrackFeature = {
       ],
     ],
   },
-  properties: { id: "x", method: "relation", profile, pois: [] },
+  properties: { id: "x", method: "relation", profile, pois: [], detail: mkDetail() },
 };
 
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;

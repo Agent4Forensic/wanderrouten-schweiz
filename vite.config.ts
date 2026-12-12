@@ -13,7 +13,7 @@ function copyData(): Plugin {
     closeBundle() {
       const out = resolve(import.meta.dirname, "dist/data");
       mkdirSync(resolve(out, "tracks"), { recursive: true });
-      for (const f of ["routes.json", "tracks-overview.geojson"]) {
+      for (const f of ["routes.json", "tracks-overview.geojson", "places.json"]) {
         const src = resolve(import.meta.dirname, "data", f);
         if (existsSync(src)) cpSync(src, resolve(out, f));
       }
@@ -30,6 +30,6 @@ export default defineConfig({
   base: "./",
   plugins: [copyData()],
   worker: { format: "es" },
-  build: { target: "es2022", chunkSizeWarningLimit: 1200 },
+  build: { target: "es2022", chunkSizeWarningLimit: 1300 },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },
 });

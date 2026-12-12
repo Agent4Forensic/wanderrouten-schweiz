@@ -1,4 +1,4 @@
-import type { Route, TrackFeature, UserRouteData } from "../types";
+import type { Route, RouteDetail, TrackFeature, UserRouteData } from "../types";
 import {
   getState,
   routeById,
@@ -9,7 +9,7 @@ import {
 } from "../state/store";
 import { loadTrack } from "../data/load";
 import { downloadGpx } from "../logic/gpx";
-import { fitSelection, highlightPoi, showPoi } from "../map/layers";
+import { fitSelection, highlightPoi, showPoi, viewSelectionIn3d } from "../map/layers";
 import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import { seasonCovers } from "../logic/filter";
 import {
@@ -21,12 +21,17 @@ import {
   VERIFICATION_HINT,
   VERIFICATION_LABEL,
   LINK_LABELS,
+  NETWORK_LABEL,
+  TIER_HINT,
+  TIER_LABEL,
 } from "./labels";
 import { createProfileChart, type ProfileChart } from "./profile";
 import { renderPoiSection } from "./pois";
-import { fieldValue, safeUrl, sourcesHtml } from "./sources";
+import { fieldValue, officialText, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
 import { ICON } from "./icons";
+import { tierBadge } from "./list";
+import { mapGeoAdminUrl } from "../logic/geo";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -44,6 +49,7 @@ const I = {
     '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   ),
   chevron: ic('<path d="M6 9l6 6 6-6"/>'),
+  mountain: ic('<path d="M3 20l6-10 4 6 3-4 5 8z"/><path d="M8 12l1-2 1.5 2"/>'),
   close: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
 };
 
@@ -66,14 +72,48 @@ function headerHtml(r: Route): string {
       <span class="chip chip-method">${r.track_method === "routed" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" stroke-dasharray="4 3"/></svg>' : r.track_method !== "none" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3"/></svg>' : ""}${escapeHtml(METHOD_LABEL[r.track_method])}</span>
     </div>
     <p class="verif-hint">${escapeHtml(VERIFICATION_HINT[r.verification])}</p>
-    ${
-      r.checks.length
-        ? `<ul class="detail-checks" aria-label="Hinweise zu dieser Route">${r.checks
-            .map((c) => `<li>${I.info}<span>${escapeHtml(c)}</span></li>`)
-            .join("")}</ul>`
-        : ""
-    }
+    ${provenanceHtml(r)}
+    <div class="detail-checks-slot"></div>
   </header>`;
+}
+
+const extLink = (url: string, text: string) =>
+  `<a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}${I.ext}<span class="visually-hidden"> (öffnet in neuem Fenster)</span></a>`;
+
+/** Where the route comes from: tier, why (curated), network/ref with the operator website. */
+function provenanceHtml(r: Route): string {
+  const parts: string[] = [];
+  if (r.tier === "empfohlen") {
+    const why = r.why ? escapeHtml(r.why) : escapeHtml(TIER_HINT.empfohlen);
+    const url = safeUrl(r.why_url);
+    parts.push(`<p class="prov-why">${why}${url ? ` ${extLink(url, "Quelle")}` : ""}</p>`);
+  }
+  if (r.network || r.ref) {
+    const label = `${r.tier === "schweizmobil" ? "SchweizMobil-Route" : "Signalisierte Route"}${r.ref ? ` Nr. ${r.ref}` : ""}${r.network ? `, ${NETWORK_LABEL[r.network]}` : ""}`;
+    const web = safeUrl(r.osm_relation?.website);
+    parts.push(
+      `<p class="prov-net">${escapeHtml(label)}${web ? ` ${extLink(web, "Website der Route")}` : ""}</p>`,
+    );
+  }
+  if (r.wikidata && /^Q\d+$/.test(r.wikidata))
+    parts.push(
+      `<p class="prov-wiki">Bekannt: ${extLink(`https://www.wikidata.org/wiki/${r.wikidata}`, `Wikidata ${r.wikidata}`)}</p>`,
+    );
+  if (Number.isFinite(r.score))
+    parts.push(
+      `<p class="prov-score muted" title="Auswahlwert aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Bewertung">Auswahlwert ${Math.round(r.score)} von 100</p>`,
+    );
+  return `<div class="detail-prov">
+    <div class="detail-badges">${tierBadge(r)}<span class="visually-hidden">${escapeHtml(TIER_LABEL[r.tier])}</span></div>
+    ${parts.join("")}
+  </div>`;
+}
+
+/** "ÖV am Start/Ziel" (nearest stop by name; null = none within ~600 m). */
+function ptHtml(r: Route): string {
+  const row = (label: string, v: string | null) =>
+    `<div class="fig fig-wide"><dt>${label}</dt><dd>${v ? escapeHtml(v) : '<span class="muted">keine Haltestelle in der Nähe</span>'}</dd></div>`;
+  return row("ÖV am Start", r.pt_start) + (r.type === "one-way" ? row("ÖV am Ziel", r.pt_end) : "");
 }
 
 function figuresHtml(r: Route): string {
@@ -83,17 +123,19 @@ function figuresHtml(r: Route): string {
   return `<section class="detail-section" aria-labelledby="fig-title">
     <h3 class="section-title visually-hidden" id="fig-title">Kennzahlen</h3>
     <dl class="figures">
-      ${fig("Distanz", fmtKm(r.distance_km))}
-      ${fig("Gehzeit", fmtDuration(r.duration_h), "nach SchweizMobil-Formel, ohne Pausen")}
-      ${fig("Aufstieg", fmtM(r.ascent_m))}
-      ${fig("Abstieg", fmtM(r.descent_m))}
+      ${fig("Distanz", fmtKm(r.distance_km), officialNote(r, "distance_km"))}
+      ${fig("Gehzeit", fmtDuration(r.duration_h), ["nach SchweizMobil-Formel, ohne Pausen", officialNote(r, "duration_h")].filter(Boolean).join(" · "))}
+      ${fig("Aufstieg", fmtM(r.ascent_m), officialNote(r, "ascent_m"))}
+      ${fig("Abstieg", fmtM(r.descent_m), officialNote(r, "descent_m"))}
       ${fig("Höchster Punkt", r.high_point_m == null ? "–" : `${nfM.format(r.high_point_m)} m ü. M.`)}
       ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${nfM.format(r.low_point_m)} m ü. M.`)}
       ${fig("Saison", fieldValue(r, "season"), seasonNow(r))}
       ${fig("Familientauglich", fieldValue(r, "family_friendly"), "T1/T2, bis 3 h, je ≤ 500 m")}
       ${fig("Routenform", TYPE_LABEL[r.type], "", true)}
+      ${ptHtml(r)}
       <div class="fig fig-wide"><dt>Start → Ziel</dt><dd>${escapeHtml(r.start?.name ?? "–")} <span aria-hidden="true">→</span><span class="visually-hidden">bis</span> ${escapeHtml(r.type === "loop" ? (r.start?.name ?? "–") : (r.end?.name ?? "–"))}</dd></div>
     </dl>
+    ${officialText(r.official) ? `<p class="section-hint">${I.info}„Angabe Betreiber (OSM)“: Zahlen an der OSM-Relation, nur zum Vergleich – die App rechnet selbst aus Track und Höhenmodell.</p>` : ""}
     ${hard ? `<p class="section-hint">${I.info}Bei ${r.sac} unterschätzt die Formel die Gehzeit oft – im Gelände mehr Zeit einplanen.</p>` : ""}
   </section>`;
 }
@@ -140,20 +182,51 @@ function textListHtml(title: string, text: string): string {
   return `<div class="text-block"><h4>${title}</h4><ul>${parts.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul></div>`;
 }
 
-function linksHtml(r: Route): string {
-  const items = Object.entries(r.links)
+function linksHtml(r: Route, detail: RouteDetail | null): string {
+  const links: Record<string, string> = { ...(detail?.links ?? {}) };
+  if (!links.map_geo_admin && r.start)
+    links.map_geo_admin = mapGeoAdminUrl(r.start.lat, r.start.lon);
+  if (!links.osm_relation && r.osm_relation?.url) links.osm_relation = r.osm_relation.url;
+  if (!links.website && r.osm_relation?.website) links.website = r.osm_relation.website;
+  const items = Object.entries(links)
     .map(([k, url]) => [k, safeUrl(url)] as const)
     .filter((x): x is readonly [string, string] => !!x[1])
-    .map(
-      ([k, url]) =>
-        `<li><a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(LINK_LABELS[k] ?? k)}${I.ext}<span class="visually-hidden"> (öffnet in neuem Fenster)</span></a></li>`,
-    )
+    .map(([k, url]) => `<li>${extLink(url, LINK_LABELS[k] ?? k)}</li>`)
     .join("");
-  return `<section class="detail-section" aria-labelledby="links-title">
+  return `<section class="detail-section detail-links" aria-labelledby="links-title">
     <h3 class="section-title" id="links-title">Offizielle Stellen &amp; Karten</h3>
     ${items ? `<ul class="link-list">${items}</ul>` : ""}
     <p class="section-hint">${I.info}Wetter und Sperrungen vor der Tour bei den offiziellen Stellen prüfen – die App zeigt keine Live-Daten.</p>
   </section>`;
+}
+
+function checksHtml(detail: RouteDetail | null): string {
+  const checks = detail?.checks ?? [];
+  return checks.length
+    ? `<ul class="detail-checks" aria-label="Hinweise zu dieser Route">${checks
+        .map((c) => `<li>${I.info}<span>${escapeHtml(c)}</span></li>`)
+        .join("")}</ul>`
+    : "";
+}
+
+function aboutHtml(detail: RouteDetail | null): string {
+  if (!detail || !(detail.highlights || detail.notes)) return "";
+  return `<section class="detail-section" aria-labelledby="about-title"><h3 class="section-title" id="about-title">Highlights &amp; Hinweise</h3>${textListHtml("Highlights", detail.highlights)}${textListHtml("Hinweise", detail.notes)}</section>`;
+}
+
+/** Fill the parts that come from the track file (RouteDetail). */
+function fillDetail(el: HTMLElement, r: Route, detail: RouteDetail | null): void {
+  const put = (sel: string, html: string) => {
+    const slot = el.querySelector(sel);
+    if (!slot) return;
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    slot.replaceWith(tpl.content);
+  };
+  put(".detail-checks-slot", checksHtml(detail));
+  put(".detail-about-slot", aboutHtml(detail));
+  put(".detail-sources-slot", sourcesHtml(r, detail));
+  put(".detail-links-slot", linksHtml(r, detail));
 }
 
 function detailHtml(r: Route): string {
@@ -166,23 +239,20 @@ function detailHtml(r: Route): string {
       ${
         hasTrack
           ? figuresHtml(r)
-          : `<div class="detail-reason" role="note"><p><strong>Kein gesicherter Routenverlauf.</strong></p><p>${escapeHtml(r.notes || "Für diese Route liegen keine geprüften Daten vor.")}</p><p>Distanz, Gehzeit und Höhenprofil werden deshalb nicht angezeigt.</p></div>`
+          : `<div class="detail-reason" role="note"><p><strong>Kein gesicherter Routenverlauf.</strong></p><p>${escapeHtml(r.status_note || "Für diese Route liegen keine geprüften Daten vor.")}</p><p>Distanz, Gehzeit und Höhenprofil werden deshalb nicht angezeigt.</p></div>`
       }
       <div class="detail-actions" role="group" aria-label="Aktionen">
         ${hasTrack ? `<button type="button" class="btn btn-primary act-gpx">${I.download}GPX herunterladen</button>` : ""}
         <button type="button" class="btn act-compare" aria-pressed="false">${I.compare}Zum Vergleich</button>
         ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
+        ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
       </div>
       <div class="detail-profile-slot"></div>
-      ${
-        hasTrack && (r.highlights || r.notes)
-          ? `<section class="detail-section" aria-labelledby="about-title"><h3 class="section-title" id="about-title">Highlights &amp; Hinweise</h3>${textListHtml("Highlights", r.highlights)}${textListHtml("Hinweise", r.notes)}</section>`
-          : ""
-      }
+      <div class="detail-about-slot"></div>
       <div class="detail-pois-slot"></div>
       ${mineHtml(r)}
-      ${sourcesHtml(r)}
-      ${linksHtml(r)}
+      <div class="detail-sources-slot"></div>
+      <div class="detail-links-slot"></div>
     </article>`;
 }
 
@@ -303,15 +373,23 @@ export function mountDetail(
       loadTrack(r.id)
         .then((t) => {
           if (my !== token) return;
+          fillDetail(detailEl, r, t.properties.detail ?? null);
           showProfile(r, t);
           const slot = detailEl.querySelector(".detail-pois-slot");
           slot?.replaceWith(
-            renderPoiSection(t.properties.pois, { onHighlight: highlightPoi, onShow: showPoi }),
+            renderPoiSection(t.properties.pois ?? [], {
+              onHighlight: highlightPoi,
+              onShow: showPoi,
+            }),
           );
         })
         .catch(() => {
-          if (my === token) showToast("Routenverlauf konnte nicht geladen werden.");
+          if (my !== token) return;
+          fillDetail(detailEl, r, null);
+          showToast("Routenverlauf konnte nicht geladen werden.");
         });
+    } else {
+      fillDetail(detailEl, r, null);
     }
   }
 
@@ -357,6 +435,7 @@ export function mountDetail(
     });
     detailEl.querySelector(".act-compare")!.addEventListener("click", () => toggleCompare(r.id));
     detailEl.querySelector(".act-fit")?.addEventListener("click", () => fitSelection(true));
+    detailEl.querySelector(".act-3d")?.addEventListener("click", () => viewSelectionIn3d());
 
     // Meine Wanderung
     detailEl
@@ -458,4 +537,15 @@ function seasonNow(r: Route): string {
   return seasonCovers(r.season, m)
     ? `jetzt (${name}) in der Saison – Schneelage prüfen`
     : `jetzt (${name}) ausserhalb der Saison`;
+}
+
+/** Operator figure (OSM relation) as a comparison note, e.g. "Angabe Betreiber (OSM): 52,0 km". */
+function officialNote(
+  r: Route,
+  k: "distance_km" | "ascent_m" | "descent_m" | "duration_h",
+): string {
+  const v = r.official?.[k];
+  if (v == null) return "";
+  const txt = k === "distance_km" ? fmtKm(v) : k === "duration_h" ? fmtDuration(v) : fmtM(v);
+  return `Angabe Betreiber (OSM): ${escapeHtml(txt)}`;
 }

@@ -1,13 +1,28 @@
-import { START_CITIES } from "../logic/cities";
-import { getState, setFilters, setState, subscribe } from "../state/store";
-import { DEFAULT_FILTERS, type Filters, type Sac } from "../types";
+import { tierCounts } from "../logic/filter";
+import { buildPlaceOptions, searchPlaces, type PlaceOption } from "../logic/places";
+import { getState, setFilters, subscribe } from "../state/store";
+import {
+  ALL_TIERS,
+  DEFAULT_FILTERS,
+  RADII_KM,
+  type Filters,
+  type NetLevel,
+  type Place,
+  type RouteType,
+  type Sac,
+  type StartPlace,
+  type Tier,
+} from "../types";
 import { escapeHtml } from "./format";
 import { ICON } from "./icons";
-import { SAC_COLOR, SAC_LABEL } from "./labels";
+import { NET_LEVEL_LABEL, SAC_COLOR, SAC_LABEL, TIER_HINT, TIER_LABEL, TYPE_LABEL } from "./labels";
 
 const SACS: Sac[] = ["T1", "T2", "T3", "T4", "T5", "T6"];
 const HOURS = [2, 3, 4, 5, 6, 8];
-const KMS = [25, 50, 75, 100, 150];
+const DIST_KM = [5, 10, 15, 20, 30];
+const ASCENT_M = [300, 500, 800, 1000, 1500];
+const TYPES: RouteType[] = ["loop", "one-way", "out-and-back"];
+const NETS: NetLevel[] = ["national", "regional", "lokal"];
 const MONTH_NAMES = [
   "Januar",
   "Februar",
@@ -29,22 +44,74 @@ export const LIST_LABEL: Record<Filters["list"], string> = {
   done: "Erledigt",
   open: "Noch nicht gemacht",
 };
+const KIND_LABEL: Record<StartPlace["kind"], string> = {
+  city: "Stadt",
+  station: "Bahnhof",
+  geo: "Standort",
+};
+const MAX_OPTIONS = 40;
+const nfInt = new Intl.NumberFormat("de-CH");
 
 const opt = (value: string, label: string) =>
   `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
 
 /** Reset all filters incl. the full-text query (also used by the list's empty state). */
 export function resetFilters(): void {
-  setState({ filters: { ...DEFAULT_FILTERS } });
+  setFilters({ ...DEFAULT_FILTERS, tiers: [...ALL_TIERS] });
 }
 
-export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): void {
+const toggleBtn = (cls: string, data: string, label: string, extra = "") =>
+  `<button type="button" class="tgl ${cls}" ${data} aria-pressed="false"${extra}>${label}</button>`;
+
+export function mountFilters(
+  el: HTMLElement,
+  searchInput: HTMLInputElement,
+  places: Promise<Place[]>,
+): void {
   const regions = [...new Set(getState().routes.map((r) => r.region))].sort((a, b) =>
     a.localeCompare(b, "de-CH"),
   );
   el.setAttribute("role", "search");
   el.setAttribute("aria-label", "Routen filtern");
   el.innerHTML = `
+    <div class="f-start" role="group" aria-labelledby="f-start-label">
+      <div class="f-start-row">
+        <div class="f-field f-start-field">
+          <label class="f-label" id="f-start-label" for="f-start">Start ab</label>
+          <div class="cb">
+            ${ICON.pin}
+            <input id="f-start" class="cb-input" type="text" role="combobox" autocomplete="off"
+              spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="f-start-list"
+              aria-describedby="f-start-hint" placeholder="Ort oder Bahnhof …" />
+            <button type="button" class="cb-clear" aria-label="Startort entfernen" hidden>${ICON.close}</button>
+            <ul class="cb-list" id="f-start-list" role="listbox" aria-label="Startorte" hidden></ul>
+          </div>
+        </div>
+        <div class="f-field f-radius-field">
+          <label class="f-label" for="f-radius">Umkreis</label>
+          <select id="f-radius" class="f-select">
+            ${RADII_KM.map((k) => opt(String(k), `${k} km`)).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="f-start-actions">
+        <button type="button" class="btn f-geo">${ICON.locate}Mein Standort</button>
+        <p class="f-hint" id="f-start-hint" aria-live="polite">Luftlinie zum Startpunkt der Route.</p>
+      </div>
+    </div>
+    <fieldset class="f-tiers">
+      <legend class="f-label">Quelle</legend>
+      <div class="tgl-row">
+        ${ALL_TIERS.map((t) =>
+          toggleBtn(
+            `tgl-tier tgl-tier-${t}`,
+            `data-tier="${t}"`,
+            `<span>${escapeHtml(TIER_LABEL[t])}</span><span class="tgl-n" aria-hidden="true"></span><span class="visually-hidden tgl-n-sr"></span>`,
+            ` title="${escapeHtml(TIER_HINT[t])}"`,
+          ),
+        ).join("")}
+      </div>
+    </fieldset>
     <fieldset class="f-sac">
       <legend class="f-label">Schwierigkeit <abbr title="Schweizer Alpen-Club">SAC</abbr></legend>
       <div class="sac-chips">
@@ -69,24 +136,40 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
         </select>
       </div>
     </div>
+    <div class="tgl-row f-quick" role="group" aria-label="Eigenschaften">
+      ${toggleBtn("tgl-flag", 'data-flag="view"', `${ICON.view}Aussicht`, ' title="Mindestens ein Aussichtspunkt oder benannter Gipfel am Weg"')}
+      ${toggleBtn("tgl-flag", 'data-flag="ptStart"', `${ICON.train}ÖV am Start`, ' title="Bahnhof oder Haltestelle beim Start"')}
+      ${toggleBtn("tgl-flag", 'data-flag="known"', `${ICON.award}Bekannt`, ' title="Mit Lexikon-Eintrag (Wikidata) oder kuratierter Klassiker"')}
+    </div>
     <details class="f-more">
       <summary><span>Weitere Filter</span><span class="f-more-count"></span>${ICON.chevron}</summary>
       <div class="f-more-body">
         <div class="f-row">
           <div class="f-field">
-            <label class="f-label" for="f-city">Ab Stadt</label>
-            <select id="f-city" class="f-select">
-              ${opt("", "keine")}${START_CITIES.map((c) => opt(c.id, c.name)).join("")}
+            <label class="f-label" for="f-dist">Distanz bis</label>
+            <select id="f-dist" class="f-select">
+              ${opt("", "egal")}${DIST_KM.map((k) => opt(String(k), `${k} km`)).join("")}
             </select>
           </div>
           <div class="f-field">
-            <label class="f-label" for="f-km">Luftlinie bis</label>
-            <select id="f-km" class="f-select">
-              ${opt("", "egal")}${KMS.map((k) => opt(String(k), `${k} km`)).join("")}
+            <label class="f-label" for="f-ascent">Aufstieg bis</label>
+            <select id="f-ascent" class="f-select">
+              ${opt("", "egal")}${ASCENT_M.map((m) => opt(String(m), `${nfInt.format(m)} m`)).join("")}
             </select>
           </div>
         </div>
-        <p class="f-hint" id="f-city-hint" hidden>Stadt wählen, um nach Luftlinie zu filtern.</p>
+        <fieldset>
+          <legend class="f-label">Routenform</legend>
+          <div class="tgl-row">
+            ${TYPES.map((t) => toggleBtn("tgl-type", `data-type="${t}"`, escapeHtml(TYPE_LABEL[t]))).join("")}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="f-label">Signalisiertes Netz</legend>
+          <div class="tgl-row">
+            ${NETS.map((n) => toggleBtn("tgl-net", `data-net="${n}"`, escapeHtml(NET_LEVEL_LABEL[n]))).join("")}
+          </div>
+        </fieldset>
         <div class="f-row">
           <div class="f-field">
             <label class="f-label" for="f-month">Monat</label>
@@ -112,35 +195,69 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
 `;
 
   const q = <T extends Element>(sel: string) => el.querySelector<T>(sel)!;
-  const chips = [...el.querySelectorAll<HTMLButtonElement>(".sac-chip")];
+  const qa = <T extends Element>(sel: string) => [...el.querySelectorAll<T>(sel)];
+  const chips = qa<HTMLButtonElement>(".sac-chip");
+  const tierBtns = qa<HTMLButtonElement>(".tgl-tier");
+  const flagBtns = qa<HTMLButtonElement>(".tgl-flag");
+  const typeBtns = qa<HTMLButtonElement>(".tgl-type");
+  const netBtns = qa<HTMLButtonElement>(".tgl-net");
   const selDuration = q<HTMLSelectElement>("#f-duration");
   const selRegion = q<HTMLSelectElement>("#f-region");
-  const selCity = q<HTMLSelectElement>("#f-city");
-  const selKm = q<HTMLSelectElement>("#f-km");
+  const selRadius = q<HTMLSelectElement>("#f-radius");
+  const selDist = q<HTMLSelectElement>("#f-dist");
+  const selAscent = q<HTMLSelectElement>("#f-ascent");
   const selMonth = q<HTMLSelectElement>("#f-month");
   const selList = q<HTMLSelectElement>("#f-list");
   const family = q<HTMLInputElement>("#f-family");
   const familyHint = q<HTMLElement>("#f-family-hint");
-  const cityHint = q<HTMLElement>("#f-city-hint");
+  const startHint = q<HTMLElement>("#f-start-hint");
+  const geoBtn = q<HTMLButtonElement>(".f-geo");
   const more = q<HTMLDetailsElement>(".f-more");
   const moreCount = q<HTMLElement>(".f-more-count");
 
   const num = (v: string) => (v === "" ? null : Number(v));
+  const toggleIn = <T>(list: T[], v: T, order: T[]): T[] => {
+    const next = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+    return order.filter((x) => next.includes(x));
+  };
 
   chips.forEach((c) =>
-    c.addEventListener("click", () => {
-      const s = c.dataset.sac as Sac;
-      const cur = getState().filters.sac;
-      const next = cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s];
-      setFilters({ sac: SACS.filter((x) => next.includes(x)) });
+    c.addEventListener("click", () =>
+      setFilters({ sac: toggleIn(getState().filters.sac, c.dataset.sac as Sac, SACS) }),
+    ),
+  );
+  tierBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const next = toggleIn(getState().filters.tiers, b.dataset.tier as Tier, ALL_TIERS);
+      // at least one source stays on: switching off the last one shows that source only
+      setFilters({ tiers: next.length ? next : [b.dataset.tier as Tier] });
     }),
+  );
+  flagBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = b.dataset.flag as "view" | "ptStart" | "known";
+      setFilters({ [k]: !getState().filters[k] });
+    }),
+  );
+  typeBtns.forEach((b) =>
+    b.addEventListener("click", () =>
+      setFilters({ types: toggleIn(getState().filters.types, b.dataset.type as RouteType, TYPES) }),
+    ),
+  );
+  netBtns.forEach((b) =>
+    b.addEventListener("click", () =>
+      setFilters({
+        networks: toggleIn(getState().filters.networks, b.dataset.net as NetLevel, NETS),
+      }),
+    ),
   );
   selDuration.addEventListener("change", () =>
     setFilters({ maxDurationH: num(selDuration.value) }),
   );
   selRegion.addEventListener("change", () => setFilters({ region: selRegion.value || null }));
-  selCity.addEventListener("change", () => setFilters({ fromCity: selCity.value || null }));
-  selKm.addEventListener("change", () => setFilters({ maxCityKm: num(selKm.value) }));
+  selRadius.addEventListener("change", () => setFilters({ radiusKm: Number(selRadius.value) }));
+  selDist.addEventListener("change", () => setFilters({ maxDistanceKm: num(selDist.value) }));
+  selAscent.addEventListener("change", () => setFilters({ maxAscentM: num(selAscent.value) }));
   selMonth.addEventListener("change", () => setFilters({ month: num(selMonth.value) }));
   selList.addEventListener("change", () => setFilters({ list: selList.value as Filters["list"] }));
   family.addEventListener("change", () => setFilters({ family: family.checked }));
@@ -149,7 +266,7 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
   let timer: number | undefined;
   searchInput.addEventListener("input", () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => setFilters({ query: searchInput.value.trim() }), 150);
+    timer = window.setTimeout(() => setFilters({ query: searchInput.value.trim() }), 180);
   });
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -158,26 +275,80 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
     }
   });
 
+  const startBox = mountStartCombobox(el, places);
+
+  /* ---------- own position: only on explicit click, stays in this browser ---------- */
+  geoBtn.addEventListener("click", () => {
+    if (!("geolocation" in navigator)) {
+      startHint.textContent =
+        "Standort ist in diesem Browser nicht verfügbar – bitte Ort eingeben.";
+      return;
+    }
+    geoBtn.disabled = true;
+    geoBtn.setAttribute("aria-busy", "true");
+    startHint.textContent = "Standort wird ermittelt …";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        geoBtn.disabled = false;
+        geoBtn.removeAttribute("aria-busy");
+        const { latitude: lat, longitude: lon } = pos.coords;
+        const inCh = lat > 45.7 && lat < 47.9 && lon > 5.8 && lon < 10.6;
+        setFilters({ start: { name: "Mein Standort", lat, lon, kind: "geo" } });
+        startHint.textContent = inCh
+          ? "Standort gesetzt (nur lokal verwendet, nicht gespeichert)."
+          : "Standort liegt ausserhalb der Schweiz – evtl. keine Routen im Umkreis.";
+      },
+      (err) => {
+        geoBtn.disabled = false;
+        geoBtn.removeAttribute("aria-busy");
+        startHint.textContent =
+          err.code === err.PERMISSION_DENIED
+            ? "Standortzugriff nicht erlaubt – bitte Ort oder Bahnhof eingeben."
+            : "Standort nicht ermittelbar – bitte Ort oder Bahnhof eingeben.";
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+    );
+  });
+
   const secondaryActive = (f: Filters) =>
+    (f.maxDistanceKm != null ? 1 : 0) +
+    (f.maxAscentM != null ? 1 : 0) +
+    (f.types.length ? 1 : 0) +
+    (f.networks.length ? 1 : 0) +
     (f.month != null ? 1 : 0) +
-    (f.fromCity && f.maxCityKm != null ? 1 : 0) +
     (f.family ? 1 : 0) +
     (f.list !== "all" ? 1 : 0);
 
+  const pressed = (b: HTMLElement, on: boolean) => b.setAttribute("aria-pressed", String(on));
+
+  function syncCounts(): void {
+    const { routes, filters, user } = getState();
+    const counts = tierCounts(routes, filters, user);
+    tierBtns.forEach((b) => {
+      const n = counts[b.dataset.tier as Tier];
+      b.querySelector(".tgl-n")!.textContent = nfInt.format(n);
+      b.querySelector(".tgl-n-sr")!.textContent = ` (${nfInt.format(n)} Routen)`;
+    });
+  }
+
   function sync(): void {
     const { filters: f, routes } = getState();
-    chips.forEach((c) =>
-      c.setAttribute("aria-pressed", String(f.sac.includes(c.dataset.sac as Sac))),
-    );
+    chips.forEach((c) => pressed(c, f.sac.includes(c.dataset.sac as Sac)));
+    tierBtns.forEach((b) => pressed(b, f.tiers.includes(b.dataset.tier as Tier)));
+    flagBtns.forEach((b) => pressed(b, !!f[b.dataset.flag as "view" | "ptStart" | "known"]));
+    typeBtns.forEach((b) => pressed(b, f.types.includes(b.dataset.type as RouteType)));
+    netBtns.forEach((b) => pressed(b, f.networks.includes(b.dataset.net as NetLevel)));
     selDuration.value = f.maxDurationH == null ? "" : String(f.maxDurationH);
     selRegion.value = f.region ?? "";
-    selCity.value = f.fromCity ?? "";
-    selKm.value = f.maxCityKm == null ? "" : String(f.maxCityKm);
+    selRadius.value = String(f.radiusKm);
+    selDist.value = f.maxDistanceKm == null ? "" : String(f.maxDistanceKm);
+    selAscent.value = f.maxAscentM == null ? "" : String(f.maxAscentM);
     selMonth.value = f.month == null ? "" : String(f.month);
     selList.value = f.list;
-    cityHint.hidden = !(f.maxCityKm != null && !f.fromCity);
+    startBox.sync(f.start);
+    if (!f.start && !geoBtn.disabled) startHint.textContent = "Luftlinie zum Startpunkt der Route.";
+    pressed(geoBtn, f.start?.kind === "geo");
 
-    // family: disabled while no route carries a checked value
     const anyFamilyData = routes.some((r) => r.family_friendly != null);
     family.disabled = !anyFamilyData && !f.family;
     family.checked = f.family;
@@ -187,6 +358,7 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
 
     const n = secondaryActive(f);
     moreCount.textContent = n ? `${n} aktiv` : "";
+    syncCounts();
 
     if (document.activeElement !== searchInput && searchInput.value.trim() !== f.query)
       searchInput.value = f.query;
@@ -198,5 +370,144 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
   if (secondaryActive(getState().filters)) more.open = true;
   subscribe((s, prev) => {
     if (s.filters !== prev.filters || s.routes !== prev.routes) sync();
+    else if (s.user !== prev.user && s.filters.list !== "all") syncCounts();
   });
+}
+
+/**
+ * "Start ab" combobox (WAI-ARIA 1.2 combobox with listbox popup, list autocomplete).
+ * Keyboard: ↓/↑ move, Enter selects, Esc closes (2nd Esc restores the text), Home/End in the input.
+ */
+function mountStartCombobox(
+  root: HTMLElement,
+  placesP: Promise<Place[]>,
+): { sync: (start: StartPlace | null) => void } {
+  const input = root.querySelector<HTMLInputElement>("#f-start")!;
+  const list = root.querySelector<HTMLUListElement>("#f-start-list")!;
+  const clear = root.querySelector<HTMLButtonElement>(".cb-clear")!;
+  let options: PlaceOption[] = buildPlaceOptions([]);
+  let shown: PlaceOption[] = [];
+  let active = -1;
+  let current: StartPlace | null = null;
+
+  placesP
+    .then((p) => {
+      options = buildPlaceOptions(p);
+      if (!list.hidden) render(input.value);
+    })
+    .catch(() => {
+      /* keep the 9 cities */
+    });
+
+  const isOpen = () => !list.hidden;
+  function open(): void {
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+  function close(): void {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+  function render(query: string): void {
+    shown = searchPlaces(options, query, MAX_OPTIONS);
+    active = -1;
+    input.removeAttribute("aria-activedescendant");
+    list.innerHTML = shown.length
+      ? shown
+          .map((o, i) => {
+            const sel = current?.name === o.name && current.kind === o.kind;
+            return `<li role="option" id="f-start-opt-${i}" class="cb-opt" data-i="${i}" aria-selected="${sel}">
+              <span class="cb-name">${escapeHtml(o.name)}</span><span class="cb-kind">${KIND_LABEL[o.kind]}</span></li>`;
+          })
+          .join("")
+      : `<li class="cb-empty" role="presentation">Kein Ort gefunden</li>`;
+    open();
+  }
+  function setActive(i: number): void {
+    if (!shown.length) return;
+    active = (i + shown.length) % shown.length;
+    list.querySelectorAll(".cb-opt.is-active").forEach((x) => x.classList.remove("is-active"));
+    const li = list.querySelector<HTMLElement>(`#f-start-opt-${active}`);
+    li?.classList.add("is-active");
+    input.setAttribute("aria-activedescendant", `f-start-opt-${active}`);
+    li?.scrollIntoView({ block: "nearest" });
+  }
+  function choose(o: PlaceOption): void {
+    close();
+    setFilters({ start: { name: o.name, lat: o.lat, lon: o.lon, kind: o.kind } });
+    input.value = o.name;
+  }
+  function restore(): void {
+    input.value = current?.name ?? "";
+  }
+
+  input.addEventListener("input", () => render(input.value));
+  input.addEventListener("focus", () => input.select());
+  input.addEventListener("click", () => {
+    if (!isOpen()) render(input.value === current?.name ? "" : input.value);
+  });
+  input.addEventListener("keydown", (e) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (!isOpen()) render(input.value === current?.name ? "" : input.value);
+        setActive(active + 1);
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (!isOpen()) render(input.value === current?.name ? "" : input.value);
+        setActive(active < 0 ? shown.length - 1 : active - 1);
+        break;
+      case "Enter":
+        if (isOpen()) {
+          e.preventDefault();
+          const o = shown[active >= 0 ? active : 0];
+          if (o && input.value.trim()) choose(o);
+          else if (!input.value.trim()) {
+            close();
+            setFilters({ start: null });
+          }
+        }
+        break;
+      case "Escape":
+        if (isOpen()) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+        } else if (input.value !== (current?.name ?? "")) {
+          e.preventDefault();
+          restore();
+        }
+        break;
+      case "Tab":
+        close();
+        break;
+    }
+  });
+  input.addEventListener("blur", () => {
+    close();
+    if (!input.value.trim() && current) setFilters({ start: null });
+    else restore();
+  });
+  // mousedown: keep focus in the input so blur does not close before the click lands
+  list.addEventListener("mousedown", (e) => e.preventDefault());
+  list.addEventListener("click", (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>(".cb-opt");
+    if (li) choose(shown[Number(li.dataset.i)]);
+  });
+  clear.addEventListener("click", () => {
+    setFilters({ start: null });
+    input.value = "";
+    input.focus();
+  });
+
+  return {
+    sync(start) {
+      current = start;
+      clear.hidden = !start;
+      if (document.activeElement !== input) restore();
+    },
+  };
 }

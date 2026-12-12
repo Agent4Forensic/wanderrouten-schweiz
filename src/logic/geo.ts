@@ -1,5 +1,4 @@
 import type { Route } from "../types";
-import { START_CITIES } from "./cities";
 
 const R_EARTH_KM = 6371.0088;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -38,10 +37,46 @@ export function fmtLv95(v: number): string {
   return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
 }
 
-/** Air-line km from a START_CITIES entry to route.start; null if unknown. */
-export function distanceFromCity(route: Route, cityId: string | null): number | null {
-  if (!cityId || !route.start) return null;
-  const c = START_CITIES.find((x) => x.id === cityId);
-  if (!c) return null;
-  return haversineKm(c.lat, c.lon, route.start.lat, route.start.lon);
+/** Air-line km from a place to route.start; null if either is unknown. */
+export function distanceFromPlace(
+  route: Route,
+  place: { lat: number; lon: number } | null,
+): number | null {
+  if (!place || !route.start) return null;
+  return haversineKm(place.lat, place.lon, route.start.lat, route.start.lon);
+}
+
+/** Geodesic circle (destination-point formula) as a closed [lon, lat] ring. */
+export function circleRing(
+  lat: number,
+  lon: number,
+  radiusKm: number,
+  steps = 96,
+): [number, number][] {
+  const d = radiusKm / R_EARTH_KM;
+  const p1 = rad(lat);
+  const l1 = rad(lon);
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const brg = (2 * Math.PI * (i % steps)) / steps;
+    const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(brg));
+    const l2 =
+      l1 +
+      Math.atan2(
+        Math.sin(brg) * Math.sin(d) * Math.cos(p1),
+        Math.cos(d) - Math.sin(p1) * Math.sin(p2),
+      );
+    ring.push([(l2 * 180) / Math.PI, (p2 * 180) / Math.PI]);
+  }
+  return ring;
+}
+
+/** map.geo.admin.ch link centred on a WGS84 point (format as pipeline/links.py). */
+export function mapGeoAdminUrl(lat: number, lon: number, zoom = 8): string {
+  const { E, N } = wgs84ToLv95(lat, lon);
+  return (
+    "https://map.geo.admin.ch/#/map?lang=de" +
+    `&center=${Math.round(E)},${Math.round(N)}&z=${zoom}` +
+    "&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe"
+  );
 }

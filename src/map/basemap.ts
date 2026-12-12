@@ -1,4 +1,4 @@
-import type { StyleSpecification } from "maplibre-gl";
+import type { RasterDEMSourceSpecification, StyleSpecification } from "maplibre-gl";
 
 /** swisstopo WMTS in Web-Mercator (EPSG:3857). Free use under OGD terms, attribution required. */
 const WMTS = "https://wmts.geo.admin.ch/1.0.0";
@@ -13,6 +13,18 @@ export type BaseLayer = "landeskarte" | "luftbild";
 /** Switzerland incl. a small margin, [W, S, E, N]. */
 export const SWISS_BOUNDS: [number, number, number, number] = [5.7, 45.7, 10.7, 47.95];
 
+const TERRAIN_ATTR =
+  'Relief: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>';
+
+const dem = (maxzoom: number): RasterDEMSourceSpecification => ({
+  type: "raster-dem",
+  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+  encoding: "terrarium",
+  tileSize: 256,
+  maxzoom,
+  attribution: TERRAIN_ATTR,
+});
+
 export function createStyle(): StyleSpecification {
   return {
     version: 8,
@@ -23,6 +35,7 @@ export function createStyle(): StyleSpecification {
         tileSize: 256,
         bounds: SWISSTOPO_COVERAGE,
         minzoom: 0,
+        // native up to z18 (1:10'000 detail); above, MapLibre over-zooms the z18 tiles
         maxzoom: 18,
         attribution: SWISSTOPO_ATTR,
       },
@@ -31,7 +44,7 @@ export function createStyle(): StyleSpecification {
         tiles: [`${WMTS}/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg`],
         tileSize: 256,
         bounds: SWISSTOPO_COVERAGE,
-        maxzoom: 19,
+        maxzoom: 20,
         attribution: SWISSTOPO_ATTR,
       },
       wanderwege: {
@@ -43,16 +56,11 @@ export function createStyle(): StyleSpecification {
         maxzoom: 18,
         attribution: SWISSTOPO_ATTR,
       },
-      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles".
-      terrain: {
-        type: "raster-dem",
-        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-        encoding: "terrarium",
-        tileSize: 256,
-        maxzoom: 15,
-        attribution:
-          'Relief: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>',
-      },
+      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles". z13 is enough for the
+      // 3D mesh (≈ 15 m/px) and keeps loading and software rendering acceptable; MapLibre over-zooms.
+      terrain: dem(13),
+      // separate source for the 2D hillshade (MapLibre advises against sharing it with terrain)
+      hillshade: dem(12),
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#e9ece6" } },
@@ -67,8 +75,34 @@ export function createStyle(): StyleSpecification {
         id: "wanderwege",
         type: "raster",
         source: "wanderwege",
-        paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.45, 11, 0.9] },
+        minzoom: 7,
+        paint: {
+          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.35, 10, 0.7, 13, 0.9],
+        },
+      },
+      // subtle 2D relief shading (toggle "Schattierung"); mainly useful on the aerial image
+      {
+        id: "hillshade",
+        type: "hillshade",
+        source: "hillshade",
+        layout: { visibility: "none" },
+        paint: {
+          "hillshade-exaggeration": 0.35,
+          "hillshade-shadow-color": "rgba(40, 40, 30, 0.55)",
+          "hillshade-highlight-color": "rgba(255, 255, 255, 0.25)",
+          "hillshade-accent-color": "rgba(40, 40, 30, 0.2)",
+        },
       },
     ],
+    // horizon and haze for the 3D view (only visible when the map is tilted)
+    sky: {
+      "sky-color": "#a9c8e6",
+      "horizon-color": "#e7eef3",
+      "fog-color": "#eef1ec",
+      "sky-horizon-blend": 0.6,
+      "horizon-fog-blend": 0.7,
+      "fog-ground-blend": 0.85,
+      "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 12, 0.3],
+    },
   };
 }

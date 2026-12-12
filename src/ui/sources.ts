@@ -1,4 +1,4 @@
-import type { Route } from "../types";
+import type { Route, RouteDetail } from "../types";
 import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import {
   FIELD_LABEL,
@@ -63,9 +63,23 @@ export function fieldValue(route: Route, field: string): string {
         : route.family_friendly
           ? "ja (Schätzung)"
           : "nein (Schätzung)";
+    case "official":
+      return officialText(route.official) ?? "–";
     default:
       return "–";
   }
+}
+
+/** "52,0 km · 1'550 m auf · 1'300 m ab" from the operator figures; null if none. */
+export function officialText(o: Route["official"]): string | null {
+  if (!o) return null;
+  const parts = [
+    o.distance_km != null ? fmtKm(o.distance_km) : null,
+    o.duration_h != null ? fmtDuration(o.duration_h) : null,
+    o.ascent_m != null ? `${fmtM(o.ascent_m)} auf` : null,
+    o.descent_m != null ? `${fmtM(o.descent_m)} ab` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
 }
 
 const fmtDate = (iso: string): string => {
@@ -74,11 +88,12 @@ const fmtDate = (iso: string): string => {
 };
 
 /** "Quellen & Prüfstatus" panel as HTML (all data escaped). */
-export function sourcesHtml(route: Route): string {
-  const rows = route.sources.filter((s) => !UNCHECKED.has(s.field));
+export function sourcesHtml(route: Route, detail: RouteDetail | null): string {
+  const sources = detail?.sources ?? [];
+  const rows = sources.filter((s) => !UNCHECKED.has(s.field));
   // season / family are always listed last: estimates (DECISIONS 39) or explicitly unchecked
   for (const f of UNCHECKED) {
-    const s = route.sources.find((x) => x.field === f);
+    const s = sources.find((x) => x.field === f);
     rows.push(s ?? { field: f, url: "", retrieved: "", note: "keine offene Quelle – ungeprüft" });
   }
   const body = rows
@@ -117,6 +132,7 @@ export function sourcesHtml(route: Route): string {
         ${escapeHtml(VERIFICATION_HINT[route.verification])}</p>
       <p>Verlauf: <strong>${escapeHtml(METHOD_LABEL[route.track_method])}</strong>. ${escapeHtml(METHOD_HINT[route.track_method])}</p>
       ${relLine}
+      ${detail ? "" : `<p class="src-loading">Quellenangaben werden geladen …</p>`}
       ${
         rows.length
           ? `<div role="table" class="src-table" aria-label="Quellen je Feld">

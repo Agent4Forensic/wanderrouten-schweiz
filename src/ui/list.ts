@@ -1,38 +1,44 @@
-import { START_CITIES } from "../logic/cities";
-import { activeFilterCount, filterRoutes } from "../logic/filter";
-import { distanceFromCity, fmtLv95, wgs84ToLv95 } from "../logic/geo";
-import { distanceSortFallsBack, sortRoutes } from "../logic/sort";
+import { filterChips, removeChip } from "../logic/chips";
+import { activeFilterCount, filterRoutes, seasonCovers, viewCount } from "../logic/filter";
+import { distanceFromPlace, fmtLv95, mapGeoAdminUrl, wgs84ToLv95 } from "../logic/geo";
+import { nearSortFallsBack, sortRoutes } from "../logic/sort";
 import {
   getState,
   MAX_COMPARE,
+  setFilters,
   setState,
   subscribe,
   toggleCompare,
   updateUser,
 } from "../state/store";
 import type { State } from "../state/store";
-import type { Route, SortKey, UserRouteData } from "../types";
+import { RADII_KM, type Route, type SortKey, type UserRouteData } from "../types";
 import { resetFilters } from "./filters";
-import { seasonCovers } from "../logic/filter";
 import { escapeHtml, fmtDuration, fmtKm, fmtM, MONTHS } from "./format";
 import { ICON, stars } from "./icons";
 import {
-  METHOD_LABEL,
+  NETWORK_LABEL,
   SAC_COLOR,
   SAC_LABEL,
   SAC_UNKNOWN_COLOR,
+  TIER_HINT,
   TYPE_LABEL,
   VERIFICATION_HINT,
   VERIFICATION_LABEL,
 } from "./labels";
 import { showToast } from "./toast";
 
+/** Cards rendered per page (never thousands at once). */
+export const PAGE_SIZE = 50;
+
 const SORT_LABEL: Record<SortKey, string> = {
-  name: "Name",
-  distance: "Entfernung",
+  relevance: "Relevanz",
+  near: "Nähe zum Start",
   duration: "Gehzeit",
   difficulty: "Schwierigkeit",
   ascent: "Aufstieg",
+  length: "Distanz",
+  name: "Name",
 };
 
 const dateFmt = new Intl.DateTimeFormat("de-CH", {
@@ -41,10 +47,22 @@ const dateFmt = new Intl.DateTimeFormat("de-CH", {
   year: "numeric",
 });
 const kmFmt = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+const intFmt = new Intl.NumberFormat("de-CH");
 
 export function fmtDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
+}
+
+/** Source badge: "Empfohlen" (title = why), "SchweizMobil 44 · regional" or "OSM-Route". */
+export function tierBadge(r: Route): string {
+  if (r.tier === "empfohlen")
+    return `<span class="tier tier-empfohlen" title="${escapeHtml(r.why ?? TIER_HINT.empfohlen)}">${ICON.award}Empfohlen</span>`;
+  if (r.tier === "schweizmobil") {
+    const net = r.network ? ` · ${NETWORK_LABEL[r.network]}` : "";
+    return `<span class="tier tier-schweizmobil" title="${escapeHtml(TIER_HINT.schweizmobil)}">${ICON.signpost}SchweizMobil${r.ref ? ` ${escapeHtml(r.ref)}` : ""}${net}</span>`;
+  }
+  return `<span class="tier tier-osm" title="${escapeHtml(TIER_HINT.osm)}">OSM-Route</span>`;
 }
 
 /** SAC badge HTML (shared with compare). */
@@ -102,16 +120,18 @@ function userBadges(r: Route, u: UserRouteData | undefined): string {
   </div>`;
 }
 
-function card(r: Route, s: State, cityName: string | null): string {
+function card(r: Route, s: State): string {
   const u = s.user[r.id];
   const bookmarked = !!u?.bookmarked;
   const inCompare = s.compareIds.includes(r.id);
   const id = escapeHtml(r.id);
   const titleId = `rc-t-${id}`;
   const sub = [r.region, r.canton.join(", "), TYPE_LABEL[r.type]].filter(Boolean).join(" · ");
-  const dist = cityName ? distanceFromCity(r, s.filters.fromCity) : null;
+  const st = s.filters.start;
+  const dist = st ? distanceFromPlace(r, st) : null;
   const lv = r.start ? wgs84ToLv95(r.start.lat, r.start.lon) : null;
-  const mapLink = r.links?.map_geo_admin;
+  const mapLink = r.start ? mapGeoAdminUrl(r.start.lat, r.start.lon, 9) : null;
+  const views = viewCount(r);
   const classes = ["route-card"];
   if (r.id === s.selectedId) classes.push("is-selected");
   if (r.id === s.hoverId) classes.push("is-hover");
@@ -126,15 +146,20 @@ function card(r: Route, s: State, cityName: string | null): string {
     </div>
     <p class="rc-sub">${escapeHtml(sub)}${
       dist != null
-        ? ` <span class="rc-dist">· ${kmFmt.format(dist)} km Luftlinie ab ${escapeHtml(cityName!)}</span>`
+        ? ` <span class="rc-dist">· ${kmFmt.format(dist)} km ab ${escapeHtml(st!.name)}</span>`
         : ""
     }</p>
     <div class="rc-meta">
-      <span class="chip verif verif-${r.verification}" title="${escapeHtml(VERIFICATION_HINT[r.verification])}">${VERIFICATION_LABEL[r.verification]}</span>
-      <span class="rc-method">${escapeHtml(METHOD_LABEL[r.track_method])}</span>
+      ${tierBadge(r)}
+      ${r.wikidata && r.tier !== "empfohlen" ? `<span class="chip rc-known" title="Mit Lexikon-Eintrag (Wikidata)">bekannt</span>` : ""}
+      ${r.verification === "unverified" ? `<span class="chip verif verif-unverified" title="${escapeHtml(VERIFICATION_HINT.unverified)}">${VERIFICATION_LABEL.unverified}</span>` : ""}
       ${r.track_method === "routed" ? `<span class="chip rc-routed" title="Verlauf im Wegnetz geroutet, nicht aus einer offiziellen Route – Sichtprüfung offen">${ICON.route}Verlauf geroutet</span>` : ""}
     </div>
     ${figures(r)}
+    <ul class="rc-facts">
+      <li class="${r.pt_start ? "" : "muted"}">${ICON.train}<span>${r.pt_start ? `<span class="visually-hidden">ÖV am Start: </span>${escapeHtml(r.pt_start)}` : "keine Haltestelle beim Start"}</span></li>
+      ${views ? `<li>${ICON.view}<span>${views} ${views === 1 ? "Aussichtspunkt/Gipfel" : "Aussichtspunkte/Gipfel"}</span></li>` : ""}
+    </ul>
     ${seasonBar(r)}
     ${userBadges(r, u)}
     <div class="rc-foot">
@@ -146,7 +171,7 @@ function card(r: Route, s: State, cityName: string | null): string {
       <span class="rc-actions">
         ${
           mapLink
-            ? `<a class="btn btn-icon rc-geo" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener" aria-label="${escapeHtml(r.name)} auf map.geo.admin.ch öffnen (neues Fenster)" title="map.geo.admin.ch">${ICON.external}</a>`
+            ? `<a class="btn btn-icon rc-geo" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener" aria-label="Start von ${escapeHtml(r.name)} auf map.geo.admin.ch öffnen (neues Fenster)" title="map.geo.admin.ch">${ICON.external}</a>`
             : ""
         }
         <button type="button" class="btn rc-compare" data-action="compare" aria-pressed="${inCompare}"
@@ -169,31 +194,87 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
           .join("")}
       </select>
     </div>
-    <p class="f-hint lt-hint" id="sort-hint" hidden>Entfernung braucht eine Startstadt (Weitere Filter) – sortiert nach Name.</p>`;
+    <p class="f-hint lt-hint" id="sort-hint" hidden>„Nähe“ braucht einen Startort (Start ab) – sortiert nach Relevanz.</p>
+    <ul class="lt-chips" aria-label="Aktive Filter" hidden></ul>`;
   const count = toolbarEl.querySelector<HTMLElement>("#result-count")!;
   const sortSel = toolbarEl.querySelector<HTMLSelectElement>("#sort-select")!;
   const sortHint = toolbarEl.querySelector<HTMLElement>("#sort-hint")!;
   const resetBtn = toolbarEl.querySelector<HTMLButtonElement>(".lt-reset")!;
+  const chipList = toolbarEl.querySelector<HTMLUListElement>(".lt-chips")!;
   resetBtn.addEventListener("click", () => {
     resetFilters();
     document.querySelector<HTMLInputElement>("#search")?.focus();
   });
   sortSel.addEventListener("change", () => setState({ sort: sortSel.value as SortKey }));
+  chipList.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-chip]");
+    if (!b) return;
+    const all = [...chipList.querySelectorAll<HTMLButtonElement>("[data-chip]")];
+    const idx = all.indexOf(b);
+    setFilters(removeChip(getState().filters, b.dataset.chip!));
+    // keep keyboard focus in the chip row (next chip, else the search field)
+    const next = chipList.querySelectorAll<HTMLButtonElement>("[data-chip]");
+    (
+      next[Math.min(idx, next.length - 1)] ?? document.querySelector<HTMLElement>("#search")
+    )?.focus();
+  });
   const scroller = (): HTMLElement | null => listEl.closest<HTMLElement>(".panel");
 
-  function render(): void {
-    const s = getState();
-    const shown = sortRoutes(filterRoutes(s.routes, s.filters, s.user), s.sort, s.filters);
-    const cityName = START_CITIES.find((c) => c.id === s.filters.fromCity)?.name ?? null;
+  let shown: Route[] = [];
+  let limit = PAGE_SIZE;
 
+  const moreItem = (): string => {
+    const rest = shown.length - limit;
+    if (rest <= 0) return "";
+    const n = Math.min(PAGE_SIZE, rest);
+    return `<li class="list-more"><button type="button" class="btn list-more-btn" data-action="more">Weitere ${n} anzeigen <span class="muted">(${intFmt.format(rest)} übrig)</span></button></li>`;
+  };
+
+  function emptyHtml(s: State): string {
+    const st = s.filters.start;
+    const bigger = st ? RADII_KM.find((k) => k > s.filters.radiusKm) : undefined;
+    return `<li class="list-empty">
+      <p><strong>Keine Route passt.</strong><br>${
+        st
+          ? `Im Umkreis von ${s.filters.radiusKm} km ab ${escapeHtml(st.name)} liegt kein passender Start.`
+          : "Filter lockern oder zurücksetzen."
+      }</p>
+      ${bigger ? `<button type="button" class="btn" data-action="radius" data-km="${bigger}">Umkreis auf ${bigger} km erweitern</button>` : ""}
+      <button type="button" class="btn btn-primary" data-action="reset">${ICON.reset}Filter zurücksetzen</button>
+    </li>`;
+  }
+
+  /** Recompute the result list (filters, sort, routes changed). */
+  function compute(): void {
+    const s = getState();
+    shown = sortRoutes(filterRoutes(s.routes, s.filters, s.user), s.sort, s.filters);
+  }
+
+  function renderToolbar(): void {
+    const s = getState();
     sortSel.value = s.sort;
-    sortHint.hidden = !distanceSortFallsBack(s.sort, s.filters);
+    sortHint.hidden = !nearSortFallsBack(s.sort, s.filters);
     resetBtn.hidden = activeFilterCount(s.filters) === 0 && !s.filters.query;
     const total = s.routes.length;
-    count.textContent =
-      shown.length === total ? `${total} Routen` : `${shown.length} von ${total} Routen`;
+    const st = s.filters.start;
+    const base =
+      shown.length === total
+        ? `${intFmt.format(total)} Routen`
+        : `${intFmt.format(shown.length)} von ${intFmt.format(total)} Routen`;
+    count.textContent = st ? `${base} · ${s.filters.radiusKm} km ab ${st.name}` : base;
+    const chips = filterChips(s.filters);
+    chipList.hidden = chips.length === 0;
+    chipList.innerHTML = chips
+      .map(
+        (c) =>
+          `<li><button type="button" class="fchip" data-chip="${escapeHtml(c.key)}" aria-label="Filter entfernen: ${escapeHtml(c.label)}"><span>${escapeHtml(c.label)}</span>${ICON.close}</button></li>`,
+      )
+      .join("");
+  }
 
-    // keep focus and scroll position across the rebuild
+  /** Rebuild the rendered cards (0..limit), keeping focus and scroll position. */
+  function render(): void {
+    const s = getState();
     const active = document.activeElement as HTMLElement | null;
     const focusLi = active && listEl.contains(active) ? active.closest<HTMLElement>("li") : null;
     const focusKey = focusLi ? { id: focusLi.dataset.id, action: active!.dataset.action } : null;
@@ -201,22 +282,67 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
     const top = sc?.scrollTop ?? 0;
 
     listEl.innerHTML = shown.length
-      ? shown.map((r) => card(r, s, cityName)).join("")
-      : `<li class="list-empty">
-          <p><strong>Keine Route passt.</strong><br>Filter lockern oder zurücksetzen.</p>
-          <button type="button" class="btn btn-primary" data-action="reset">${ICON.reset}Filter zurücksetzen</button>
-        </li>`;
+      ? shown
+          .slice(0, limit)
+          .map((r) => card(r, s))
+          .join("") + moreItem()
+      : emptyHtml(s);
 
     if (sc) sc.scrollTop = top;
     if (focusKey) {
-      const li = [...listEl.querySelectorAll<HTMLElement>("li[data-id]")].find(
-        (x) => x.dataset.id === focusKey.id,
-      );
+      const li = focusKey.id
+        ? listEl.querySelector<HTMLElement>(`li[data-id="${CSS.escape(focusKey.id)}"]`)
+        : listEl.querySelector<HTMLElement>("li.list-more");
       const target =
         (focusKey.action && li?.querySelector<HTMLElement>(`[data-action="${focusKey.action}"]`)) ||
         li?.querySelector<HTMLElement>(".rc-main");
       target?.focus({ preventScroll: true });
     }
+    observeMore();
+  }
+
+  /** Append the next page without touching the rendered cards. */
+  function loadMore(focusFirst: boolean): void {
+    if (limit >= shown.length) return;
+    const s = getState();
+    const from = limit;
+    limit = Math.min(shown.length, limit + PAGE_SIZE);
+    const moreLi = listEl.querySelector("li.list-more");
+    const html = shown
+      .slice(from, limit)
+      .map((r) => card(r, s))
+      .join("");
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html + moreItem();
+    const firstNew = tpl.content.firstElementChild as HTMLElement | null;
+    moreLi?.replaceWith(tpl.content);
+    if (focusFirst)
+      firstNew?.querySelector<HTMLElement>(".rc-main")?.focus({ preventScroll: false });
+    observeMore();
+  }
+
+  // auto-load when the "more" button comes near the visible area (the button stays for keyboard
+  // users). Root = the panel when it scrolls itself (desktop), else the viewport (mobile).
+  let io: IntersectionObserver | null = null;
+  let ioRoot: Element | null | undefined;
+  function observeMore(): void {
+    if (typeof IntersectionObserver !== "function") return;
+    const sc = scroller();
+    const ov = sc ? getComputedStyle(sc).overflowY : "";
+    const root = sc && (ov === "auto" || ov === "scroll") ? sc : null;
+    if (!io || root !== ioRoot) {
+      io?.disconnect();
+      ioRoot = root;
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((en) => en.isIntersecting)) loadMore(false);
+        },
+        { root, rootMargin: "0px 0px 400px 0px" },
+      );
+    }
+    io.disconnect();
+    const more = listEl.querySelector("li.list-more");
+    if (more) io.observe(more);
   }
 
   function setMarker(cls: string, prevId: string | null, id: string | null): void {
@@ -230,6 +356,14 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
     const action = t.dataset.action;
     if (action === "reset") {
       resetFilters();
+      return;
+    }
+    if (action === "more") {
+      loadMore(true);
+      return;
+    }
+    if (action === "radius") {
+      setFilters({ radiusKm: Number(t.dataset.km) });
       return;
     }
     const id = t.closest<HTMLElement>("li")?.dataset.id;
@@ -273,19 +407,41 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
     if (!listEl.contains(e.relatedTarget as Node | null)) hoverTo(null);
   });
 
+  compute();
+  renderToolbar();
   render();
   subscribe((s, prev) => {
-    if (
-      s.routes !== prev.routes ||
-      s.filters !== prev.filters ||
-      s.sort !== prev.sort ||
-      s.user !== prev.user ||
-      s.compareIds !== prev.compareIds
-    ) {
+    if (s.routes !== prev.routes || s.filters !== prev.filters || s.sort !== prev.sort) {
+      compute();
+      limit = PAGE_SIZE;
+      renderToolbar();
+      render();
+      if (s.filters !== prev.filters || s.sort !== prev.sort)
+        scroller()?.scrollTo({ top: listTop() });
+      return;
+    }
+    if (s.user !== prev.user) {
+      // list filters (Merkliste …) depend on user data
+      if (s.filters.list !== "all") {
+        compute();
+        renderToolbar();
+      }
+      render();
+      return;
+    }
+    if (s.compareIds !== prev.compareIds) {
       render();
       return;
     }
     if (s.hoverId !== prev.hoverId) setMarker("is-hover", prev.hoverId, s.hoverId);
     if (s.selectedId !== prev.selectedId) setMarker("is-selected", prev.selectedId, s.selectedId);
   });
+
+  /** Scroll offset that keeps the filters out of view only if the user had scrolled past them. */
+  function listTop(): number {
+    const sc = scroller();
+    if (!sc) return 0;
+    const tb = toolbarEl.offsetTop;
+    return Math.min(sc.scrollTop, tb);
+  }
 }

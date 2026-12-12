@@ -1,15 +1,15 @@
 import * as maplibregl from "maplibre-gl";
 import type {
   ExpressionSpecification,
-  FilterSpecification,
   GeoJSONSource,
   Map as MlMap,
   MapGeoJSONFeature,
 } from "maplibre-gl";
-import { getState, setState, subscribe, type State } from "../state/store";
+import { getState, routeById, setState, subscribe, type State } from "../state/store";
 import { loadTrack } from "../data/load";
 import { filterRoutes } from "../logic/filter";
-import { prefersReducedMotion } from "./createMap";
+import { circleRing } from "../logic/geo";
+import { isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
@@ -27,15 +27,36 @@ export const OSM_ATTRIBUTION =
 const EMPTY: FC = { type: "FeatureCollection", features: [] };
 const CASING = "#ffffff";
 const HALO_DARK = "#1c1c19";
-const BASE_W: [number, number, number] = [2, 3.5, 5.5];
+const CLUSTER_FILL = "#2e4a3a";
+const AREA_COLOR = "#0e7490";
+const BASE_W: [number, number, number] = [1.6, 3, 5.5];
+/** far outside the maxBounds: outer ring of the veil around the "Start ab" circle */
+const OUTER_RING: [number, number][] = [
+  [0, 40],
+  [20, 40],
+  [20, 52],
+  [0, 52],
+  [0, 40],
+];
 
-/** Layers below which nothing of ours goes; all route layers are appended above the rasters. */
+/** Zoom plan for ~1'000 routes (see DECISIONS): clusters ≤ z8, single starts from z9, lines from z8. */
+export const ZOOM = {
+  clusterMax: 8,
+  linesFrom: 8,
+  startsTo: 13,
+} as const;
+
+/** Our layers, bottom → top. The selected route and its POIs are always drawn on top. */
 const L = {
+  area: "start-area-fill",
+  areaLine: "start-area-line",
   casing: "routes-casing",
   line: "routes-line",
   dashed: "routes-line-routed",
   hit: "routes-hit",
   starts: "route-starts",
+  clusters: "route-clusters",
+  hoverStart: "hover-start",
   selCasing: "sel-casing",
   selLine: "sel-line",
   pois: "sel-pois",
@@ -48,24 +69,12 @@ let selBounds: maplibregl.LngLatBounds | null = null;
 let hlPoi: number | null = null;
 let popup: maplibregl.Popup | null = null;
 let markers: maplibregl.Marker[] = [];
+let placeMarker: maplibregl.Marker | null = null;
 let selToken = 0;
+/** ids currently hidden by the filters (feature-state "h" on the line source) */
+let hidden = new Set<string>();
 
 const sacColor = (s: Sac | null): string => (s ? SAC_COLOR[s] : SAC_UNKNOWN_COLOR);
-
-/** ["match", ["get","id"], id1, color1, …, fallback] for all routes. */
-function colorExpr(routes: Route[]): ExpressionSpecification {
-  if (!routes.length) return ["literal", SAC_UNKNOWN_COLOR] as unknown as ExpressionSpecification;
-  const parts: string[] = [];
-  for (const r of routes) parts.push(r.id, sacColor(r.sac));
-  return [
-    "match",
-    ["get", "id"],
-    ...parts,
-    SAC_UNKNOWN_COLOR,
-  ] as unknown as ExpressionSpecification;
-}
-
-const inIds = (ids: string[]): FilterSpecification => ["in", ["get", "id"], ["literal", ids]];
 
 const hoverCase = (on: number | string, off: number | string): ExpressionSpecification => [
   "case",
@@ -103,44 +112,132 @@ const zoomWidthHover = (
   hoverCase(z15 + on, z15 + off),
 ];
 
+/** Line opacity: 0 for filtered-out routes, dimmed when another route is selected. */
+const lineOpacity = (selId: string | null, base: number): ExpressionSpecification => [
+  "case",
+  ["boolean", ["feature-state", "h"], false],
+  0,
+  selId ? ["case", ["==", ["get", "id"], selId], base, base * 0.45] : base,
+];
+
+/** Start points of the visible routes (clustered source; rebuilt on filter change). */
+function startsFC(routes: Route[]): FC {
+  return {
+    type: "FeatureCollection",
+    features: routes
+      .filter((r) => r.start)
+      .map((r) => ({
+        type: "Feature",
+        properties: { id: r.id, c: sacColor(r.sac), e: r.tier === "empfohlen" ? 1 : 0 },
+        geometry: { type: "Point", coordinates: [r.start!.lon, r.start!.lat] },
+      })),
+  };
+}
+
+/** Count bubble images for clusters, drawn on demand (no glyph server needed). */
+function clusterImage(map: MlMap, id: string): void {
+  const label = id.slice("cl-".length);
+  const n = Number(label.replace(/\D/g, "")) || 0;
+  const ratio = 2;
+  const css = n < 10 ? 30 : n < 50 ? 36 : n < 200 ? 44 : 52;
+  const size = css * ratio;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (!g) return;
+  const r = size / 2;
+  g.fillStyle = "rgba(255,255,255,0.95)";
+  g.beginPath();
+  g.arc(r, r, r - 1, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = CLUSTER_FILL;
+  g.beginPath();
+  g.arc(r, r, r - 3 * ratio, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#ffffff";
+  g.font = `700 ${(n < 1000 ? 13 : 12) * ratio}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(label, r, r + ratio);
+  const img = g.getImageData(0, 0, size, size);
+  if (!map.hasImage(id))
+    map.addImage(
+      id,
+      { width: size, height: size, data: new Uint8Array(img.data.buffer) },
+      { pixelRatio: ratio },
+    );
+}
+
 export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTMLElement): void {
   mapRef = map;
   const routes = getState().routes;
-  const color = colorExpr(routes);
+  const byId = new Map(routes.map((r) => [r.id, r]));
+  // colour + routed flag as properties: no giant match expression for thousands of routes
+  const lines: FC = {
+    type: "FeatureCollection",
+    features: overview.features
+      .filter((f) => byId.has(f.properties.id))
+      .map((f) => {
+        const r = byId.get(f.properties.id)!;
+        return {
+          ...f,
+          properties: { id: r.id, c: sacColor(r.sac), m: r.track_method === "routed" ? 1 : 0 },
+        };
+      }),
+  };
 
+  map.setMissingStyleImageResolver((id) => {
+    if (id.startsWith("cl-")) clusterImage(map, id);
+  });
+
+  map.addSource("start-area", { type: "geojson", data: EMPTY });
   map.addSource("routes", {
     type: "geojson",
-    data: overview,
+    data: lines,
     promoteId: "id",
     attribution: OSM_ATTRIBUTION,
   });
   map.addSource("route-starts", {
     type: "geojson",
-    promoteId: "id",
-    data: {
-      type: "FeatureCollection",
-      features: routes
-        .filter((r) => r.start && r.track)
-        .map((r) => ({
-          type: "Feature",
-          properties: { id: r.id },
-          geometry: { type: "Point", coordinates: [r.start!.lon, r.start!.lat] },
-        })),
-    },
+    data: EMPTY,
+    cluster: true,
+    clusterMaxZoom: ZOOM.clusterMax,
+    clusterRadius: 46,
   });
+  map.addSource("hover-start", { type: "geojson", data: EMPTY });
   map.addSource("sel-track", { type: "geojson", data: EMPTY, attribution: OSM_ATTRIBUTION });
   map.addSource("sel-pois", { type: "geojson", data: EMPTY, promoteId: "i" });
   map.addSource("profile-cursor", { type: "geojson", data: EMPTY });
+
+  map.addLayer({
+    id: L.area,
+    type: "fill",
+    source: "start-area",
+    // veil outside the radius (polygon with the circle as hole) keeps the focus on the area
+    paint: { "fill-color": "#f4f4ef", "fill-opacity": 0.45 },
+  });
+  map.addLayer({
+    id: L.areaLine,
+    type: "line",
+    source: "start-area",
+    paint: {
+      "line-color": AREA_COLOR,
+      "line-width": 2.5,
+      "line-dasharray": [3, 1.5],
+      "line-opacity": 0.95,
+    },
+  });
 
   const lineLayout = { "line-cap": "round", "line-join": "round" } as const;
   map.addLayer({
     id: L.casing,
     type: "line",
     source: "routes",
+    minzoom: ZOOM.linesFrom,
     layout: lineLayout,
     paint: {
       "line-color": hoverCase(HALO_DARK, CASING),
-      "line-opacity": hoverCase(0.9, 0.8),
+      "line-opacity": lineOpacity(null, 0.8),
       "line-width": zoomWidthHover(BASE_W, 5, 3),
     },
   });
@@ -152,10 +249,13 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
       id,
       type: "line",
       source: "routes",
+      minzoom: ZOOM.linesFrom,
+      filter: ["==", ["get", "m"], dashed ? 1 : 0],
       layout: lineLayout,
       paint: {
-        "line-color": color,
+        "line-color": ["get", "c"],
         "line-width": zoomWidthHover(BASE_W, 2, 0),
+        "line-opacity": lineOpacity(null, 1),
         ...(dashed ? { "line-dasharray": [1.6, 1.2] } : {}),
       },
     });
@@ -165,31 +265,57 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     id: L.hit,
     type: "line",
     source: "routes",
+    minzoom: ZOOM.linesFrom,
     paint: { "line-color": "#000", "line-opacity": 0, "line-width": 16 },
   });
-  // start points: discoverable at country zoom where tracks are only a few pixels long
+  // single start points (beyond the cluster zoom), coloured by SAC; curated ones a bit larger
   map.addLayer({
     id: L.starts,
     type: "circle",
     source: "route-starts",
-    maxzoom: 11,
+    filter: ["!", ["has", "point_count"]],
+    maxzoom: ZOOM.startsTo,
     paint: {
-      "circle-color": color,
+      "circle-color": ["get", "c"],
       "circle-radius": [
         "interpolate",
         ["linear"],
         ["zoom"],
         6,
-        hoverCase(7, 5),
-        10,
-        hoverCase(9, 6),
+        ["case", ["==", ["get", "e"], 1], 5.5, 4.5],
+        11,
+        ["case", ["==", ["get", "e"], 1], 7.5, 6],
       ],
-      "circle-stroke-color": hoverCase(HALO_DARK, CASING),
-      "circle-stroke-width": 2,
+      "circle-stroke-color": CASING,
+      "circle-stroke-width": ["case", ["==", ["get", "e"], 1], 2.5, 1.5],
       "circle-pitch-alignment": "map",
     },
   });
-  // selected route, full resolution
+  // clusters: count bubbles (images generated in styleimagemissing)
+  map.addLayer({
+    id: L.clusters,
+    type: "symbol",
+    source: "route-starts",
+    filter: ["has", "point_count"],
+    layout: {
+      "icon-image": ["concat", "cl-", ["get", "point_count_abbreviated"]],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
+  });
+  map.addLayer({
+    id: L.hoverStart,
+    type: "circle",
+    source: "hover-start",
+    paint: {
+      "circle-color": ["get", "c"],
+      "circle-radius": 9,
+      "circle-stroke-color": HALO_DARK,
+      "circle-stroke-width": 3,
+      "circle-pitch-alignment": "map",
+    },
+  });
+  // selected route, full resolution – always on top of the overview
   map.addLayer({
     id: L.selCasing,
     type: "line",
@@ -243,51 +369,70 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
   wireInteraction(map);
   renderLegend(legendEl);
 
-  // state → map (paint/filter/feature-state only, never rebuild)
+  // state → map: feature-state for the lines (no re-tiling), setData for the clustered starts
   let visKey = "";
   const applyFilter = (s: State) => {
     const visible = filterRoutes(s.routes, s.filters, s.user);
-    const key = visible.map((r) => r.id).join("|");
+    const key = visible.length + ":" + visible.map((r) => r.id).join("|");
     if (key === visKey) return;
     visKey = key;
-    const routed = visible.filter((r) => r.track_method === "routed").map((r) => r.id);
-    const other = visible.filter((r) => r.track_method !== "routed").map((r) => r.id);
-    const all = visible.map((r) => r.id);
-    map.setFilter(L.casing, inIds(all));
-    map.setFilter(L.line, inIds(other));
-    map.setFilter(L.dashed, inIds(routed));
-    map.setFilter(L.hit, inIds(all));
-    map.setFilter(L.starts, inIds(all));
+    const show = new Set(visible.map((r) => r.id));
+    const nextHidden = new Set<string>();
+    for (const r of s.routes) if (!show.has(r.id)) nextHidden.add(r.id);
+    for (const id of hidden)
+      if (!nextHidden.has(id)) map.setFeatureState({ source: "routes", id }, { h: false });
+    for (const id of nextHidden)
+      if (!hidden.has(id)) map.setFeatureState({ source: "routes", id }, { h: true });
+    hidden = nextHidden;
+    src("route-starts")?.setData(startsFC(visible));
   };
   const applyHover = (id: string | null, prev: string | null) => {
-    for (const [src, on] of [
-      [prev, false],
-      [id, true],
-    ] as const) {
-      if (!src) continue;
-      map.setFeatureState({ source: "routes", id: src }, { hover: on });
-      map.setFeatureState({ source: "route-starts", id: src }, { hover: on });
-    }
+    if (prev) map.setFeatureState({ source: "routes", id: prev }, { hover: false });
+    if (id) map.setFeatureState({ source: "routes", id }, { hover: true });
+    const r = id ? routeById(id) : undefined;
+    src("hover-start")?.setData(
+      r?.start && !hidden.has(r.id)
+        ? {
+            type: "FeatureCollection",
+            features: [
+              {
+                type: "Feature",
+                properties: { c: sacColor(r.sac) },
+                geometry: { type: "Point", coordinates: [r.start.lon, r.start.lat] },
+              },
+            ],
+          }
+        : EMPTY,
+    );
   };
   const applySelectionDim = (id: string | null) => {
-    const op: ExpressionSpecification | number = id
-      ? ["case", ["==", ["get", "id"], id], 1, 0.5]
-      : 1;
-    map.setPaintProperty(L.line, "line-opacity", op);
-    map.setPaintProperty(L.dashed, "line-opacity", op);
-    map.setPaintProperty(L.starts, "circle-opacity", op);
+    map.setPaintProperty(L.line, "line-opacity", lineOpacity(id, 1));
+    map.setPaintProperty(L.dashed, "line-opacity", lineOpacity(id, 1));
+    map.setPaintProperty(L.casing, "line-opacity", lineOpacity(id, 0.8));
+    map.setPaintProperty(L.starts, "circle-opacity", id ? 0.55 : 1);
+    map.setPaintProperty(L.starts, "circle-stroke-opacity", id ? 0.55 : 1);
   };
 
   const s0 = getState();
   applyFilter(s0);
   applyHover(s0.hoverId, null);
   applySelectionDim(s0.selectedId);
+  applyStartArea(s0, false);
   void select(s0.selectedId);
 
   let cursorRaf = 0;
+  let filterRaf = 0;
   subscribe((s, prev) => {
-    if (s.routes !== prev.routes || s.filters !== prev.filters || s.user !== prev.user)
-      applyFilter(s);
+    if (s.routes !== prev.routes || s.filters !== prev.filters || s.user !== prev.user) {
+      // coalesce bursts (typing, chip removal) into one map update per frame
+      if (!filterRaf)
+        filterRaf = requestAnimationFrame(() => {
+          filterRaf = 0;
+          applyFilter(getState());
+        });
+    }
+    if (s.filters.start !== prev.filters.start || s.filters.radiusKm !== prev.filters.radiusKm)
+      applyStartArea(s, true);
     if (s.hoverId !== prev.hoverId) applyHover(s.hoverId, prev.hoverId);
     if (s.selectedId !== prev.selectedId) {
       applySelectionDim(s.selectedId);
@@ -300,6 +445,53 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
       });
     }
   });
+}
+
+/** Radius circle + marker of the "Start ab" place; fit the map to the circle when it changes. */
+function applyStartArea(s: State, fit: boolean): void {
+  const map = mapRef;
+  if (!map) return;
+  placeMarker?.remove();
+  placeMarker = null;
+  const st = s.filters.start;
+  if (!st) {
+    src("start-area")?.setData(EMPTY);
+    return;
+  }
+  const ring = circleRing(st.lat, st.lon, s.filters.radiusKm);
+  src("start-area")?.setData({
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Polygon", coordinates: [OUTER_RING, [...ring].reverse()] },
+      },
+    ],
+  });
+  const el = document.createElement("div");
+  el.className = `place-pin${st.kind === "geo" ? " place-pin-geo" : ""}`;
+  el.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" class="pin-glyph"/></svg>';
+  placeMarker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+    .setLngLat([st.lon, st.lat])
+    .addTo(map);
+  placeMarker.getElement().setAttribute("role", "img");
+  placeMarker
+    .getElement()
+    .setAttribute("aria-label", `Startort: ${st.name}, Umkreis ${s.filters.radiusKm} km`);
+  placeMarker.getElement().title = `${st.name} · ${s.filters.radiusKm} km Umkreis`;
+  if (fit && !s.selectedId) {
+    const b = new maplibregl.LngLatBounds();
+    for (const c of ring) b.extend(c);
+    map.fitBounds(b, {
+      padding: overlayPadding(),
+      maxZoom: 13,
+      pitch: map.getPitch(),
+      bearing: map.getBearing(),
+      duration: prefersReducedMotion() ? 0 : 600,
+    });
+  }
 }
 
 function src(id: string): GeoJSONSource | undefined {
@@ -365,7 +557,7 @@ async function select(id: string | null): Promise<void> {
   const map = mapRef;
   if (!map) return;
   clearSelection();
-  const route = getState().routes.find((r) => r.id === id);
+  const route = routeById(id);
   if (!route || !route.track) return;
   let track: TrackFeature;
   try {
@@ -385,13 +577,13 @@ async function select(id: string | null): Promise<void> {
   src("sel-track")?.setData({ type: "FeatureCollection", features: [track as GeoJSON.Feature] });
   src("sel-pois")?.setData({
     type: "FeatureCollection",
-    features: track.properties.pois.map((p, i) => ({
+    features: (track.properties.pois ?? []).map((p, i) => ({
       type: "Feature",
       properties: { i, kind: p.kind },
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
     })),
   });
-  const prof = track.properties.profile;
+  const prof = track.properties.profile ?? { lon: [], lat: [] };
   const first: [number, number] | null = prof.lon.length
     ? [prof.lon[0], prof.lat[0]]
     : route.start && [route.start.lon, route.start.lat];
@@ -408,11 +600,9 @@ async function select(id: string | null): Promise<void> {
   });
 }
 
-/** Fit the map to the selected track, leaving room for the overlays (controls, legend, profile dock). */
-export function fitSelection(reveal = false): void {
-  const map = mapRef;
-  if (!map || !selBounds) return;
-  if (reveal) revealMap();
+/** Map padding that keeps a fitted area clear of the overlays (controls, legend, profile dock). */
+function overlayPadding(): { top: number; right: number; bottom: number; left: number } {
+  const map = mapRef!;
   const box = map.getContainer().getBoundingClientRect();
   const visible = (id: string): DOMRect | null => {
     const el = document.getElementById(id);
@@ -429,15 +619,41 @@ export function fitSelection(reveal = false): void {
     bottom: dock ? box.bottom - dock.top + 24 : 40,
     left: legend ? legend.right - box.left + 24 : 32,
   };
-  // never leave less than ~40 % of the map for the track
+  // never leave less than ~40 % of the map for the content
   pad.top = Math.min(pad.top, box.height * 0.2);
   pad.bottom = Math.min(pad.bottom, box.height * 0.45);
   pad.left = Math.min(pad.left, box.width * 0.35);
   pad.right = Math.min(pad.right, box.width * 0.12);
+  return pad;
+}
+
+/** Fit the map to the selected track (keeps pitch/bearing, so it also works in 3D). */
+export function fitSelection(reveal = false): void {
+  const map = mapRef;
+  if (!map || !selBounds) return;
+  if (reveal) revealMap();
   map.fitBounds(selBounds, {
-    padding: pad,
+    padding: overlayPadding(),
     maxZoom: 15,
+    pitch: map.getPitch(),
+    bearing: map.getBearing(),
     duration: prefersReducedMotion() ? 0 : 700,
+  });
+}
+
+/** "Route in 3D ansehen": switch the relief on and look at the track at an angle. */
+export function viewSelectionIn3d(): void {
+  const map = mapRef;
+  if (!map || !selBounds) return;
+  revealMap();
+  if (!isTerrainOn(map)) setTerrainOn(map, true, false);
+  const bearing = Math.abs(map.getBearing()) > 1 ? map.getBearing() : -20;
+  map.fitBounds(selBounds, {
+    padding: overlayPadding(),
+    maxZoom: 14.5,
+    pitch: 60,
+    bearing,
+    duration: prefersReducedMotion() ? 0 : 1200,
   });
 }
 
@@ -491,13 +707,16 @@ function openPoiPopup(index: number): void {
 function wireInteraction(map: MlMap): void {
   const canvas = map.getCanvas();
   const pick = (pt: maplibregl.PointLike): MapGeoJSONFeature | undefined => {
-    const layers = [L.pois, L.starts, L.hit].filter((l) => map.getLayer(l));
-    return map.queryRenderedFeatures(pt, { layers })[0];
+    const layers = [L.pois, L.clusters, L.starts, L.hit].filter((l) => map.getLayer(l));
+    return map
+      .queryRenderedFeatures(pt, { layers })
+      .find((f) => !(f.layer.id === L.hit && hidden.has(String(f.properties.id))));
   };
   map.on("mousemove", (e) => {
     const f = pick(e.point);
     canvas.style.cursor = f ? "pointer" : "";
-    const id = f && f.layer.id !== L.pois ? String(f.properties.id) : null;
+    const id =
+      f && f.layer.id !== L.pois && f.layer.id !== L.clusters ? String(f.properties.id) : null;
     if (id !== getState().hoverId) setState({ hoverId: id });
   });
   map.on("mouseout", () => {
@@ -509,6 +728,18 @@ function wireInteraction(map: MlMap): void {
     if (!f) return;
     if (f.layer.id === L.pois) {
       openPoiPopup(Number(f.properties.i));
+      return;
+    }
+    if (f.layer.id === L.clusters) {
+      const source = src("route-starts");
+      const center = (f.geometry as GeoJSON.Point).coordinates as [number, number];
+      void source?.getClusterExpansionZoom(Number(f.properties.cluster_id)).then((z) => {
+        map.easeTo({
+          center,
+          zoom: Math.min(z + 0.3, 14),
+          duration: prefersReducedMotion() ? 0 : 500,
+        });
+      });
       return;
     }
     const id = String(f.properties.id);
@@ -538,10 +769,16 @@ function renderLegend(el: HTMLElement): void {
           .join("")}
         <li><span class="legend-swatch" style="background:${SAC_UNKNOWN_COLOR}"></span>ohne Angabe</li>
       </ul>
-      <p class="legend-head" id="legend-style">Verlauf</p>
+      <p class="legend-head" id="legend-style">Verlauf (ab Zoom ${ZOOM.linesFrom})</p>
       <ul class="legend-list legend-styles" aria-labelledby="legend-style">
         <li>${LINE_SVG(false)}OSM-Wanderroute</li>
         <li>${LINE_SVG(true)}geroutet</li>
+      </ul>
+      <p class="legend-head" id="legend-starts">Startpunkte</p>
+      <ul class="legend-list legend-styles" aria-labelledby="legend-starts">
+        <li><span class="legend-cluster" aria-hidden="true">12</span>Gruppe – klicken zum Hineinzoomen</li>
+        <li><span class="legend-dot" aria-hidden="true"></span>Start einer Route (Farbe = SAC)</li>
+        <li><span class="legend-area" aria-hidden="true"></span>Umkreis „Start ab“</li>
       </ul>
     </div>`;
   const btn = el.querySelector<HTMLButtonElement>(".legend-toggle")!;

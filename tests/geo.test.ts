@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { distanceFromCity, fmtLv95, haversineKm, wgs84ToLv95 } from "../src/logic/geo";
+import {
+  circleRing,
+  distanceFromPlace,
+  fmtLv95,
+  haversineKm,
+  mapGeoAdminUrl,
+  wgs84ToLv95,
+} from "../src/logic/geo";
 import { mkRoute } from "./fixtures";
 
 describe("geo", () => {
@@ -27,11 +34,21 @@ describe("geo", () => {
   it("haversine: 1° latitude ≈ 111.2 km", () => {
     expect(haversineKm(46, 8, 47, 8)).toBeCloseTo(111.2, 0);
   });
-  it("distanceFromCity", () => {
+  it("distanceFromPlace", () => {
     const r = mkRoute({ id: "x", start: { name: "Zürich HB", lat: 47.378, lon: 8.54 } });
-    expect(distanceFromCity(r, "zuerich")!).toBeLessThan(2);
-    expect(distanceFromCity(r, null)).toBeNull();
-    expect(distanceFromCity(r, "atlantis")).toBeNull();
-    expect(distanceFromCity(mkRoute({ id: "y", start: null }), "bern")).toBeNull();
+    expect(distanceFromPlace(r, { lat: 47.38395, lon: 8.53015 })!).toBeLessThan(2);
+    expect(distanceFromPlace(r, null)).toBeNull();
+    expect(distanceFromPlace(mkRoute({ id: "y", start: null }), { lat: 46, lon: 7 })).toBeNull();
+  });
+  it("circleRing is closed and every vertex lies on the radius", () => {
+    const ring = circleRing(46.949, 7.437, 20, 64);
+    expect(ring).toHaveLength(65);
+    expect(ring[0]).toEqual(ring[64]);
+    for (const [lon, lat] of ring) expect(haversineKm(46.949, 7.437, lat, lon)).toBeCloseTo(20, 3);
+  });
+  it("map.geo.admin.ch link uses LV95", () => {
+    const m = /center=(\d+),(\d+)&z=8/.exec(mapGeoAdminUrl(46.9511, 7.4386))!;
+    expect(Math.abs(Number(m[1]) - 2_600_000)).toBeLessThan(50);
+    expect(Math.abs(Number(m[2]) - 1_200_000)).toBeLessThan(50);
   });
 });

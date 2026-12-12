@@ -18,6 +18,19 @@ export interface Source {
   note?: string;
 }
 
+/** Where a route comes from (see pipeline/catalog.py). */
+export type Tier = "empfohlen" | "schweizmobil" | "osm";
+export type Network = "nwn" | "rwn" | "lwn" | "iwn";
+
+/** Figures published with the OSM relation by the operator (e.g. SchweizMobil) – comparison only. */
+export interface OfficialFigures {
+  distance_km: number | null;
+  ascent_m: number | null;
+  descent_m: number | null;
+  duration_h: number | null;
+}
+
+/** One entry of data/routes.json (summary; thousands of these). Details: RouteDetail. */
 export interface Route {
   id: string;
   name: string;
@@ -31,12 +44,11 @@ export interface Route {
   ascent_m: number | null;
   descent_m: number | null;
   duration_h: number | null;
+  /** estimate (pipeline/season.py) */
   season: { from: number; to: number } | null;
+  /** estimate (pipeline/season.py) */
   family_friendly: boolean | null;
-  highlights: string;
-  notes: string;
   track: string | null;
-  sources: Source[];
   verification: Verification;
   track_method: TrackMethod;
   osm_relation: {
@@ -44,21 +56,56 @@ export interface Route {
     name: string | null;
     url: string;
     network?: string | null;
+    ref?: string | null;
+    operator?: string | null;
     website?: string | null;
   } | null;
   high_point_m: number | null;
   low_point_m: number | null;
-  /** share of track length per SAC grade (keys T1..T6 or "ohne Angabe"), sums to 1 */
-  sac_share: Record<string, number>;
   /** number of POIs per kind along the route */
   poi_counts: Partial<Record<PoiKind, number>>;
-  /** official / external links, keyed by link id (see LINK_LABELS in src/ui/labels.ts) */
-  links: Record<string, string>;
-  /** human-readable caveats for this route (German) */
-  checks: string[];
+  /** empfohlen = curated classic; schweizmobil = official signposted network; osm = other */
+  tier: Tier;
+  network: Network | null;
+  /** route number of the signposted network (e.g. SchweizMobil "50") */
+  ref: string | null;
+  /** Wikidata item of the trail (= has encyclopedia coverage → "bekannt") */
+  wikidata: string | null;
+  /** curated routes: why recommended + public source */
+  why: string | null;
+  why_url: string | null;
+  official: OfficialFigures | null;
+  /** nearest named station/stop at start / end (≤ ~600 m), null if none */
+  pt_start: string | null;
+  pt_end: string | null;
+  /** reason when there is no track (verification "unverified") */
+  status_note: string | null;
+  /** selection score 0–100 (pipeline/catalog.py score_route; not a rating) */
+  score: number;
 }
 
-export type PoiKind = "hut" | "food" | "station" | "stop" | "water" | "viewpoint";
+/** Detail data of a route: data/tracks/<id>.geojson → features[0].properties.detail */
+export interface RouteDetail {
+  sources: Source[];
+  /** official / external links, keyed by link id (see LINK_LABELS in src/ui/labels.ts) */
+  links: Record<string, string>;
+  /** human-readable caveats (German) */
+  checks: string[];
+  highlights: string;
+  notes: string;
+  /** share of track length per SAC grade (keys T1..T6 or "ohne Angabe"), sums to 1 */
+  sac_share: Record<string, number>;
+}
+
+/** data/places.json – start places for the "Start ab" filter (railway stations in CH). */
+export interface Place {
+  name: string;
+  kind: "station" | "city";
+  lat: number;
+  lon: number;
+}
+
+export type PoiKind = "hut" | "food" | "station" | "stop" | "water" | "viewpoint" | "peak";
 
 export interface Poi {
   kind: PoiKind;
@@ -95,6 +142,7 @@ export interface TrackFeature {
     method: TrackMethod;
     profile: Profile;
     pois: Poi[];
+    detail: RouteDetail;
     [k: string]: unknown;
   };
 }
@@ -114,29 +162,68 @@ export interface UserRouteData {
 
 export type UserData = Record<string, UserRouteData>;
 
-export type SortKey = "distance" | "duration" | "difficulty" | "ascent" | "name";
+/** "relevance" = selection score (desc); "near" = air-line from the start place; "length" = route km. */
+export type SortKey =
+  "relevance" | "near" | "duration" | "difficulty" | "ascent" | "length" | "name";
+
+/** Start place of the "Start ab" filter: a place from places.json / START_CITIES or the own position. */
+export interface StartPlace {
+  name: string;
+  lat: number;
+  lon: number;
+  /** "geo" = own position (navigator.geolocation; never persisted) */
+  kind: "city" | "station" | "geo";
+}
+
+/** Signposted network level as offered in the filter (iwn counts as national). */
+export type NetLevel = "national" | "regional" | "lokal";
 
 export interface Filters {
   sac: Sac[]; // empty = all
   maxDurationH: number | null;
+  maxDistanceKm: number | null;
+  maxAscentM: number | null;
   region: string | null;
   month: number | null; // 1-12
-  /** start city id from START_CITIES */
-  fromCity: string | null;
-  maxCityKm: number | null;
+  /** "Start ab": routes whose start lies within radiusKm (air-line) of this place */
+  start: StartPlace | null;
+  radiusKm: number;
+  /** source tiers shown (exact set; the UI keeps at least one) */
+  tiers: Tier[];
+  /** route forms; empty = all */
+  types: RouteType[];
+  /** network levels; empty = all (routes without network are then excluded) */
+  networks: NetLevel[];
+  /** ≥ 1 viewpoint or named peak along the route */
+  view: boolean;
+  /** public transport stop near the start */
+  ptStart: boolean;
+  /** "bekannt": Wikidata item or curated */
+  known: boolean;
   family: boolean;
   /** "all" | "bookmarked" | "wish" | "done" | "open" (not done) */
   list: "all" | "bookmarked" | "wish" | "done" | "open";
   query: string;
 }
 
+export const ALL_TIERS: Tier[] = ["empfohlen", "schweizmobil", "osm"];
+export const RADII_KM = [5, 10, 15, 20, 30, 50, 75, 100];
+
 export const DEFAULT_FILTERS: Filters = {
   sac: [],
   maxDurationH: null,
+  maxDistanceKm: null,
+  maxAscentM: null,
   region: null,
   month: null,
-  fromCity: null,
-  maxCityKm: null,
+  start: null,
+  radiusKm: 20,
+  tiers: [...ALL_TIERS],
+  types: [],
+  networks: [],
+  view: false,
+  ptStart: false,
+  known: false,
   family: false,
   list: "all",
   query: "",

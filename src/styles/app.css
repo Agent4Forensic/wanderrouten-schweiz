@@ -111,6 +111,12 @@ body {
   }
   .map-controls {
     right: 64px;
+    gap: var(--sp-1);
+  }
+  .map-controls .seg button,
+  .map-controls .toggle {
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-xs);
   }
   .panel {
     border-right: 0;
