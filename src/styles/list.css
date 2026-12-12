@@ -380,7 +380,8 @@
 .season-bar {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
 }
 .sb-cells {
   display: grid;
@@ -420,24 +421,38 @@
   gap: var(--sp-1) var(--sp-2);
 }
 .ub {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 8px 1px 4px;
+  min-height: var(--tap);
+  padding: 0 12px 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.ub .icon {
+  width: 18px;
+  height: 18px;
+}
+.ub-done[aria-pressed="true"] {
+  color: var(--c-verified);
+  border-color: var(--c-verified);
+}
+.ub-wish[aria-pressed="true"] {
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.sb-now {
+  margin-left: auto;
+  padding: 0 6px;
   font-size: var(--fs-xs);
   font-weight: 600;
   border-radius: 999px;
-  border: 1px solid var(--c-border);
+  white-space: nowrap;
 }
-.ub .icon {
-  width: 14px;
-  height: 14px;
-}
-.ub-done {
+.sb-in {
   color: var(--c-verified);
 }
-.ub-wish {
-  color: var(--c-accent);
+.sb-out {
+  color: var(--c-text-muted);
+  border: 1px dashed var(--c-border);
 }
 .stars {
   display: inline-flex;

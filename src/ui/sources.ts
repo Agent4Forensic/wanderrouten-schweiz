@@ -1,5 +1,5 @@
 import type { Route } from "../types";
-import { escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
+import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import {
   FIELD_LABEL,
   METHOD_LABEL,
@@ -54,8 +54,15 @@ export function fieldValue(route: Route, field: string): string {
     case "type":
       return TYPE_LABEL[route.type];
     case "season":
+      return route.season
+        ? `${MONTHS[route.season.from - 1]}–${MONTHS[route.season.to - 1]} (Schätzung)`
+        : "ungeprüft";
     case "family_friendly":
-      return "ungeprüft";
+      return route.family_friendly == null
+        ? "ungeprüft"
+        : route.family_friendly
+          ? "ja (Schätzung)"
+          : "nein (Schätzung)";
     default:
       return "–";
   }
@@ -69,15 +76,10 @@ const fmtDate = (iso: string): string => {
 /** "Quellen & Prüfstatus" panel as HTML (all data escaped). */
 export function sourcesHtml(route: Route): string {
   const rows = route.sources.filter((s) => !UNCHECKED.has(s.field));
-  // season / family are always shown explicitly as unchecked (DECISIONS 24)
+  // season / family are always listed last: estimates (DECISIONS 39) or explicitly unchecked
   for (const f of UNCHECKED) {
     const s = route.sources.find((x) => x.field === f);
-    rows.push({
-      field: f,
-      url: "",
-      retrieved: "",
-      note: s?.note || "keine offene Quelle – ungeprüft",
-    });
+    rows.push(s ?? { field: f, url: "", retrieved: "", note: "keine offene Quelle – ungeprüft" });
   }
   const body = rows
     .map((s) => {

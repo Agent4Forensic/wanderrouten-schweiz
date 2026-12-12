@@ -13,6 +13,7 @@ import {
 import type { State } from "../state/store";
 import type { Route, SortKey, UserRouteData } from "../types";
 import { resetFilters } from "./filters";
+import { seasonCovers } from "../logic/filter";
 import { escapeHtml, fmtDuration, fmtKm, fmtM, MONTHS } from "./format";
 import { ICON, stars } from "./icons";
 import {
@@ -65,8 +66,16 @@ function seasonBar(r: Route): string {
       : false;
     return `<span class="sb-cell${s ? (on ? " on" : "") : " unknown"}" title="${m}">${m[0]}</span>`;
   }).join("");
-  const label = s ? `Saison ${MONTHS[s.from - 1]}–${MONTHS[s.to - 1]}` : "Saison ungeprüft";
-  return `<div class="season-bar" role="img" aria-label="${escapeHtml(label)}"><span class="sb-cells" aria-hidden="true">${cells}</span><span class="sb-label" aria-hidden="true">${escapeHtml(label)}</span></div>`;
+  const label = s
+    ? `Saison (geschätzt) ${MONTHS[s.from - 1]}–${MONTHS[s.to - 1]}`
+    : "Saison ungeprüft";
+  const now = new Date().getMonth() + 1;
+  const status = s
+    ? seasonCovers(s, now)
+      ? `<span class="sb-now sb-in">jetzt Saison</span>`
+      : `<span class="sb-now sb-out">${escapeHtml(MONTHS[now - 1])}: ausserhalb</span>`
+    : "";
+  return `<div class="season-bar" role="img" aria-label="${escapeHtml(label + (s ? (seasonCovers(s, now) ? ", jetzt in Saison" : `, im ${MONTHS[now - 1]} ausserhalb der Saison`) : ""))}" title="Schätzung nach höchstem Punkt – Schneelage vor Ort prüfen"><span class="sb-cells" aria-hidden="true">${cells}</span><span class="sb-label" aria-hidden="true">${escapeHtml(label)}</span>${status ? `<span aria-hidden="true">${status}</span>` : ""}</div>`;
 }
 
 function figures(r: Route): string {
@@ -82,16 +91,15 @@ function figures(r: Route): string {
   </dl>`;
 }
 
-function userBadges(u: UserRouteData | undefined): string {
-  if (!u) return "";
-  const parts: string[] = [];
-  if (u.doneOn)
-    parts.push(
-      `<span class="ub ub-done">${ICON.done}erledigt am ${escapeHtml(fmtDate(u.doneOn))}</span>`,
-    );
-  if (u.wish) parts.push(`<span class="ub ub-wish">${ICON.wish}will ich noch</span>`);
-  if (u.rating) parts.push(stars(u.rating));
-  return parts.length ? `<div class="rc-user">${parts.join("")}</div>` : "";
+function userBadges(r: Route, u: UserRouteData | undefined): string {
+  const name = escapeHtml(r.name);
+  const wish = !!u?.wish;
+  const done = !!u?.doneOn;
+  return `<div class="rc-user">
+    <button type="button" class="btn ub ub-wish" data-action="wish" aria-pressed="${wish}" aria-label="Will ich noch: ${name}">${ICON.wish}<span aria-hidden="true">Will ich</span></button>
+    <button type="button" class="btn ub ub-done" data-action="done" aria-pressed="${done}" aria-label="Gelaufen: ${name}">${ICON.done}<span aria-hidden="true">${done ? `Gelaufen am ${escapeHtml(fmtDate(u!.doneOn!))}` : "Gelaufen"}</span></button>
+    ${u?.rating ? stars(u.rating) : ""}
+  </div>`;
 }
 
 function card(r: Route, s: State, cityName: string | null): string {
@@ -128,7 +136,7 @@ function card(r: Route, s: State, cityName: string | null): string {
     </div>
     ${figures(r)}
     ${seasonBar(r)}
-    ${userBadges(u)}
+    ${userBadges(r, u)}
     <div class="rc-foot">
       ${
         lv
@@ -229,7 +237,16 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
     if (action === "select") setState({ selectedId: id });
     else if (action === "bookmark")
       updateUser(id, { bookmarked: !getState().user[id]?.bookmarked });
-    else if (action === "compare") {
+    else if (action === "wish") updateUser(id, { wish: !getState().user[id]?.wish });
+    else if (action === "done") {
+      if (getState().user[id]?.doneOn) updateUser(id, { doneOn: undefined });
+      else {
+        const d = new Date();
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        updateUser(id, { doneOn: iso, wish: false });
+        showToast("Als gelaufen gespeichert (heute) – Datum in den Details änderbar.");
+      }
+    } else if (action === "compare") {
       const ids = getState().compareIds;
       if (!ids.includes(id) && ids.length >= MAX_COMPARE) {
         showToast(`Höchstens ${MAX_COMPARE} Routen vergleichen – zuerst eine entfernen.`);

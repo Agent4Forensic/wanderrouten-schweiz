@@ -28,3 +28,10 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | Wanderzeit-Formel SchweizMobil, Koeffizienten aus geoadmin/web-mapviewer (`hikingTime`, Code BSD-3-Clause) | Gehzeit | Formel als Rechenvorschrift, Quelle zitiert | 2026-12-12 |
 | ASTRA/Schweizer Wanderwege, Handbuch „Signalisation Wanderwege“ (2013) | 4,2 km/h, Rundung auf 5 min | zitiert | 2026-12-12 |
 | OpenStreetMap (gleicher Geofabrik-Auszug) | Hütten, Restaurants, ÖV, Trinkwasser, Aussichtspunkte | ODbL 1.0 | Datenstand 2026-12-11 |
+
+## Schätzungen (keine externe Quelle)
+
+| Feld | Herleitung |
+|---|---|
+| Saison | Faustregel nach höchstem Punkt (swisstopo-Höhenmodell), `pipeline/season.py`, DECISIONS Nr. 39 |
+| Familientauglich | Faustregel aus SAC-Grad, Gehzeit, Auf- und Abstieg, `pipeline/season.py`, DECISIONS Nr. 39 |

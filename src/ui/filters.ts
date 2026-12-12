@@ -101,7 +101,7 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
             </select>
           </div>
         </div>
-        <p class="f-hint" id="f-month-hint">Saisonangaben fehlen in offenen Daten – alle Routen gelten als ungeprüft.</p>
+        <p class="f-hint" id="f-month-hint">Saison geschätzt aus dem höchsten Punkt der Route – Schneelage vor Ort prüfen.</p>
         <div class="f-check">
           <input type="checkbox" id="f-family" aria-describedby="f-family-hint" />
           <label for="f-family">Nur familientaugliche Routen</label>
@@ -182,7 +182,7 @@ export function mountFilters(el: HTMLElement, searchInput: HTMLInputElement): vo
     family.disabled = !anyFamilyData && !f.family;
     family.checked = f.family;
     familyHint.textContent = anyFamilyData
-      ? "Routen ohne Angabe werden ausgeblendet."
+      ? "Schätzung: T1/T2, bis 3 h, je höchstens 500 m Auf- und Abstieg."
       : "Keine geprüften Angaben vorhanden.";
 
     const n = secondaryActive(f);

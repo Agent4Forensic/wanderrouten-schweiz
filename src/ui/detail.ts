@@ -10,7 +10,8 @@ import {
 import { loadTrack } from "../data/load";
 import { downloadGpx } from "../logic/gpx";
 import { fitSelection, highlightPoi, showPoi } from "../map/layers";
-import { escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
+import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
+import { seasonCovers } from "../logic/filter";
 import {
   METHOD_LABEL,
   SAC_COLOR,
@@ -23,7 +24,7 @@ import {
 } from "./labels";
 import { createProfileChart, type ProfileChart } from "./profile";
 import { renderPoiSection } from "./pois";
-import { safeUrl, sourcesHtml } from "./sources";
+import { fieldValue, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
 import { ICON } from "./icons";
 
@@ -88,6 +89,8 @@ function figuresHtml(r: Route): string {
       ${fig("Abstieg", fmtM(r.descent_m))}
       ${fig("Höchster Punkt", r.high_point_m == null ? "–" : `${nfM.format(r.high_point_m)} m ü. M.`)}
       ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${nfM.format(r.low_point_m)} m ü. M.`)}
+      ${fig("Saison", fieldValue(r, "season"), seasonNow(r))}
+      ${fig("Familientauglich", fieldValue(r, "family_friendly"), "T1/T2, bis 3 h, je ≤ 500 m")}
       ${fig("Routenform", TYPE_LABEL[r.type], "", true)}
       <div class="fig fig-wide"><dt>Start → Ziel</dt><dd>${escapeHtml(r.start?.name ?? "–")} <span aria-hidden="true">→</span><span class="visually-hidden">bis</span> ${escapeHtml(r.type === "loop" ? (r.start?.name ?? "–") : (r.end?.name ?? "–"))}</dd></div>
     </dl>
@@ -445,4 +448,14 @@ export function mountDetail(
 
   const initial = getState().selectedId;
   if (initial) open(initial);
+}
+
+/** "Jetzt (Dezember): ausserhalb der geschätzten Saison" – checked automatically against today. */
+function seasonNow(r: Route): string {
+  if (!r.season) return "";
+  const m = new Date().getMonth() + 1;
+  const name = MONTHS[m - 1];
+  return seasonCovers(r.season, m)
+    ? `jetzt (${name}) in der Saison – Schneelage prüfen`
+    : `jetzt (${name}) ausserhalb der Saison`;
 }

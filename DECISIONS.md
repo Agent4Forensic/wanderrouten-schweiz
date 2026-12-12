@@ -168,6 +168,21 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     hat Name und Sichtbarkeit nicht vorgegeben, privat ist die vorsichtige Wahl und lässt sich jederzeit auf
     öffentlich umstellen. Gepusht wird erst beim Meilenstein (Release), gemäss globaler Regel.
 
+## Nachtrag v0.2.0 (2026-12-12)
+
+39. **Saison und Familientauglichkeit als gekennzeichnete Schätzung** (Wunsch Jan, 2026-12-12: „immer
+    automatisch die Saison mitprüfen“). Ersetzt Nr. 24 und 31. Eine offene Quelle gibt es weiterhin nicht. Die
+    Pipeline (`pipeline/season.py`) leitet die Saison aus dem höchsten Punkt (swisstopo-Höhenmodell) ab, nach
+    einer **eigenen Faustregel**: bis 1000 m ganzjährig, bis 1500 m Apr–Nov, bis 2000 m Jun–Okt, bis 2500 m
+    Jul–Okt, darüber Jul–Sep.
+    Familientauglich (Schätzung) heisst: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m.
+    Die App beschriftet beides überall mit „Schätzung“ oder „geschätzt“, auch im Quellenpanel mit Verweis auf
+    die Regel. Sie prüft **automatisch gegen das heutige Datum** („jetzt Saison“ bzw. „Dez: ausserhalb“) und
+    erinnert an die Schneelage vor Ort. Der Monats- und der Familienfilter wirken jetzt.
+40. **„Will ich“ und „Gelaufen“ direkt auf jeder Routenkarte** (Wunsch Jan, 2026-12-12). „Gelaufen“ speichert
+    das heutige Datum und entfernt „will ich“; das Datum lässt sich in der Detailansicht ändern. Alles liegt
+    lokal (`localStorage`) und lässt sich über „Meine Daten“ als JSON exportieren.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |
@@ -186,7 +201,7 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
   offenbar unterbrochen. Lösungsweg: Ursache im OSM-Netz suchen oder eine passende Relation pinnen.
 - **Geroutete Routen (20)** brauchen eine Sichtprüfung auf der Karte. In der App sind sie gestrichelt und als
   „Verlauf geroutet“ markiert; 3 Beispiele (Schynige Platte–First, Hardergrat, 5-Seenweg) wurden geprüft.
-- **Saison und Familientauglichkeit** fehlen für alle Routen (keine offene Quelle, Nr. 24).
+- **Saison und Familientauglichkeit** sind nur Schätzungen nach Faustregel (Nr. 39), keine offiziellen Angaben.
 - **SAC-Abweichungen OSM ↔ redaktionelle Erwartung** (z. B. Eiger Trail T2 statt T3) werden in der App als
   Hinweis gezeigt, nicht korrigiert.
 - **Code-Signierung** der Desktop-Apps (Apple Developer ID, Windows-Zertifikat) fehlt (Nr. 37).

@@ -13,11 +13,13 @@ Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser 
 und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
 Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
 
-## Stand (v0.1.0, 2026-12-12)
+## Stand (v0.2.0, 2026-12-12)
 
 - 32 kuratierte Routen. 31 haben einen Verlauf (10 OSM-Relationen, 1 zugeschnitten, 20 im Wegnetz geroutet),
   1 ist offen (Hohtürli). Details in `pipeline/report.md`.
-- Tests: Vitest 66, pytest 37. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
+- Saison und Familientauglichkeit als gekennzeichnete Schätzung, automatisch mit dem heutigen Datum geprüft.
+- „Will ich“ und „Gelaufen“ direkt auf jeder Routenkarte, gespeichert lokal, Export und Import als JSON.
+- Tests: Vitest 66, pytest 38. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
 - Offene Punkte und bekannte Grenzen: Abschnitt „Offene Punkte“ in `DECISIONS.md`.
 
 ## Desktop-App (macOS und Windows)

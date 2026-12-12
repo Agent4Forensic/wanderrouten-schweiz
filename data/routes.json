@@ -22,8 +22,11 @@
   "ascent_m": 154,
   "descent_m": 521,
   "duration_h": 2.07,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 9
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'627 m ü. M. · Hütten: Grünsee Mountain Lodge · 4 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Blauherd, Gant, Sunnegga, Sunnegga Paradise, Sunegga · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/5-seenweg-zermatt.geojson",
@@ -84,15 +87,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -144,8 +147,11 @@
   "ascent_m": 153,
   "descent_m": 487,
   "duration_h": 1.88,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 9
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'921 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Trockener Steg, Hirli, Furgg, Schwarzsee, Schwarzsee paradise · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/matterhorn-glacier-trail.geojson",
@@ -206,15 +212,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -267,8 +273,11 @@
   "ascent_m": 88,
   "descent_m": 779,
   "duration_h": 1.96,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'308 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Eigergletscher, Eigergletscher (Arvengarten), Fallboden (Sesselbahn), Alpiglen · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/eiger-trail.geojson",
@@ -329,15 +338,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -395,8 +404,11 @@
   "ascent_m": 981,
   "descent_m": 792,
   "duration_h": 5.49,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 9
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'679 m ü. M. · Hütten: Berghaus Männdlenen · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Schynige Platte, First (Oberjoch), First · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/schynige-platte-first.geojson",
@@ -457,15 +469,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -516,8 +528,11 @@
   "ascent_m": 2135,
   "descent_m": 1102,
   "duration_h": 9.29,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'348 m ü. M. · Hütten: Balmhütte, Tenihüttli · 3 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Brienzer Rothorn, Bergstation Luftseilbahn Sörenberg-Brienzer Rothorn · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/hardergrat.geojson",
@@ -578,15 +593,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -640,8 +655,11 @@
   "ascent_m": 114,
   "descent_m": 224,
   "duration_h": 1.22,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 1'687 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Oeschinen (Bergstation) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/oeschinensee-hoehenweg.geojson",
@@ -702,15 +720,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -758,8 +776,11 @@
   "ascent_m": 188,
   "descent_m": 188,
   "duration_h": 1.77,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 2'278 m ü. M. · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: First, First (Oberjoch) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/bachalpsee.geojson",
@@ -820,15 +841,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -911,8 +932,11 @@
   "ascent_m": 997,
   "descent_m": 1202,
   "duration_h": 6.75,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'344 m ü. M. · Hütten: Altelshütte · 33 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Leukerbad, Lärchenwald, Therme/Rehazentrum, Leukerbad, Bristol, Leukerbad, Busterminal, Leukerbad, City, Leukerbad, Obere Maressen · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/gemmipass.geojson",
@@ -973,15 +997,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1036,8 +1060,11 @@
   "ascent_m": 219,
   "descent_m": 352,
   "duration_h": 2.49,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 2'090 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Lauchernalp, Wiler (Lötschen), Lauchernalp · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/loetschentaler-hoehenweg.geojson",
@@ -1098,15 +1125,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1157,8 +1184,11 @@
   "ascent_m": 125,
   "descent_m": 242,
   "duration_h": 1.48,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 2'332 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Moosfluh, Wurzenbord, Schönbiel, Fiescheralp · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/aletsch-panoramaweg.geojson",
@@ -1219,15 +1249,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1278,8 +1308,11 @@
   "ascent_m": 546,
   "descent_m": 95,
   "duration_h": 2.61,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'012 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Crans Cry d'Er, Crans · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/bisse-du-ro.geojson",
@@ -1340,15 +1373,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1398,8 +1431,11 @@
   "ascent_m": 352,
   "descent_m": 244,
   "duration_h": 2.25,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 4,
+   "to": 11
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 1'268 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/torrent-neuf.geojson",
@@ -1460,15 +1496,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1521,8 +1557,11 @@
   "ascent_m": 285,
   "descent_m": 311,
   "duration_h": 3.09,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 1,
+   "to": 12
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 534 m ü. M. · 12 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Lutry, Lutry, gare, Lutry-Gare, Culturaz, Les Champs, Voisinand · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/lavaux.geojson",
@@ -1583,15 +1622,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1647,8 +1686,11 @@
   "ascent_m": 693,
   "descent_m": 694,
   "duration_h": 3.86,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 4,
+   "to": 11
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'383 m ü. M. · 3 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Noiraigue · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/creux-du-van.geojson",
@@ -1709,15 +1751,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1768,7 +1810,10 @@
   "ascent_m": 116,
   "descent_m": 116,
   "duration_h": 1.53,
-  "season": null,
+  "season": {
+   "from": 1,
+   "to": 12
+  },
   "family_friendly": null,
   "highlights": "Höchster Punkt 872 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Les Brenets Gare, Les Brenets, Les Pâquerettes, Grande Rue 27, Centre sportif, Centre Village · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
@@ -1830,15 +1875,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -1895,8 +1940,11 @@
   "ascent_m": 742,
   "descent_m": 742,
   "duration_h": 4.41,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 4,
+   "to": 11
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'284 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Weissenstein, Nesselboden, Oberdorf SO, Im Holz, Lommiswil Kirche, Bahnhofstrasse · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/weissenstein-hasenmatt.geojson",
@@ -1957,15 +2005,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2016,8 +2064,11 @@
   "ascent_m": 135,
   "descent_m": 184,
   "duration_h": 1.89,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 1,
+   "to": 12
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 848 m ü. M. · 7 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Uetliberg, Mädikon, Felsenegg · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/planetenweg-uetliberg.geojson",
@@ -2078,15 +2129,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2143,8 +2194,11 @@
   "ascent_m": 543,
   "descent_m": 334,
   "duration_h": 3.45,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 1,
+   "to": 12
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 860 m ü. M. · 59 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: St. Ursus, Lindeli, Belvédère, Trafo, Bruggerstrasse, Gartenstrasse · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/laegern-grat.geojson",
@@ -2205,15 +2259,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2268,8 +2322,11 @@
   "ascent_m": 356,
   "descent_m": 174,
   "duration_h": 2.1,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 1'684 m ü. M. · 10 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Rigi Kaltbad-First, Rigi Kaltbad, Rigi Scheidegg, Burggeist · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/rigi-panoramaweg.geojson",
@@ -2330,15 +2387,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2390,8 +2447,11 @@
   "ascent_m": 290,
   "descent_m": 304,
   "duration_h": 1.62,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 1'932 m ü. M. · Hütten: Furggeli-Hütte · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Klingenstock, Fronalpstock · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/stoos-grat.geojson",
@@ -2452,15 +2512,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2511,8 +2571,11 @@
   "ascent_m": 492,
   "descent_m": 492,
   "duration_h": 2.13,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'891 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Holzegg · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/grosser-mythen.geojson",
@@ -2573,15 +2636,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2637,8 +2700,11 @@
   "ascent_m": 622,
   "descent_m": 514,
   "duration_h": 4.51,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'210 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Trübsee, Stop Kinderskilift  \"Snowtubing\", Start Kinderskiflit \"Snowtubing\", Mittelstation Sessellift Trübsee-Hopper, Station Seite Jochpass (Trübsee Hopper), Bergstation Sessellift Trüebsee-Jochpass · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/vier-seen-wanderung.geojson",
@@ -2699,15 +2765,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2764,8 +2830,11 @@
   "ascent_m": 87,
   "descent_m": 791,
   "duration_h": 1.91,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'571 m ü. M. · Hütten: Berggasthaus Aescher-Wildkirchli, Berggasthaus Ebenalp · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Ebenalp, Wasserauen, Wasserauen Bahnhof, Wasserauen (Ebenalpbahn) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/ebenalp-seealpsee.geojson",
@@ -2826,15 +2895,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -2888,8 +2957,11 @@
   "ascent_m": 421,
   "descent_m": 442,
   "duration_h": 2.58,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 1'816 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Hoher Kasten, Staubern · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/hoher-kasten-saxerluecke.geojson",
@@ -2950,15 +3022,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3017,8 +3089,11 @@
   "ascent_m": 40,
   "descent_m": 387,
   "duration_h": 0.87,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'485 m ü. M. · Hütten: Berggasthaus Alter Säntis, Berggasthaus Rotsteinpass · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Säntis, Rotsteinpass · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/lisengrat.geojson",
@@ -3079,15 +3154,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3138,8 +3213,11 @@
   "ascent_m": 395,
   "descent_m": 713,
   "duration_h": 2.68,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 9
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 2'732 m ü. M. · 3 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Muottas Muragl, Languard · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/muottas-muragl-languard.geojson",
@@ -3200,15 +3278,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3260,7 +3338,10 @@
   "ascent_m": 128,
   "descent_m": 128,
   "duration_h": 1.48,
-  "season": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
   "family_friendly": null,
   "highlights": "Höchster Punkt 2'027 m ü. M. · Hütten: Morteratsch · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Morteratsch · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
@@ -3322,15 +3403,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3386,8 +3467,11 @@
   "ascent_m": 367,
   "descent_m": 367,
   "duration_h": 3.52,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'859 m ü. M. · Hütten: Parkhütte Varusch · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Chesa cumünela, S-chanf, staziun, S-chanf, Pradels, S-chanf, Punt da Crap · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/val-trupchun.geojson",
@@ -3448,15 +3532,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3508,8 +3592,11 @@
   "ascent_m": 853,
   "descent_m": 851,
   "duration_h": 4.79,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 6,
+   "to": 10
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 1'958 m ü. M. · Hütten: Capanna Tamaro, Bivacco Alpe Agario, Ristorante-Ostello Vetta Monte Lema · 2 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Alpe Foppa, Monte Lema · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/tamaro-lema.geojson",
@@ -3570,15 +3657,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3632,8 +3719,11 @@
   "ascent_m": 53,
   "descent_m": 423,
   "duration_h": 3.27,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 1,
+   "to": 12
+  },
+  "family_friendly": false,
   "highlights": "Höchster Punkt 924 m ü. M. · 12 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Sonogno, Mora, Lavertezzo, Monda, Monda, Lavertezzo Paese · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/sentierone-verzasca.geojson",
@@ -3694,15 +3784,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",
@@ -3758,8 +3848,11 @@
   "ascent_m": 397,
   "descent_m": 397,
   "duration_h": 2.54,
-  "season": null,
-  "family_friendly": null,
+  "season": {
+   "from": 7,
+   "to": 10
+  },
+  "family_friendly": true,
   "highlights": "Höchster Punkt 2'062 m ü. M. · 1 Restaurant(s)/Café(s) am Weg",
   "notes": "ÖV in der Nähe von Start/Ziel: Niederhorn · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
   "track": "data/tracks/niederhorn-gemmenalphorn.geojson",
@@ -3820,15 +3913,15 @@
    },
    {
     "field": "season",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung nach höchstem Punkt (eigene Faustregel, siehe DECISIONS.md) – Schneelage vor Ort prüfen"
    },
    {
     "field": "family_friendly",
-    "url": "",
-    "retrieved": "",
-    "note": "keine offene Quelle – ungeprüft"
+    "url": "pipeline/season.py",
+    "retrieved": "2026-12-12",
+    "note": "Schätzung: SAC T1/T2, Gehzeit ≤ 3 h, Auf- und Abstieg je ≤ 500 m, kein Grat/T3+ (eigene Faustregel, siehe DECISIONS.md)"
    }
   ],
   "verification": "computed",

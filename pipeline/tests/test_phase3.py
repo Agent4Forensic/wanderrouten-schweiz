@@ -80,3 +80,16 @@ def test_routes_json_matches_schema():
         if r["verification"] != "unverified":
             assert (ROOT / r["track"]).exists()
             assert r["distance_km"] and r["duration_h"]
+
+
+def test_season_estimate_by_high_point():
+    from pipeline.season import estimate_family, estimate_season
+
+    assert estimate_season(600) == {"from": 1, "to": 12}
+    assert estimate_season(1800) == {"from": 6, "to": 10}
+    assert estimate_season(2700) == {"from": 7, "to": 9}
+    assert estimate_season(None) is None
+    assert estimate_family("T1", 2.5, 200, 200) is True
+    assert estimate_family("T3", 2.0, 100, 100) is False
+    assert estimate_family("T2", 3.5, 100, 100) is False
+    assert estimate_family(None, 2.0, 100, 100) is None

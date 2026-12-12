@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from . import duration, links
+from . import season as season_mod
 from .config import DATA, TRACKS
 from .elevation import THRESHOLD_M, Profile, fetch_profile, smooth
 from .geo import Coord, dist_m, line_length_m
@@ -176,10 +177,10 @@ def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: st
         {"field": "type", "url": track_src if closed else "pipeline/seed_routes.yaml",
          "retrieved": extract_ts[:10],
          "note": "Rundweg: Track geschlossen" if closed else "Routenform laut Redaktion (Seed)"},
-        {"field": "season", "url": "", "retrieved": "",
-         "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"},
-        {"field": "family_friendly", "url": "", "retrieved": "",
-         "note": "keine offene Quelle – ungeprüft"},
+        {"field": "season", "url": "pipeline/season.py", "retrieved": profile.retrieved[:10],
+         "note": season_mod.RULE_NOTE},
+        {"field": "family_friendly", "url": "pipeline/season.py", "retrieved": profile.retrieved[:10],
+         "note": season_mod.FAMILY_NOTE},
     ]
     checks = []
     if method == "routed":
@@ -220,8 +221,8 @@ def build_route(seed: Seed, feature: dict | None, pois_all: list, extract_ts: st
         "ascent_m": round(up_total),
         "descent_m": round(down_total),
         "duration_h": round(hours, 2),
-        "season": None,
-        "family_friendly": None,
+        "season": season_mod.estimate_season(hi),
+        "family_friendly": season_mod.estimate_family(sac, hours, up_total, down_total),
         "highlights": " · ".join(hl),
         "notes": " · ".join(notes),
         "track": f"data/tracks/{seed.id}.geojson",
