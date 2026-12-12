@@ -15,10 +15,13 @@ tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 tauri = { version = "2.13", features = [] }
+wr-store = { workspace = true }
+wr-net = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tokio = { workspace = true }
+percent-encoding = { workspace = true }
 
-[profile.release]
-codegen-units = 1
-lto = true
-opt-level = "s"
-panic = "abort"
-strip = true
+# release profile: see the workspace Cargo.toml (profiles of members are ignored)

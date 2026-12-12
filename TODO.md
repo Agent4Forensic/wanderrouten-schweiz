@@ -151,7 +151,16 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 
 ## Danach
 
-- [ ] **Rust-Desktop-App mit eigener Datenbank** – Plan in [docs/PLAN-desktop-rust.md](docs/PLAN-desktop-rust.md)
+- [ ] **Rust-Desktop-App mit eigener Datenbank** – Plan in [docs/PLAN-desktop-rust.md](docs/PLAN-desktop-rust.md),
+      Stand in DECISIONS Nr. 69
+  - [x] Phase 0: Cargo-Workspace (`crates/wr-store`, `crates/wr-net`, `src-tauri`), SQLite mit WAL, Migrationen
+  - [x] Phase 1: Netzmodul und `api_cache` (Cache-First, 304, Drosselung, Offline-Schalter), `src/platform/`
+  - [x] Phase 2: Kacheln in `tiles.mbtiles` über `wrtile://`, Obergrenze 2 GB
+  - [x] Phase 3: Nutzerdaten in `user.db`, Umzug aus localStorage, tägliche Sicherung, Export/Import
+  - [ ] App mit echten Altdaten starten: Umzug, Karte offline beim zweiten Besuch (Jan, Linux/macOS/Windows)
+  - [ ] Einstellungen: Speicher-Anzeige, „Kacheln löschen“, Offline-Schalter, Anfragen nach aussen (`net_status`)
+  - [ ] Vorladen in Rust mit Fortschritt (heute TypeScript über das Schema)
+  - [ ] Phase 4–6: Offline-Paket Schweiz, `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
 - [ ] Taktische Ansicht (Hangneigung über 30°, Lawinenbulletin SLF, Sperrungen) – Recherche in
       docs/research/taktische-karte.md
 - [ ] Fussweg Haltestelle → Startpunkt im Tagesplaner (heute nicht eingerechnet)

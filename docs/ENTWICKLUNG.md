@@ -9,9 +9,10 @@ Quellen oder sind daraus berechnet. Jede Route zeigt ihre Quellen und ihren Prü
 - Entscheidungen und Annahmen: [`DECISIONS.md`](DECISIONS.md)
 - Datenqualität je Route: [`pipeline/report.md`](pipeline/report.md)
 
-Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser bzw. in der App (`localStorage`)
-und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
-Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
+Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben auf dem Gerät: im Browser in `localStorage`,
+in der Desktop-App in der SQLite-Datei `user.db`. Sie lassen sich als JSON exportieren und importieren.
+Kein Backend, kein Tracking, keine Cookies. Externe Anfragen gehen nur an Kartenkacheln (swisstopo,
+Geländemodell), Wetter, Fahrplan und Autoroute, immer zuerst aus dem lokalen Speicher (DECISIONS Nr. 66, 69).
 
 ## Stand (v0.5.1, 2026-12-12)
 
@@ -67,6 +68,30 @@ npm run app:dev     # App-Fenster mit Hot Reload
 npm run app:build   # Installer unter src-tauri/target/release/bundle/
 ```
 
+#### Rust-Kern (Cargo-Workspace)
+
+Der Workspace liegt im Projektordner (`Cargo.toml`), die Build-Ausgabe weiter in `src-tauri/target`
+(`.cargo/config.toml`). Plan und Stand: [`docs/PLAN-desktop-rust.md`](PLAN-desktop-rust.md), DECISIONS Nr. 69.
+
+| Teil | Inhalt |
+|---|---|
+| `crates/wr-store` | SQLite (rusqlite, WAL, Migrationen): `cache.db` (API-Antworten, `net_log`), `tiles.mbtiles`, `user.db` mit Sicherungen |
+| `crates/wr-net` | einziger Weg nach aussen: Cache-First, bedingte Anfragen, Drosselung je Server, Freigabeliste, Offline-Schalter |
+| `src-tauri` | Tauri-Befehle (`api_cached_json`, `user_boot`, `user_set`, `settings_set`, `user_export`, `user_import`, `tiles_stats`, `tiles_clear`, `tiles_set_cap`, `net_status`, `net_set_offline`) und Schema `wrtile://` für Kacheln |
+| `src/platform/` | Frontend-Weiche: in Tauri Rust-Befehle, im Browser IndexedDB / Cache Storage / localStorage wie bisher |
+
+```bash
+cargo test -p wr-store -p wr-net      # Datenbank- und Netztests (Mock-Server, ohne Internet)
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build -p wanderrouten-schweiz   # nur der Rust-Teil der App (Debug)
+WR_LOG=debug npm run app:dev          # App mit ausführlichem Log (jede Anfrage nach aussen)
+```
+
+Daten der App liegen im App-Datenordner, unter Linux in `~/.local/share/ch.wanderrouten.app/`. Unter macOS
+ist es `~/Library/Application Support/ch.wanderrouten.app/`, unter Windows `%APPDATA%\ch.wanderrouten.app\`.
+Dort liegen `cache.db`, `tiles.mbtiles`, `user.db` und `backups/user-JJJJ-MM-TT.db` (14 Tage). `cache.db` und
+`tiles.mbtiles` dürfen gelöscht werden, sie füllen sich neu. `user.db` enthält die persönlichen Daten.
+
 Ein Release für beide Systeme baut GitHub Actions, sobald ein Tag `v*` gepusht wird
 (`.github/workflows/release.yml`; macOS als Universal-Build, Windows x64).
 
@@ -121,9 +146,12 @@ src/                Frontend (TypeScript, MapLibre GL)
   map/              Karte, Basiskarten, Routen-Layer
   ui/               Filter, Liste, Detail, Profil, Vergleich, Nutzerdaten
   logic/            reine Logik (Filter, Sortierung, LV95, GPX, Import/Export) – mit Tests
-  state/            zentraler Zustand + localStorage
+  state/            zentraler Zustand
+  platform/         Weiche Browser / Desktop-App (Rust-Befehle, localStorage)
 data/               Pipeline-Ausgabe (versioniert)
 pipeline/           Python-Datenpipeline + Tests
-src-tauri/          Desktop-App (Tauri 2)
+src-tauri/          Desktop-App (Tauri 2): Befehle, Kachel-Schema
+crates/wr-store/    lokale SQLite-Datenbanken (Cache, Kacheln, Nutzerdaten)
+crates/wr-net/      Netzmodul: Cache-First, gedrosselt, Offline-Schalter
 tests/              Vitest
 ```

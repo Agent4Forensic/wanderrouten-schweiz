@@ -34,13 +34,17 @@ jobs:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          # Cargo workspace in the project root, build output in src-tauri/target (.cargo/config.toml)
+          workspaces: ". -> src-tauri/target"
       - name: Linux-Abhängigkeiten (WebKitGTK)
         if: startsWith(matrix.platform, 'ubuntu')
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: npm ci
+      - name: Rust-Tests (Datenbank, Netz; ohne Internet)
+        if: startsWith(matrix.platform, 'ubuntu')
+        run: cargo test -p wr-store -p wr-net
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

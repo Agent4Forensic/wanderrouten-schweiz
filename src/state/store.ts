@@ -1,13 +1,7 @@
 import type { Filters, Hike, Route, SortKey, UserData } from "../types";
-import {
-  addHike,
-  applyDoneOn,
-  migrateUserData,
-  normalizeEntry,
-  removeHike,
-  replaceHike,
-} from "../logic/hikelog";
+import { addHike, applyDoneOn, normalizeEntry, removeHike, replaceHike } from "../logic/hikelog";
 import { loadJson, saveJson } from "../logic/storage";
+import { initialUser, persistUser, settingsChanged } from "../platform/user";
 import { persistableFilters, sanitizeFilters, sanitizeSort } from "../logic/filterstate";
 
 /** Global app state. Single source of truth; UI modules subscribe and re-render. */
@@ -33,9 +27,7 @@ const FILTERS_KEY = "wr.filters.v2";
 const FILTERS_KEY_V1 = "wr.filters.v1";
 const SORT_KEY = "wr.sort.v2";
 const SORT_KEY_V1 = "wr.sort.v1";
-// v2: hikes per route. v1 (only doneOn) is migrated on load; the v1 key stays untouched as a backup.
-const USER_KEY = "wr.user.v2";
-const USER_KEY_V1 = "wr.user.v1";
+// personal data: localStorage in the browser, user.db in the desktop app (platform/user.ts)
 
 export const MAX_COMPARE = 3;
 
@@ -48,7 +40,7 @@ let state: State = {
   selectedId: null,
   hoverId: null,
   compareIds: [],
-  user: migrateUserData(loadJson<unknown>(USER_KEY, null) ?? loadJson<unknown>(USER_KEY_V1, null)),
+  user: initialUser(),
   profileHoverKm: null,
 };
 
@@ -61,7 +53,8 @@ export function setState(patch: Partial<State>): void {
   state = { ...state, ...patch };
   if (patch.filters) saveJson(FILTERS_KEY, persistableFilters(state.filters));
   if (patch.sort) saveJson(SORT_KEY, state.sort);
-  if (patch.user) saveJson(USER_KEY, state.user);
+  if (patch.filters || patch.sort) settingsChanged();
+  if (patch.user) persistUser(state.user);
   listeners.forEach((l) => l(state, prev));
 }
 

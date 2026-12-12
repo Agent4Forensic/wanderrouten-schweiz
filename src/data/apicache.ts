@@ -7,7 +7,12 @@
  *
  * Storage: IndexedDB "wr-api" (falls back to memory only if IndexedDB is unavailable).
  * Map tiles have their own store (map/tilecache.ts, Cache Storage, same principle).
+ *
+ * Desktop app: the same call goes to the Rust core (cache.db, throttled per server, real User-Agent,
+ * conditional requests), see src/platform/api.ts and crates/wr-net.
  */
+import { nativeCachedJson } from "../platform/api";
+import { isTauri } from "../platform/native";
 
 export interface CacheRule {
   /** how long a stored answer counts as valid */
@@ -122,6 +127,7 @@ export interface Cached<T> {
  * carries volatile parts).
  */
 export async function cachedJson<T>(url: string, rule: CacheRule, key = url): Promise<Cached<T>> {
+  if (isTauri()) return nativeCachedJson<T>(url, rule.ttlMs, key);
   const hit = await read(key);
   if (hit && Date.now() - hit.at < rule.ttlMs) return { data: hit.data as T, stale: false, at: hit.at };
   let p = inflight.get(key) as Promise<T> | undefined;

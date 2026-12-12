@@ -30,6 +30,6 @@ export default defineConfig({
   base: "./",
   plugins: [copyData()],
   worker: { format: "es" },
-  build: { target: "es2022", chunkSizeWarningLimit: 1300 },
+  build: { target: "es2022", chunkSizeWarningLimit: 1400 },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },
 });

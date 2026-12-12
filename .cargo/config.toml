@@ -1,0 +1,3 @@
+# Keep the build output where it was before the workspace existed (release workflow cache, .gitignore).
+[build]
+target-dir = "src-tauri/target"

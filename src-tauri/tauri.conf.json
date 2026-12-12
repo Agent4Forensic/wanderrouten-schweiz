@@ -27,7 +27,7 @@
         "script-src": "'self'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https://wmts.geo.admin.ch https://s3.amazonaws.com https://vectortiles.geo.admin.ch https://*.geo.admin.ch https://api.open-meteo.com https://transport.opendata.ch https://routing.openstreetmap.de",
-        "connect-src": "'self' ipc: http://ipc.localhost https://wmts.geo.admin.ch https://s3.amazonaws.com https://vectortiles.geo.admin.ch https://*.geo.admin.ch https://api.open-meteo.com https://transport.opendata.ch https://routing.openstreetmap.de",
+        "connect-src": "'self' ipc: http://ipc.localhost wrtile: http://wrtile.localhost https://wmts.geo.admin.ch https://s3.amazonaws.com https://vectortiles.geo.admin.ch https://*.geo.admin.ch https://api.open-meteo.com https://transport.opendata.ch https://routing.openstreetmap.de",
         "worker-src": "'self' blob:",
         "font-src": "'self'"
       }

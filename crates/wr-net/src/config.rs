@@ -1,0 +1,126 @@
+use std::collections::HashMap;
+use std::time::Duration;
+
+/// Minimum gap between two requests to one server, with a small burst allowance.
+#[derive(Debug, Clone, Copy)]
+pub struct Throttle {
+    pub gap: Duration,
+    pub burst: u32,
+}
+
+/// An allowed host, optionally restricted to a path prefix.
+#[derive(Debug, Clone)]
+pub struct HostRule {
+    pub host: String,
+    pub path_prefix: String,
+}
+
+impl HostRule {
+    pub fn new(host: &str, path_prefix: &str) -> Self {
+        Self {
+            host: host.into(),
+            path_prefix: path_prefix.into(),
+        }
+    }
+    pub fn matches(&self, url: &url::Url) -> bool {
+        url.host_str() == Some(self.host.as_str()) && url.path().starts_with(&self.path_prefix)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct NetConfig {
+    pub user_agent: String,
+    /// hosts for JSON answers (weather, timetable, car routing, map style)
+    pub api_hosts: Vec<HostRule>,
+    /// hosts for map tiles and map resources (as `CACHED_HOSTS` in src/map/tilecache.ts)
+    pub tile_hosts: Vec<HostRule>,
+    /// allow plain http (tests against a local mock server only)
+    pub allow_http: bool,
+    pub timeout: Duration,
+    pub throttle: HashMap<String, Throttle>,
+    pub default_throttle: Throttle,
+    /// tile downloads at the same time, per server
+    pub tile_parallel: usize,
+    /// tiles count as valid this long; afterwards a conditional request refreshes them
+    pub tile_valid: Duration,
+    /// tile index, fonts, symbols: valid this long
+    pub resource_valid: Duration,
+    /// size cap of the tile store in bytes
+    pub tile_cap_bytes: i64,
+    /// longest pause after repeated errors of one server
+    pub max_backoff: Duration,
+}
+
+pub const USER_AGENT_URL: &str = "https://github.com/Agent4Forensic/wanderrouten-schweiz";
+
+const DAY: Duration = Duration::from_secs(86_400);
+
+impl NetConfig {
+    /// Settings of the desktop app. `version` goes into the User-Agent.
+    pub fn production(version: &str) -> Self {
+        let ms = Duration::from_millis;
+        let mut throttle = HashMap::new();
+        // as HOST_GAP_MS in src/data/apicache.ts; FOSSGIS: max. 1 request/s
+        throttle.insert(
+            "routing.openstreetmap.de".into(),
+            Throttle {
+                gap: ms(1100),
+                burst: 1,
+            },
+        );
+        throttle.insert(
+            "transport.opendata.ch".into(),
+            Throttle {
+                gap: ms(400),
+                burst: 1,
+            },
+        );
+        throttle.insert(
+            "api.open-meteo.com".into(),
+            Throttle {
+                gap: ms(250),
+                burst: 1,
+            },
+        );
+        // tile servers: at most 20 requests/s each (plus `tile_parallel` downloads at a time)
+        let mut tile_hosts = vec![
+            HostRule::new("vectortiles.geo.admin.ch", "/"),
+            HostRule::new("s3.amazonaws.com", "/elevation-tiles-prod/"),
+            HostRule::new("wmts.geo.admin.ch", "/"),
+        ];
+        for d in 0..=9 {
+            tile_hosts.push(HostRule::new(&format!("vectortiles{d}.geo.admin.ch"), "/"));
+        }
+        for h in &tile_hosts {
+            throttle.insert(
+                h.host.clone(),
+                Throttle {
+                    gap: ms(50),
+                    burst: 4,
+                },
+            );
+        }
+        Self {
+            user_agent: format!("wanderrouten-schweiz/{version} (+{USER_AGENT_URL})"),
+            api_hosts: vec![
+                HostRule::new("api.open-meteo.com", "/"),
+                HostRule::new("transport.opendata.ch", "/"),
+                HostRule::new("routing.openstreetmap.de", "/"),
+                HostRule::new("vectortiles.geo.admin.ch", "/"),
+            ],
+            tile_hosts,
+            allow_http: false,
+            timeout: Duration::from_secs(20),
+            throttle,
+            default_throttle: Throttle {
+                gap: ms(500),
+                burst: 1,
+            },
+            tile_parallel: 4,
+            tile_valid: 90 * DAY,
+            resource_valid: 7 * DAY,
+            tile_cap_bytes: 2 * 1024 * 1024 * 1024,
+            max_backoff: Duration::from_secs(300),
+        }
+    }
+}

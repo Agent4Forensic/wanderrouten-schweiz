@@ -1,6 +1,6 @@
 # Plan: Rust-Desktop-App mit eigener Datenbank
 
-Stand: 2026-12-12 · Entwurf zur Freigabe durch Jan
+Stand: 2026-12-12 · Phasen 0–3 umgesetzt (DECISIONS Nr. 69), Phasen 4–6 offen
 
 ## Ziel
 

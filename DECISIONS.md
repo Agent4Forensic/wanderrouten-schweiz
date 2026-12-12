@@ -443,6 +443,57 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
 - **«Ähnlich wie …»:** nur eine einfache Regel, ausdrücklich keine Empfehlung. Gleiche Region, gleicher SAC-Grad, Länge ±30 %, noch nicht gelaufen. Ausgangsroute ist die am besten bewertete (ab 4 von 5), sortiert nach App-Score. Kein Saison-Tipp, weil dafür nur eine Schätzung vorliegt.
 - **Dateien:** `src/logic/hikelog.ts`, `src/ui/hikelog.ts`, `src/ui/hikelog-form.ts`, `src/styles/hikelog.css`, `tests/hikelog.test.ts`. Geändert: `types.ts`, `store.ts`, `userio.ts`, `userbar.ts`, `detail.ts` (Abschnitt «Meine Wanderung»), `index.html`, `main.ts`, `tests/userio.test.ts`.
 
+69. **Desktop-App: Rust-Kern mit eigener Datenbank, Phasen 0–3** (Plan `docs/PLAN-desktop-rust.md`, Wunsch Jan,
+    2026-12-12). In der Desktop-App kommt alles zuerst aus lokalen SQLite-Dateien; nach aussen geht eine Anfrage
+    nur, wenn lokal nichts Gültiges liegt. Die Web-Version bleibt unverändert (IndexedDB, Cache Storage,
+    localStorage); `src/platform/` erkennt Tauri (`window.__TAURI_INTERNALS__`) und schaltet um.
+    - **Aufbau:** Cargo-Workspace im Projektordner (`crates/wr-store`, `crates/wr-net`, `src-tauri`), Build-Ausgabe
+      weiter in `src-tauri/target` (`.cargo/config.toml`). `rusqlite` (gebündelt) mit WAL, Schema über
+      `rusqlite_migration`; je Datei ein Schreib-Thread (Kanal) und ein kleiner Lese-Pool. Dateien im
+      App-Datenordner (Linux `~/.local/share/ch.wanderrouten.app/`): `cache.db`, `tiles.mbtiles`, `user.db`,
+      `backups/`.
+    - **Netz (`wr-net`), einziger Weg nach aussen:** erlaubt sind nur api.open-meteo.com, transport.opendata.ch,
+      routing.openstreetmap.de, vectortiles.geo.admin.ch (JSON) und die Kachel-Server aus `tilecache.ts`
+      (nur https). Gültigkeit wie bisher vom Aufrufer (Wetter 1 h, Fahrplan 12 h, Autoroute und Haltestellen
+      30 Tage, Kartenstil 7 Tage; begrenzt auf 1 min bis 90 Tage). Abgelaufen → bedingte Anfrage
+      (`If-None-Match`/`If-Modified-Since`, 304 erneuert nur den Zeitstempel). Drosselung je Server mit
+      `governor`: FOSSGIS 1,1 s, transport.opendata.ch 0,4 s, Open-Meteo 0,25 s, sonst 0,5 s; Kachel-Server
+      höchstens 20/s und 4 gleichzeitige Downloads je Server. Gleiche Anfragen teilen sich einen Download.
+      Fehler → gespeicherte Antwort (`stale`); 5xx/429/Netzfehler → Pause je Server 1 s, 2 s, 4 s … bis 5 min.
+      User-Agent `wanderrouten-schweiz/<Version> (+https://github.com/Agent4Forensic/wanderrouten-schweiz)`.
+      Offline-Schalter (`net_set_offline`, bleibt gespeichert). `net_log` zählt je Tag und Server Anfragen,
+      304, Fehler und Bytes. TLS: rustls mit ring (baut auf allen drei Systemen ohne CMake/NASM).
+    - **Kacheln:** `tiles.mbtiles`, Tabelle `tiles(source, z, x, y, data, fetched_at, etag, last_modified,
+      in_ch)`, Schlüssel `(source, z, x, y)`; `source` ist die URL-Vorlage, die Spiegel vectortiles0–9 teilen
+      einen Eintrag. Kachel-Index, Schriften und Symbole liegen mit z = x = y = −1 in derselben Tabelle (7 Tage
+      gültig), Kacheln 90 Tage, danach bedingte Anfrage. Obergrenze 2 GB (`tiles_set_cap`), entfernt werden
+      zuerst die ältesten Kacheln ausserhalb der Schweiz. 404 wird eine Stunde lang nicht neu angefragt.
+      Ausgeliefert über das Schema `wrtile` (`wrtile://localhost/<URL>`, unter Windows
+      `http://wrtile.localhost/<URL>`; gebaut mit `convertFileSrc`). MapLibre bleibt beim Protokoll `wrc://`.
+      Dessen Handler läuft im Hauptthread und holt die Bytes in der App vom Schema statt aus Cache Storage. So
+      müssen die Karten-Worker kein eigenes Schema laden, was nicht auf allen WebViews sicher ist. Das Vorladen
+      bleibt in TypeScript und läuft durch dasselbe Schema. CSP `connect-src` um `wrtile:` und
+      `http://wrtile.localhost` ergänzt.
+    - **Nutzerdaten (`user.db`):** `route_data(route_id, rating, note, updated_at)`, `list_entry(route_id, list
+      ∈ {wish, bookmarked}, added_at)`, `hike(id, route_id, date, note, rating, with_whom, duration_h,
+      created_at, updated_at)`, `setting(key, value, updated_at)`, `meta(key, value)`. `doneOn` wird nicht
+      gespeichert (aus `hikes` abgeleitet). Prüfregeln wie im Import (`userio.ts`).
+      **Umzug:** Beim ersten Start schickt das Frontend den localStorage-Inhalt im Exportformat. Rust
+      importiert in einer Transaktion, vergleicht die Anzahl (Routen, Listeneinträge, Wanderungen) und setzt
+      erst dann `meta.migrated_localstorage`; bei Abweichung bleibt alles beim Alten. Danach ist `user.db` die
+      Quelle. Der Store bleibt synchron im Speicher, jede Änderung geht ohne Warten an Rust, wobei nur der
+      neueste Stand gesendet wird. localStorage behält eine Kopie als Rückfall. Ist die Datenbank nicht
+      erreichbar, arbeitet die App wie die Web-Version. Einstellungen (`wr.*`-Schlüssel ausser Nutzerdaten)
+      werden nach `setting` gespiegelt und beim Start von dort zurückgeschrieben.
+      **Sicherung:** täglich `VACUUM INTO backups/user-YYYY-MM-DD.db`, die letzten 14 bleiben. Export und Import
+      bleiben im bisherigen JSON-Format (Version 2); `user_export`/`user_import` liefern dasselbe Format.
+    - **Geprüft:** `cargo test` mit Mock-Server (wiremock). Getestet sind der zweite Aufruf ohne Netz, ein
+      Download für gleichzeitige Anfragen, Drosselung, Rückfall bei 503 mit Pause, 304, Offline, Freigabeliste,
+      User-Agent, Kacheln mit 404-Sperre und Auffrischung sowie Obergrenze, Umzug, Sicherung und Export-Rundlauf.
+      Dazu `cargo clippy -D warnings` und Vitest für `src/platform`. **Nicht geprüft:** echter App-Start mit
+      Altdaten, das Schema unter Windows und macOS, Speicheranzeige und Offline-Schalter in den
+      Einstellungen (Befehle vorhanden, Oberfläche fehlt), Vorladen in Rust und Offline-Paket (Phase 4).
+
 68. **„Aufs Handy“** (Wunsch Jan, 2026-12-12): am Rechner planen, auf dem Handy weiter – ohne Server und Konto.
     - **Zum Start navigieren**: QR-Code (Handy-Kamera) bzw. Link für Apple Karten oder Google Maps, mit ÖV, Auto oder
       zu Fuss; Ziel sind die echten Startkoordinaten. Das können Karten-Apps zuverlässig.

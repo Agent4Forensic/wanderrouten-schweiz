@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { isTauri, tileSchemeUrl } from "../platform/native";
 
 type MlMap = maplibregl.Map;
 
@@ -48,6 +49,11 @@ export function getTile(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
   const running = inflight.get(key);
   if (running) return running;
   const p = (async () => {
+    if (isTauri()) {
+      const res = await fetch(tileSchemeUrl(url));
+      if (!res.ok) throw new Error(`Kachel ${res.status}`);
+      return res.arrayBuffer();
+    }
     const cache = await openStore();
     const hit = await cache?.match(key, { ignoreVary: true, ignoreSearch: false });
     if (hit) return hit.arrayBuffer();
@@ -84,6 +90,7 @@ export function registerTileCache(): void {
     // own copy: MapLibre hands the buffer to a worker (transfer), shared requests must not clash
     return { data: buf.slice(0) };
   });
+  if (isTauri()) return; // size cap and persistence: done by the Rust tile store
   void navigator.storage?.persist?.().catch(() => false);
   void trimStore();
 }

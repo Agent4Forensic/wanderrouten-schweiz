@@ -1,0 +1,39 @@
+# Cargo workspace: desktop app (src-tauri) and its Rust core (local databases, polite network access).
+# Build output stays in src-tauri/target (see .cargo/config.toml), as the release workflow expects.
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/wr-store", "crates/wr-net"]
+
+[workspace.package]
+version = "0.5.1"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT"
+
+[workspace.dependencies]
+wr-store = { path = "crates/wr-store" }
+wr-net = { path = "crates/wr-net" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite_migration = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+governor = "0.10"
+futures = "0.3"
+url = "2"
+percent-encoding = "2"
+bytes = "1"
+tempfile = "3"
+wiremock = "0.6"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
