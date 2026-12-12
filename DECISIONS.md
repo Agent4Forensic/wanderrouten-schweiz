@@ -454,6 +454,20 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Zwischenpunkte per Link nicht gesichert sind (sicherheitsrelevant: lieber kein Weg als ein falscher).
     - QR-Codes lokal erzeugt (`qrcode-generator`, MIT); Wahl von App und Anreise in `wr.phone.v1`.
 
+71. **Clevere Anreise bei Streckenwanderungen** (Wunsch Jan, 2026-12-12). Der Tagesplaner bietet bei
+    Streckenwanderungen „Richtung“ und – mit dem Auto – „Auto parken: am Start / am Ziel, mit ÖV zum Start“, mit
+    einer begründeten Empfehlung (`src/logic/strategy.ts`), die sich jederzeit umstellen lässt:
+    - **Richtung:** andersherum, wenn das mindestens 200 m Aufstieg spart (Aufstieg aus dem Höhenprofil): oben
+      starten, bergab laufen; Hinweis auf mehr Abstieg (Knie). Gehzeit der Gegenrichtung mit der Schweizer Formel,
+      im gleichen Verhältnis auf die Gehzeit der Route skaliert; Pausenorte von der anderen Seite gemessen.
+    - **Parken:** am Ziel der Wanderung parken und morgens mit Bus/Bahn zum Start, wenn dort ein öffentlicher
+      Parkplatz (OSM) und an beiden Enden eine Haltestelle liegt – am Abend wartet das Auto, keine letzte
+      Verbindung. Sonst am Start parken und mit ÖV vom Ziel zurück. 10 min Puffer zwischen Parken und Abfahrt.
+    - Alle Zeiten aus echtem Fahrplan (transport.opendata.ch) und Autorouting (OSRM), Cache-First.
+    - **Fehler behoben:** „Am Start um“ wählte vor der ersten Verbindung des Tages eine Verbindung vom Vortag
+      (z. B. Seilbahn Kronberg). Jetzt nur noch Verbindungen des gewählten Tages; kommt keine rechtzeitig an, die
+      erste des Tages mit Hinweis.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

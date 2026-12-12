@@ -43,7 +43,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       auch für eigene Routen.
 
 - [x] **Saison-Filter** sichtbar als Monatsleiste wie in der Liste, startet immer mit dem aktuellen Monat
-- [ ] **Clevere Anreise mit dem Auto** (Tagesplaner): Bei Streckenwanderungen Varianten vergleichen –
+- [x] **Clevere Anreise mit dem Auto** (Tagesplaner, DECISIONS Nr. 71): Bei Streckenwanderungen Varianten vergleichen –
       „Am Start parken, mit ÖV vom Ziel zurück“ vs. „Am Ziel parken, mit ÖV zum Start fahren“; dazu die Laufrichtung
       wählen (oben starten und bergab laufen, wenn das entspannter ist, z. B. mit Bergbahn hinauf). Parkplätze an
       Start und Ziel (OSM), echte Fahrplan- und Fahrzeiten; Empfehlung mit Begründung (weniger Aufstieg, kürzere

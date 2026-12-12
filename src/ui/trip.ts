@@ -30,6 +30,14 @@ import {
   type TripPrefs,
 } from "../logic/trip";
 import { escapeHtml } from "./format";
+import {
+  recommend,
+  reverseMinutes,
+  reversePois,
+  reverseProfile,
+  type ParkAt,
+  type Strategy,
+} from "../logic/strategy";
 
 /**
  * Trip planner inside "Tag planen": mode ÖV/Auto, "Am Start um" / "Losfahren um", and for the
@@ -86,11 +94,20 @@ export function fillTrip(
   const sel = root.querySelector<HTMLSelectElement>(".trip-anchor-sel")!;
   const inp = root.querySelector<HTMLInputElement>(".trip-time-in")!;
   let seq = 0;
+  const choice: Choice = { reverse: null, park: null };
+  // variant buttons are re-rendered with the result: one delegated listener
+  out.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-rev],[data-park]");
+    if (!b) return;
+    if (b.dataset.rev) choice.reverse = b.dataset.rev === "1";
+    if (b.dataset.park) choice.park = b.dataset.park === "finish" ? "finish" : "begin";
+    run();
+  });
   const run = () => {
     const my = ++seq;
     const p = loadPrefs();
     out.setAttribute("aria-busy", "true");
-    void computeAndRender(r, t, day, p)
+    void computeAndRender(r, t, day, p, choice)
       .then((html) => {
         if (my === seq && alive()) out.innerHTML = html;
       })
@@ -127,6 +144,29 @@ export function fillTrip(
 
 /* ---------- computing ---------- */
 
+/**
+ * Way-there connection. "Am Start um": the last one arriving in time; when nothing arrives that
+ * early on this day (e.g. a cable car starts later), the first one of the day instead – with a note.
+ */
+async function outbound(
+  from: string,
+  to: string,
+  date: string,
+  p: TripPrefs,
+  notes: string[],
+): Promise<Connection | null> {
+  const q = outboundQuery(p);
+  const c = pickOutbound(await loadConnections(from, to, date, q.time, q.arrival), date, p);
+  if (c || p.anchor !== "arrive") return c;
+  const early = Math.max(0, hmToMin(p.time) - 120);
+  const later = pickReturn(await loadConnections(from, to, date, minToHm(early)), date, early);
+  if (later)
+    notes.push(
+      `Vor ${p.time} kommt keine Verbindung nach ${esc(to)} an – die erste ist um ${minToHm(isoToDayMin(later.arrival, date))} dort.`,
+    );
+  return later;
+}
+
 interface Step {
   /** clock minutes */
   at: number;
@@ -156,31 +196,96 @@ function ptStep(c: Connection, date: string, from: string, to: string, title: st
   };
 }
 
-const parkText = (pk: ParkingNear | null) =>
+const parkText = (pk: ParkingNear | null, where: "Start" | "Ziel") =>
   pk
-    ? `Parkplatz${pk.poi.name ? ` ${esc(pk.poi.name)}` : ""} (${parkingFee(pk.poi) ?? "Gebühr unbekannt"}, ${nf0.format(Math.max(10, Math.round(pk.distM / 10) * 10))} m vom Start)`
-    : "Startpunkt (kein öffentlicher Parkplatz in OSM erfasst)";
+    ? `Parkplatz${pk.poi.name ? ` ${esc(pk.poi.name)}` : ""} (${parkingFee(pk.poi) ?? "Gebühr unbekannt"}, ${nf0.format(Math.max(10, Math.round(pk.distM / 10) * 10))} m vom ${where})`
+    : `${where === "Start" ? "Startpunkt" : "Ziel"} (kein öffentlicher Parkplatz in OSM erfasst)`;
+
+/** Variant choice for point-to-point hikes, with the reasons for the recommendation. */
+function strategyHtml(
+  r: Route,
+  rec: Strategy,
+  reverse: boolean,
+  park: ParkAt,
+  car: boolean,
+): string {
+  const a = esc(r.start?.name ?? "Start");
+  const b = esc(r.end?.name ?? "Ziel");
+  const tag = (on: boolean) => (on ? ` <span class="trip-rec-tag">empfohlen</span>` : "");
+  const btn = (attr: string, on: boolean, label: string) =>
+    `<button type="button" role="radio" ${attr} aria-checked="${on}">${label}</button>`;
+  return `<div class="trip-strat">
+    <div class="trip-strat-row"><span class="trip-strat-k" id="trip-dir-k">Richtung</span>
+      <div class="trip-seg" role="radiogroup" aria-labelledby="trip-dir-k">
+        ${btn('data-rev="0"', !reverse, `${a} → ${b}${tag(!rec.reverse)}`)}
+        ${btn('data-rev="1"', reverse, `${b} → ${a}${tag(rec.reverse)}`)}
+      </div></div>
+    ${
+      car
+        ? `<div class="trip-strat-row"><span class="trip-strat-k" id="trip-park-k">Auto parken</span>
+      <div class="trip-seg" role="radiogroup" aria-labelledby="trip-park-k">
+        ${btn('data-park="begin"', park === "begin", `am Start${tag(rec.park === "begin")}`)}
+        ${btn('data-park="finish"', park === "finish", `am Ziel, mit ÖV zum Start${tag(rec.park === "finish")}`)}
+      </div></div>`
+        : ""
+    }
+    ${rec.reasons.length ? `<ul class="trip-strat-why">${rec.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+}
 
 const driveMeta = (d: Drive) =>
   `${fmtMinutes(d.minutes)} · ${nf0.format(d.km)} km <span class="muted">(ohne Verkehr, Schätzung)</span>`;
+
+/** per-route choice in the open detail; null = follow the recommendation */
+interface Choice {
+  reverse: boolean | null;
+  park: ParkAt | null;
+}
+
+/** minutes between parking and the train/bus departure (find the stop, ticket) */
+const PARK_BUFFER_MIN = 10;
 
 async function computeAndRender(
   r: Route,
   t: TrackFeature,
   day: TripDay,
   p: TripPrefs,
+  choice: Choice,
 ): Promise<string> {
   const prof = t.properties.profile;
   // no elevation profile for this track: no timetable from guesses
   if (!prof?.d?.length)
     return `<p class="muted">Für diese Route fehlt das Höhenprofil – ohne es gibt es keinen Zeitplan.</p>`;
-  const pois: Poi[] = t.properties.pois ?? [];
-  const cum = walkProfile(prof, r.duration_h != null ? r.duration_h * 60 : null);
+  // ---- variant: walking direction and (by car) where to park
+  const oneWay = r.type === "one-way";
+  const allPois: Poi[] = t.properties.pois ?? [];
+  const rec = recommend({
+    oneWay,
+    car: p.mode === "car",
+    profile: prof,
+    ptStart: r.pt_start,
+    ptEnd: r.pt_end,
+    parkNearStart: !!parkingNear(allPois, r.start),
+    parkNearEnd: !!parkingNear(allPois, r.end),
+  });
+  const reverse = oneWay && (choice.reverse ?? rec.reverse);
+  const park: ParkAt = choice.park ?? rec.park ?? "begin";
+  const lenKm = prof.d[prof.d.length - 1] / 1000;
+  const wp = reverse ? reverseProfile(prof) : prof;
+  const pois = reverse ? reversePois(allPois, lenKm) : allPois;
+  // walk begins at S, finishes at F (in walking direction)
+  const S = reverse ? r.end : r.start;
+  const F = oneWay ? (reverse ? r.start : r.end) : r.start;
+  const stS = reverse ? r.pt_end : r.pt_start;
+  const stF = oneWay ? (reverse ? r.pt_start : r.pt_end) : r.pt_start;
+  const fwdMin = r.duration_h != null ? r.duration_h * 60 : null;
+  const cum = walkProfile(wp, reverse ? reverseMinutes(prof, fwdMin) : fwdMin);
   const walkMin = cum[cum.length - 1] ?? 0;
-  const plan = planBreaks(pois, prof.d, cum);
+  const plan = planBreaks(pois, wp.d, cum);
   const from = getState().filters.start;
   const anchor = hmToMin(p.time);
-  const loop = r.type !== "one-way";
+  const loop = !oneWay;
+  const carAtFinish = p.mode === "car" && oneWay && park === "finish";
   const notes: string[] = [];
   const steps: Step[] = [];
   let leave: number | null = null;
@@ -196,32 +301,29 @@ async function computeAndRender(
 
   // ---- way there
   let ptOrigin: string | null = null;
-  const pk = parkingNear(pois, r.start);
+  const parkPoint = carAtFinish ? F : S;
+  const pk = parkingNear(allPois, parkPoint);
   const walkFromPark = pk ? parkWalkMinutes(pk.distM) : 0;
-  const carDest = pk ? { lat: pk.poi.lat, lon: pk.poi.lon } : r.start;
+  const carDest = pk ? { lat: pk.poi.lat, lon: pk.poi.lon } : parkPoint;
+  const parkWhere = carAtFinish ? "Ziel" : "Start";
   if (!from) {
     notes.push(
       "Für Hin- und Rückreise oben bei „Start ab“ einen Ort wählen. Bis dahin beginnt der Zeitplan am Start.",
     );
   } else if (p.mode === "pt") {
     attrib.add("pt");
-    if (!r.pt_start)
+    if (!stS)
       notes.push("Keine Haltestelle am Start bekannt – Anreise über die Links unten suchen.");
     else {
       try {
         ptOrigin = from.kind === "geo" ? await nearestStation(from.lat, from.lon) : from.name;
         if (!ptOrigin) throw new Error("keine Haltestelle");
-        const q = outboundQuery(p);
-        const c = pickOutbound(
-          await loadConnections(ptOrigin, r.pt_start, day.date, q.time, q.arrival),
-          day.date,
-          p,
-        );
+        const c = await outbound(ptOrigin, stS, day.date, p, notes);
         if (c) {
           leave = isoToDayMin(c.departure, day.date);
           trailhead = isoToDayMin(c.arrival, day.date);
           travelKnown = true;
-          steps.push(ptStep(c, day.date, ptOrigin, r.pt_start, "Abfahrt"));
+          steps.push(ptStep(c, day.date, ptOrigin, stS, "Abfahrt"));
           if (p.anchor === "arrive" && anchor - trailhead > 20)
             notes.push(
               `Ankunft schon ${minToHm(trailhead)}; die nächste Verbindung wäre zu spät für ${p.time}.`,
@@ -231,12 +333,38 @@ async function computeAndRender(
         notes.push("Fahrplan gerade nicht erreichbar – Verbindung über die Links unten suchen.");
       }
     }
-  } else if (r.start && carDest) {
+  } else if (S && carDest) {
     attrib.add("car");
     try {
       const d = await loadDrive(from, carDest);
       if (!d) notes.push("Keine Autoroute gefunden – Anfahrt über den Link unten suchen.");
-      else {
+      else if (carAtFinish) {
+        // drive to the end of the walk, then by train/bus to its start
+        attrib.add("pt");
+        const need = Math.ceil(d.minutes) + walkFromPark + PARK_BUFFER_MIN;
+        let c: Connection | null = null;
+        if (p.anchor === "arrive") {
+          c = await outbound(stF!, stS!, day.date, p, notes);
+        } else {
+          const ready = anchor + need;
+          const q = dayMinToQuery(day.date, ready);
+          c = pickReturn(await loadConnections(stF!, stS!, q.date, q.time), day.date, ready);
+        }
+        if (!c) notes.push("Keine ÖV-Verbindung vom Parkplatz am Ziel zum Start gefunden.");
+        else {
+          const dep = isoToDayMin(c.departure, day.date);
+          leave = p.anchor === "arrive" ? Math.floor((dep - need) / 5) * 5 : anchor;
+          trailhead = isoToDayMin(c.arrival, day.date);
+          travelKnown = true;
+          steps.push({
+            at: leave,
+            cls: "is-travel",
+            title: `Losfahren ab ${esc(from.name)}`,
+            body: `<span class="tl-line">Auto bis ${parkText(pk, "Ziel")}</span><span class="tl-meta">${driveMeta(d)}${pk ? ` · dann ca. ${walkFromPark} min zu Fuss` : ""} zur Haltestelle ${esc(stF!)}</span>`,
+          });
+          steps.push(ptStep(c, day.date, stF!, stS!, "Mit Bus/Bahn zum Start"));
+        }
+      } else {
         const need = Math.ceil(d.minutes) + walkFromPark;
         if (p.anchor === "arrive") {
           leave = Math.floor((anchor - need) / 5) * 5;
@@ -250,11 +378,11 @@ async function computeAndRender(
           at: leave,
           cls: "is-travel",
           title: `Losfahren ab ${esc(from.name)}`,
-          body: `<span class="tl-line">Auto bis ${parkText(pk)}</span><span class="tl-meta">${driveMeta(d)}${pk ? ` · dann ca. ${walkFromPark} min zu Fuss zum Start` : ""}</span>`,
+          body: `<span class="tl-line">Auto bis ${parkText(pk, "Start")}</span><span class="tl-meta">${driveMeta(d)}${pk ? ` · dann ca. ${walkFromPark} min zu Fuss zum Start` : ""}</span>`,
         });
       }
     } catch {
-      notes.push("Autoroute gerade nicht erreichbar – Anfahrt über den Link unten suchen.");
+      notes.push("Anreise gerade nicht berechenbar (Routing oder Fahrplan nicht erreichbar).");
     }
   }
   if (from && !travelKnown && p.anchor === "depart")
@@ -265,7 +393,7 @@ async function computeAndRender(
   steps.push({
     at: hike.start,
     cls: "is-start",
-    title: `Start: ${esc(r.start?.name ?? "Startpunkt")}`,
+    title: `Start: ${esc(S?.name ?? "Startpunkt")}`,
   });
   let lastWalk = 0;
   let lastKm = 0;
@@ -286,9 +414,9 @@ async function computeAndRender(
     lastWalk = b.walkMin;
     lastKm = b.km;
   }
-  const distKm = r.distance_km ?? prof.d[prof.d.length - 1] / 1000;
+  const distKm = r.distance_km ?? lenKm;
   steps.push(walkStep(walkMin - lastWalk, distKm - lastKm));
-  const endName = (r.end ?? r.start)?.name ?? "Ziel";
+  const endName = (F ?? S)?.name ?? "Ziel";
   steps.push({
     at: hike.end,
     cls: "is-end",
@@ -300,7 +428,7 @@ async function computeAndRender(
 
   // ---- way back
   if (from && p.mode === "pt" && ptOrigin) {
-    const backStop = loop ? r.pt_start : r.pt_end;
+    const backStop = loop ? stS : stF;
     if (!backStop)
       notes.push("Keine Haltestelle am Ziel bekannt – Rückfahrt über die Links unten suchen.");
     else {
@@ -322,26 +450,22 @@ async function computeAndRender(
   } else if (from && p.mode === "car" && travelKnown && carDest) {
     try {
       let at = hike.end;
-      if (!loop) {
+      if (oneWay && !carAtFinish) {
         // the car is at the start: back there by train/bus first
         attrib.add("pt");
-        if (!r.pt_end || !r.pt_start || r.pt_end === r.pt_start) {
+        if (!stF || !stS || stF === stS) {
           notes.push(
             "Streckenwanderung: Das Auto steht am Start. Eine ÖV-Verbindung zurück zum Start ist nicht bekannt.",
           );
           at = NaN;
         } else {
           const q = dayMinToQuery(day.date, hike.end);
-          const c = pickReturn(
-            await loadConnections(r.pt_end, r.pt_start, q.date, q.time),
-            day.date,
-            hike.end,
-          );
+          const c = pickReturn(await loadConnections(stF, stS, q.date, q.time), day.date, hike.end);
           if (!c) {
             notes.push("Keine ÖV-Verbindung zurück zum Auto am Start gefunden.");
             at = NaN;
           } else {
-            steps.push(ptStep(c, day.date, r.pt_end, r.pt_start, "Mit ÖV zurück zum Auto"));
+            steps.push(ptStep(c, day.date, stF, stS, "Mit ÖV zurück zum Auto"));
             at = isoToDayMin(c.arrival, day.date);
           }
         }
@@ -353,8 +477,8 @@ async function computeAndRender(
           steps.push({
             at: go,
             cls: "is-travel",
-            title: `Heimfahrt ab ${pk ? "Parkplatz" : "Startpunkt"}`,
-            body: `<span class="tl-meta">${driveMeta(d)}</span>`,
+            title: `Heimfahrt ab ${pk ? "Parkplatz" : parkWhere === "Ziel" ? "Ziel" : "Startpunkt"}`,
+            body: `<span class="tl-meta">${carAtFinish ? "Das Auto wartet am Ziel · " : ""}${driveMeta(d)}</span>`,
           });
           home = go + Math.ceil(d.minutes);
         } else notes.push("Keine Autoroute für die Heimfahrt gefunden.");
@@ -401,7 +525,8 @@ async function computeAndRender(
       ? `Autoroute: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM/FOSSGIS</a>, Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Karte verbessern</a>).`
       : "",
   ].join(" ");
-  return `${sum}${tl}${lightHtml}${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
+  const strat = oneWay ? strategyHtml(r, rec, reverse, park, p.mode === "car") : "";
+  return `${strat}${sum}${tl}${lightHtml}${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
     <p class="trip-src">Gehzeit nach Schweizer Formel ohne Pausen. Pausen sind Vorschläge nach Faustregel (Mittag ${BREAK_MIN.lunch} min an Hütte/Restaurant nahe Halbzeit, kurz ${BREAK_MIN.short} min an Aussichtspunkt oder Brunnen) an Orten aus OpenStreetMap; Öffnungszeiten nicht geprüft. ${src}</p>`;
 }
 

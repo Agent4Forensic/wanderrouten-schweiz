@@ -1316,3 +1316,67 @@
   line-height: 1.45;
   color: var(--c-text-muted);
 }
+
+/* point-to-point hikes: walking direction and where to park, with the reasons */
+.trip-strat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.trip-strat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trip-strat-k {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-text-muted);
+}
+.trip-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.trip-seg button {
+  flex: 1 1 auto;
+  padding: 6px var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.trip-seg button[aria-checked="true"] {
+  color: var(--c-on-accent);
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.trip-seg button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+.trip-rec-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  opacity: 0.85;
+}
+.trip-strat-why {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--fs-sm);
+}

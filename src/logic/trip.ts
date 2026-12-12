@@ -96,7 +96,10 @@ export function pickOutbound(cs: Connection[], date: string, p: TripPrefs): Conn
   const dep = (c: Connection) => isoToDayMin(c.departure, date);
   if (p.anchor === "arrive")
     return (
-      cs.filter((c) => arr(c) <= at).sort((a, b) => arr(b) - arr(a) || dep(b) - dep(a))[0] ?? null
+      // same day only: before the first connection of the day the API also lists last night's
+      cs
+        .filter((c) => arr(c) <= at && dep(c) >= 0)
+        .sort((a, b) => arr(b) - arr(a) || dep(b) - dep(a))[0] ?? null
     );
   return (
     cs
