@@ -25,6 +25,8 @@ const SORTS: SortKey[] = [
   "highDesc",
   "highAsc",
   "name",
+  "homeCar",
+  "homeCrow",
 ];
 
 const numOrNull = (v: unknown): number | null =>

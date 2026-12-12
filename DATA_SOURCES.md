@@ -60,3 +60,13 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | swisstopo swissNAMES3D (STAC `ch.swisstopo.swissnames3d`, Item `swissnames3d_2026`, CSV LV95, SHA-256 `e488e19f…`) | Suchziele (Gipfel, Pässe, Aussichtspunkte, Hütten/Berggasthäuser, Bergbahn- und Schiffstationen, Wasserfälle, Orte, Seen) `data/trailgraph/targets.json.gz`; Zugänge (Haltestellen Bahn/Bus/Schiff, Bergbahnen) `data/trailgraph/access.json.gz`; einmal geladen nach `pipeline/cache/names/` (nicht versioniert) | swisstopo OGD, „© swisstopo“ | 2026-12-12, Datenstand 2026-04-29 |
 | OpenStreetMap `natural=peak` + `summit:cross=yes` (Geofabrik-Auszug) | Kennzeichnung „Gipfelkreuz“ (189 swissNAMES3D-Gipfeln zugeordnet, 26 ergänzt) | ODbL 1.0 | Datenstand 2026-12-11 |
 | OpenStreetMap `amenity=parking` (öffentlich zugänglich) und `data/places.json` (Bahnhöfe) | Zugänge für „Wege hierher“ | ODbL 1.0 | Datenstand 2026-12-11 |
+
+## Laufzeit-Dienste der App (kein Pipeline-Abruf)
+
+Abfragen aus der App, alle Cache-First über die lokale Antwort-Ablage (`src/data/apicache.ts`, Desktop: `cache.db`
+über `crates/wr-net`) und pro Server gedrosselt (DECISIONS Nr. 66).
+
+| Dienst | Verwendung | Bedingungen | Quellenangabe |
+|---|---|---|---|
+| OSRM auf dem öffentlichen Server von FOSSGIS e.V. (<https://routing.openstreetmap.de/about.html>), Daten OpenStreetMap | Tagesplaner: Autoroute hin/zurück (`route`, DECISIONS Nr. 63). „Mein Zuhause“: Fahrzeit und Strassendistanz zu allen Startpunkten über den **Tabellendienst** (`table`, eine Quelle, je Anfrage höchstens 100 Ziele, ~10 Anfragen je Zuhause, Abstand ≥ 1,1 s, ein Jahr gespeichert; neu nur bei neuem Zuhause; DECISIONS Nr. 74) | max. 1 Anfrage/s, kein Massenabruf, Quellenangabe mit „Karte verbessern“; Koordinaten des Zuhauses auf ~100 m gerundet | „OSRM/FOSSGIS, Daten © OpenStreetMap-Mitwirkende (Karte verbessern)“ im Tagesplaner und im Abschnitt „Ab Zuhause“ |
+| transport.opendata.ch (<https://transport.opendata.ch/>), Schweizer Fahrplandaten | Tagesplaner (Verbindungen, Haltestelle nach Position). „Mein Zuhause“: Adresssuche (`locations?type=address`, nur auf Klick, sendet den Suchtext), nächste Haltestelle zum Zuhause (Position auf ~100 m gerundet), typische Reisezeit zur geöffneten Route (`connections`, nächster Di–Do ab 07:00, 12 h gültig, Ergebnis je Zuhause gespeichert) | frei, ohne Schlüssel; höflich gedrosselt (0,4 s) | „Fahrplan: transport.opendata.ch“ |

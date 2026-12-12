@@ -37,6 +37,7 @@ import { mapGeoAdminUrl } from "../logic/geo";
 import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/travel";
 import { fillPlanner, plannerHtml } from "./planner";
 import { hikeQuickHtml, syncHikeQuick, wireHikeQuick } from "./hikelog-form";
+import { mountHomeDetail } from "./home";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -335,6 +336,7 @@ function detailHtml(r: Route): string {
         ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
         ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
       </div>
+      <section class="home-detail-slot" hidden></section>
       ${hasTrack ? plannerHtml() : ""}
       ${travelHtml(r)}
       <div class="detail-about-slot"></div>
@@ -462,6 +464,8 @@ export function mountDetail(
     const my = ++token;
     detailEl.innerHTML = detailHtml(r);
     wire(r);
+    const homeSlot = detailEl.querySelector<HTMLElement>(".home-detail-slot");
+    if (homeSlot) mountHomeDetail(homeSlot, r);
     syncMine();
     syncCompare();
     listViewEl.hidden = true;

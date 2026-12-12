@@ -1,6 +1,7 @@
 import { downloadUserData, mergeUserData, parseUserImport } from "../logic/userio";
 import { importOwnRoutes, loadOwnRoutes } from "../state/ownroutes";
 import { getState, setFilters, setState, subscribe } from "../state/store";
+import { getHome, setHome } from "../state/home";
 import type { Filters } from "../types";
 import { ICON } from "./icons";
 import { showToast } from "./toast";
@@ -26,7 +27,7 @@ export function mountUserbar(el: HTMLElement): void {
       <div class="ub-menu" id="ub-menu" role="menu" aria-labelledby="ub-menu-btn" hidden>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="export">${ICON.download}Exportieren (JSON)</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="import">${ICON.upload}Importieren …</button>
-        <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr und Notizen liegen nur in diesem Browser.</p>
+        <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr, Notizen und das Zuhause liegen nur in diesem Browser.</p>
       </div>
       <input type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" id="ub-file" />
     </div>`;
@@ -97,7 +98,7 @@ export function mountUserbar(el: HTMLElement): void {
         .filter(Boolean)
         .join(" und ");
       closeMenu();
-      downloadUserData(getState().user, own).then(
+      downloadUserData(getState().user, own, new Date(), getHome()).then(
         (res) => {
           if (res === "cancelled") return;
           const verb = res === "saved" ? "gespeichert" : "exportiert";
@@ -138,9 +139,12 @@ export function mountUserbar(el: HTMLElement): void {
     const unknown = ids.filter((id) => !known.has(id)).length;
     const nOwn = res.ownRoutes.length;
     setState({ user: mergeUserData(getState().user, res.user) });
+    // "Mein Zuhause" from the file replaces the current one (new position → times anew)
+    if (res.home) setHome(res.home);
     showToast(
       `${ids.length} Einträge` +
         (nOwn ? ` und ${nOwn} eigene ${nOwn === 1 ? "Route" : "Routen"}` : "") +
+        (res.home ? ` sowie das Zuhause (${res.home.name})` : "") +
         " importiert" +
         (unknown ? ` (${unknown} zu unbekannten Routen, nicht angezeigt).` : "."),
       5000,

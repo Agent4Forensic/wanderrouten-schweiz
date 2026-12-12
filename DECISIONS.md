@@ -732,6 +732,67 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       eigener Route. **Nicht geprüft:** Klicks im echten Tauri-Fenster (Bildschirm war gesperrt),
       Speichern-Dialog und Systembrowser von Hand, Windows/macOS.
 
+74. **Mein Zuhause (Hub)** (Wunsch Jan, 2026-12-12). Einmal ein Zuhause festlegen; danach zeigt jede Route ohne
+    weiteren Filter Luftlinie, Fahrzeit mit dem Auto und – für geöffnete Routen – die typische Reisezeit mit Bus
+    und Bahn: auf der Routenkarte (Zeile mit Haus-Symbol), im Detail (Abschnitt „Ab Zuhause“) und als Sortierung.
+    - **Festlegen:** Kasten „Mein Zuhause“ über den Filtern. Orte und Haltestellen werden lokal gesucht (gleiche
+      Liste und Suche wie „Start ab“: `data/places.json` + 9 Städte, `searchPlaces`). Adressen nur auf Klick
+      „Adresse online suchen“ über transport.opendata.ch (`locations?type=address`, schickt nur den Suchtext, der
+      Hinweis steht daneben). Dazu „Mein Standort“ (Browser-Standort, nur auf Klick). Ändern, Löschen (mit
+      Rückfrage), „Als ‚Start ab‘“ (setzt den bestehenden Umkreis-Filter; eine Adresse wird dabei durch ihre
+      Haltestelle ersetzt, damit der Tagesplaner keine Adresse an den Fahrplan schickt).
+    - **Speicher:** `wr.home.v1` (Name, Position, Art, Haltestelle für ÖV), `wr.homedrive.v1` (Fahrzeiten je
+      Startpunkt, nur für das aktuelle Zuhause), `wr.homept.v1` (typische ÖV-Zeiten der geöffneten Routen,
+      höchstens 400). Im Browser localStorage; in der Desktop-App spiegelt die bestehende Einstellungs-Ablage alle
+      `wr.*`-Schlüssel in `user.db` (Nr. 69) – keine Rust-Änderung nötig. Die Server-Antworten liegen zusätzlich
+      in der Antwort-Ablage (IndexedDB bzw. `cache.db`), ein verlorener Wert kommt ohne neue Anfrage zurück.
+      **Export/Import „Meine Daten“:** optionales Feld `home`, **Version bleibt 2** (ältere Versionen und der
+      Rust-Parser `UserExport` ignorieren das Feld; die Fahrzeiten werden nicht exportiert, sie entstehen neu).
+      Ein ungültiges `home` lässt den Import scheitern; ein gültiges ersetzt das aktuelle Zuhause.
+    - **Luftlinie:** lokal, sofort (Haversine zum Startpunkt).
+    - **Auto:** OSRM-Tabellendienst auf dem FOSSGIS-Server (`/routed-car/table/v1/driving`, derselbe Dienst wie
+      der Tagesplaner), Quelle = Zuhause, Ziele = alle verschiedenen Startpunkte (903 bei 1000 Routen) in Paketen
+      zu 100 → 10 Anfragen, nacheinander, über `cachedJson` (Abstand ≥ 1,1 s, Cache-First, ein Jahr gültig).
+      Getestet: der Server beantwortet auch 200 Ziele; 100 hält jede Anfrage mässig. Läuft im Hintergrund nach
+      dem Laden der Routen bzw. nach dem Festlegen, die Oberfläche wartet nie; Fortschritt im Kasten („x von y
+      Startpunkten berechnet“ mit Balken), bei Fehler Hinweis und „Erneut versuchen“ (macht dort weiter, wo es
+      aufhörte). Neu nur bei neuem Zuhause (Schlüssel = Position auf 3 Nachkommastellen). Angezeigt als Schätzung
+      „ohne Verkehr und Parkplatzsuche“, auf 5 min gerundet; liegt die nächste Strasse mehr als 1 km vom Start
+      entfernt (OSRM-Einrastdistanz), steht das dabei. Ziel ist der Startpunkt der Route (Parkplätze stehen nur in
+      den Track-Dateien, nicht in `routes.json`).
+    - **Bus und Bahn:** für die geöffnete Route über transport.opendata.ch (bestehende Fahrplanlogik
+      `loadConnections`, Cache-First 12 h): Haltestelle des Zuhauses → Haltestelle beim Start (`pt_start`), am
+      nächsten Dienstag, Mittwoch oder Donnerstag ab 07:00, die schnellste der gelieferten Verbindungen;
+      beschriftet „typische Reisezeit (Werktag morgens)“, mit Datum, Umstiegen und dem Zusatz „ohne Fusswege zur
+      Haltestelle“. Feiertage werden nicht geprüft. Ohne Haltestelle beim Start: „keine Haltestelle beim Start
+      erfasst“, keine Anfrage. Haltestelle eines Adress- oder Standort-Zuhauses: nächste Haltestelle
+      (`nearestStation`, Position auf ~100 m gerundet). Das Ergebnis bleibt je Zuhause gespeichert und erscheint
+      danach auch auf der Routenkarte und im Sortieren nicht (nur Auto/Luftlinie sind für alle Routen bekannt).
+    - **Sortieren:** „Fahrzeit Auto ab Zuhause“ (noch nicht berechnete Startpunkte folgen nach Luftlinie) und
+      „Luftlinie ab Zuhause“; ohne Zuhause Rückfall auf Relevanz mit Hinweis. Ein eigener Filter „höchstens x min
+      mit dem Auto“ wurde nicht gebaut (bräuchte Umbau von `Filters`, Chips und Kartenfilter); der Umkreis bleibt
+      über „Als ‚Start ab‘“ nutzbar.
+    - **Datenschutz:** Anfragen tragen nur die auf ~100 m gerundeten Koordinaten bzw. Haltestellennamen; das
+      Zuhause bleibt auf dem Gerät; kein Backend.
+    - **Offen – ÖV für alle Routen ohne Anfrage je Route (RAPTOR auf GTFS):** Skizze: GTFS-Fahrplan von
+      opentransportdata.swiss (Lizenz/Nutzungsbedingungen prüfen) im Rust-Kern einlesen, auf einen typischen
+      Werktag (Di) und ein Zeitfenster 06–10 Uhr reduzieren; Haltestellen der Routenstarts (`pt_start`) und des
+      Zuhauses über Namen/Position zuordnen; Fusswege zwischen nahen Haltestellen (≤ 400 m) als Transfers; ein
+      einziger Range-RAPTOR-Lauf ab der Zuhause-Haltestelle (Abfahrten 06:30–08:30) liefert die früheste
+      Ankunft an allen Haltestellen → Reisezeit für alle Routen auf einmal, gespeichert wie die Autozeiten
+      (`wr.homept.v1` bzw. eigene Tabelle in `user.db`). Web-Version: vorberechnet für die 9 Städte oder weiter
+      nur die geöffnete Route. Rechenlast: einmal je Zuhause, im Hintergrund-Thread mit Fortschritt.
+    - **Karten-Popup:** nicht umgesetzt, weil `src/map/layers.ts` in diesem Durchgang gesperrt war (paralleler
+      Agent). Vorbereitet: `homeLine(route)` in `src/ui/home.ts` liefert die Zeile („Ab Zuhause: 42 km Luftlinie ·
+      Auto 50 min · ÖV 1 h 05 min“), einzubauen in `openPiecePopup` als zusätzliche `meta`-Zeile.
+    - Code: `src/logic/home.ts` (rein), `src/state/home.ts` (Zustand, Hintergrundlauf), `src/ui/home.ts`,
+      `src/styles/home.css`; Sortierung in `src/logic/sort.ts`; Tests `tests/home.test.ts`.
+    - **Geprüft:** Vitest (Eingabeprüfung, Rundung, Pakete, Tabellen-Antwort inkl. Fehler, Werktag, schnellste
+      Verbindung, Adresstreffer, Sortierung, Export/Import, Hintergrundlauf mit 3 Paketen, Neustart ohne neue
+      Anfrage, neues Zuhause verwirft alte Werte, Fehler und Weitermachen, Haltestelle aus gerundeter Position,
+      ÖV einmal je Route). Browser (Vite, Chromium): siehe Bericht. **Nicht geprüft:** Desktop-App (läuft
+      parallel, nicht neu gebaut), Spiegelung in `user.db` nur über den bestehenden, getesteten Mechanismus.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

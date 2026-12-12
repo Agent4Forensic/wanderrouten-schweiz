@@ -2,6 +2,7 @@ import type { Hike, UserData, UserRouteData } from "../types";
 import { validOwnRoute, type OwnRoute } from "../state/ownroutes";
 import type { SaveResult } from "../platform/files";
 import { downloadText } from "./gpx";
+import { sanitizeHome, type Home } from "./home";
 import {
   MAX_DURATION_H,
   MAX_HIKES_PER_ROUTE,
@@ -16,7 +17,8 @@ export const USER_EXPORT_APP = "wanderrouten-schweiz";
 /**
  * v2: `hikes` per route (several hikes, with note/rating/company/time). v1 files (only `doneOn`) still
  * import. Optional `ownRoutes` (own routes, "Meine Routen"); their hikes are in `user` under the
- * route id. Older versions of the app ignore `ownRoutes`, so the version number stays 2.
+ * route id. Optional `home` ("Mein Zuhause": name, position, kind, station). Older versions of the
+ * app ignore `ownRoutes` and `home`, so the version number stays 2.
  */
 export const USER_EXPORT_VERSION = 2;
 const SUPPORTED_VERSIONS = [1, 2];
@@ -29,10 +31,11 @@ export interface UserExport {
   exported: string;
   user: UserData;
   ownRoutes?: OwnRoute[];
+  home?: Home;
 }
 
 export type ImportResult =
-  { ok: true; user: UserData; ownRoutes: OwnRoute[] } | { ok: false; error: string };
+  { ok: true; user: UserData; ownRoutes: OwnRoute[]; home?: Home } | { ok: false; error: string };
 
 /** as MAX_OWN_ROUTES in crates/wr-store/src/ownroutes.rs */
 export const MAX_OWN_ROUTES = 2000;
@@ -46,6 +49,7 @@ export function exportUserData(
   user: UserData,
   now: Date = new Date(),
   ownRoutes: OwnRoute[] = [],
+  home: Home | null = null,
 ): string {
   const doc: UserExport = {
     app: USER_EXPORT_APP,
@@ -61,6 +65,7 @@ export function exportUserData(
     ),
   };
   if (ownRoutes.length) doc.ownRoutes = ownRoutes;
+  if (home) doc.home = home;
   return JSON.stringify(doc, null, 2) + "\n";
 }
 
@@ -179,6 +184,11 @@ export function parseUserImport(text: string): ImportResult {
       ownRoutes.push(r);
     }
   }
+  if (doc.home !== undefined) {
+    const home = sanitizeHome(doc.home);
+    if (!home) return { ok: false, error: "Feld «home» (Mein Zuhause) ist ungültig." };
+    return { ok: true, user, ownRoutes, home };
+  }
   return { ok: true, user, ownRoutes };
 }
 
@@ -193,11 +203,12 @@ export function downloadUserData(
   user: UserData,
   ownRoutes: OwnRoute[] = [],
   now: Date = new Date(),
+  home: Home | null = null,
 ): Promise<SaveResult> {
   const day = now.toISOString().slice(0, 10);
   return downloadText(
     `wanderrouten-meine-daten-${day}.json`,
-    exportUserData(user, now, ownRoutes),
+    exportUserData(user, now, ownRoutes, home),
     "application/json",
   );
 }

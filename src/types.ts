@@ -226,7 +226,10 @@ export type SortKey =
   /** highest point, high first / low first */
   | "highDesc"
   | "highAsc"
-  | "name";
+  | "name"
+  /** from "Mein Zuhause": driving time (car table), straight-line distance */
+  | "homeCar"
+  | "homeCrow";
 
 /** Start place of the "Start ab" filter: a place from places.json / START_CITIES or the own position. */
 export interface StartPlace {

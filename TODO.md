@@ -41,15 +41,15 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Eigene Routen im Wanderjahr eintragen; Desktop: Speicherung über die lokale Datenbank (Nr. 73)
   - [ ] „Über …“-Zwischenpunkt; Wegnetz-Kacheln aus der App ausliefern
   - [ ] Im echten Browser (Jan) durchspielen, auch Touch (langes Drücken)
-- [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
-      Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
-  - Auto: einmal für alle ~1000 Startpunkte berechnen (OSRM-Tabellenabfrage in wenigen Paketen, gedrosselt) und
-    dauerhaft lokal speichern; neu nur bei neuem Zuhause.
-  - ÖV: lokal aus dem offiziellen Fahrplan (GTFS von opentransportdata.swiss) mit eigener Verbindungssuche
-    (RAPTOR) – alle Routen auf einmal, ohne eine Anfrage pro Route. Desktop in Rust; in der Web-Version Werte
-    vorberechnet oder nur für die geöffnete Route über transport.opendata.ch (Cache-First).
-  - Anzeige in Liste, Karten-Popup und Detail; Werte als „typische Reisezeit (Werktag morgens)“ beschriftet.
-  - Berechnung im Hintergrund (Worker bzw. Rust-Thread), die Oberfläche wartet nie.
+- [x] **Mein Zuhause (Hub)** einmal festlegen (Ort, Haltestelle, Adresse oder Standort); jede Route zeigt Luftlinie,
+      Fahrzeit mit dem Auto (OSRM-Tabelle, ~10 Anfragen je Zuhause, dauerhaft gespeichert) und für geöffnete Routen
+      die typische Reisezeit mit Bus und Bahn (Werktag morgens) – Liste, Detail, Sortierung (DECISIONS Nr. 74).
+  - [ ] Karten-Popup: Zeile `homeLine(route)` aus `src/ui/home.ts` in `src/map/layers.ts` (`openPiecePopup`)
+        einbauen (in diesem Durchgang gesperrt).
+  - [ ] ÖV für alle Routen auf einmal: eigene Verbindungssuche (RAPTOR) auf dem GTFS-Fahrplan von
+        opentransportdata.swiss im Rust-Kern (Skizze in DECISIONS Nr. 74); Web-Version vorberechnet oder weiter
+        nur die geöffnete Route.
+  - [ ] Optional: Filter „höchstens x min mit dem Auto ab Zuhause“ (braucht Umbau von Filters/Chips/Kartenfilter).
 - [x] **Höhenprofil: Hin- und Rückweg farblich trennen** – bei Routen mit Umkehrpunkt (B) den Rückweg in einer
       zweiten Farbe, Gipfel/Umkehrpunkt im Profil markiert; so sieht man, was nach der Spitze noch kommt. Gilt
       auch für eigene Routen.

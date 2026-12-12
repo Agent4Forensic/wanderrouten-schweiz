@@ -6,13 +6,41 @@ const SAC_RANK: Record<Sac, number> = { T1: 1, T2: 2, T3: 3, T4: 4, T5: 5, T6: 6
 
 export const byName = (a: Route, b: Route): number => collator.compare(a.name, b.name);
 
+/** Values from "Mein Zuhause" (state/home.ts); absent = no home set. */
+export interface HomeSort {
+  /** driving minutes, null = not (yet) known */
+  car: (r: Route) => number | null;
+  /** straight-line km, null = route without start */
+  crow: (r: Route) => number | null;
+}
+
 /** true when "near" is requested but no start place is set (falls back to relevance). */
 export const nearSortFallsBack = (key: SortKey, filters: Filters): boolean =>
   key === "near" && !filters.start;
 
+/** true when a "from home" order is requested but no home is set (falls back to relevance). */
+export const homeSortFallsBack = (key: SortKey, home: HomeSort | null | undefined): boolean =>
+  (key === "homeCar" || key === "homeCrow") && !home;
+
 /** Sort value per key (lower first); null = unknown (always last). */
-function valueFn(key: SortKey, filters: Filters): ((r: Route) => number | null) | null {
+function valueFn(
+  key: SortKey,
+  filters: Filters,
+  home?: HomeSort | null,
+): ((r: Route) => number | null) | null {
   switch (key) {
+    case "homeCar":
+      // driving time not known yet for some starts: those follow, ordered by straight line
+      return home
+        ? (r) => {
+            const car = home.car(r);
+            if (car != null) return car;
+            const crow = home.crow(r);
+            return crow == null ? null : 1e6 + crow;
+          }
+        : valueFn("relevance", filters);
+    case "homeCrow":
+      return home ? (r) => home.crow(r) : valueFn("relevance", filters);
     case "near":
       return filters.start
         ? (r) => distanceFromPlace(r, filters.start)
@@ -38,8 +66,13 @@ function valueFn(key: SortKey, filters: Filters): ((r: Route) => number | null) 
 }
 
 /** Sorted copy. Null values always last; ties by name (de-CH collation). */
-export function sortRoutes(routes: Route[], key: SortKey, filters: Filters): Route[] {
-  const value = valueFn(key, filters);
+export function sortRoutes(
+  routes: Route[],
+  key: SortKey,
+  filters: Filters,
+  home?: HomeSort | null,
+): Route[] {
+  const value = valueFn(key, filters, home);
   if (!value) return [...routes].sort(byName);
   const keyed = routes.map((r) => ({ r, v: value(r) }));
   keyed.sort((a, b) => {

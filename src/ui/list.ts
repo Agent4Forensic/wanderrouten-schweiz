@@ -1,7 +1,9 @@
 import { filterChips, removeChip } from "../logic/chips";
 import { activeFilterCount, filterRoutes, seasonCovers, viewCount } from "../logic/filter";
 import { distanceFromPlace, fmtLv95, mapGeoAdminUrl, wgs84ToLv95 } from "../logic/geo";
-import { nearSortFallsBack, sortRoutes } from "../logic/sort";
+import { homeSortFallsBack, nearSortFallsBack, sortRoutes } from "../logic/sort";
+import { subscribeHome } from "../state/home";
+import { homeFactHtml, homeSort } from "./home";
 import {
   getState,
   MAX_COMPARE,
@@ -41,6 +43,8 @@ const SORT_LABEL: Record<SortKey, string> = {
   highDesc: "Höchster Punkt (hoch zuerst)",
   highAsc: "Höchster Punkt (tief zuerst)",
   name: "Name",
+  homeCar: "Fahrzeit Auto ab Zuhause",
+  homeCrow: "Luftlinie ab Zuhause",
 };
 
 const dateFmt = new Intl.DateTimeFormat("de-CH", {
@@ -163,6 +167,7 @@ function card(r: Route, s: State): string {
     </div>
     ${figures(r)}
     <ul class="rc-facts">
+      ${homeFactHtml(r)}
       <li class="${r.pt_start ? "" : "muted"}">${ICON.train}<span>${r.pt_start ? `<span class="visually-hidden">ÖV am Start: </span>${escapeHtml(r.pt_start)}` : "keine Haltestelle beim Start"}</span></li>
       ${views ? `<li>${ICON.view}<span>${views} ${views === 1 ? "Aussichtspunkt/Gipfel" : "Aussichtspunkte/Gipfel"}</span></li>` : ""}
       ${
@@ -200,11 +205,13 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
       </select>
     </div>
     <p class="f-hint lt-hint" id="sort-hint" hidden>„Nähe“ braucht einen Startort (Start ab) – sortiert nach Relevanz.</p>
+    <p class="f-hint lt-hint" id="sort-hint-home" hidden>Diese Sortierung braucht „Mein Zuhause“ (oben) – sortiert nach Relevanz.</p>
     <ul class="lt-chips" aria-label="Aktive Filter" hidden></ul>
     <button type="button" class="btn lt-reset" hidden>${ICON.reset}Filter zurücksetzen</button>`;
   const count = toolbarEl.querySelector<HTMLElement>("#result-count")!;
   const sortSel = toolbarEl.querySelector<HTMLSelectElement>("#sort-select")!;
   const sortHint = toolbarEl.querySelector<HTMLElement>("#sort-hint")!;
+  const sortHintHome = toolbarEl.querySelector<HTMLElement>("#sort-hint-home")!;
   const resetBtn = toolbarEl.querySelector<HTMLButtonElement>(".lt-reset")!;
   const chipList = toolbarEl.querySelector<HTMLUListElement>(".lt-chips")!;
   resetBtn.addEventListener("click", () => {
@@ -253,13 +260,14 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
   /** Recompute the result list (filters, sort, routes changed). */
   function compute(): void {
     const s = getState();
-    shown = sortRoutes(filterRoutes(s.routes, s.filters, s.user), s.sort, s.filters);
+    shown = sortRoutes(filterRoutes(s.routes, s.filters, s.user), s.sort, s.filters, homeSort());
   }
 
   function renderToolbar(): void {
     const s = getState();
     sortSel.value = s.sort;
     sortHint.hidden = !nearSortFallsBack(s.sort, s.filters);
+    sortHintHome.hidden = !homeSortFallsBack(s.sort, homeSort());
     resetBtn.hidden = activeFilterCount(s.filters) === 0 && !s.filters.query;
     const total = s.routes.length;
     const st = s.filters.start;
@@ -416,6 +424,19 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
   compute();
   renderToolbar();
   render();
+  // "Mein Zuhause" set, changed or more driving times arrived: new figures (and order, if sorted by it)
+  let homeFrame = 0;
+  subscribeHome(() => {
+    cancelAnimationFrame(homeFrame);
+    homeFrame = requestAnimationFrame(() => {
+      const s = getState();
+      if (s.sort === "homeCar" || s.sort === "homeCrow") {
+        compute();
+        renderToolbar();
+      }
+      render();
+    });
+  });
   subscribe((s, prev) => {
     if (s.routes !== prev.routes || s.filters !== prev.filters || s.sort !== prev.sort) {
       compute();

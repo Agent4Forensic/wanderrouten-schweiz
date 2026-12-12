@@ -1,0 +1,159 @@
+/* "Mein Zuhause": box above the filters, line on the route cards, section in the detail */
+
+.home-box {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+}
+.home-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.home-title .icon,
+.home-detail .section-title .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--c-accent);
+  flex: none;
+}
+.home-intro,
+.home-current,
+.home-progress {
+  margin: 0;
+}
+.home-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.home-progress progress {
+  width: 120px;
+  height: 8px;
+  accent-color: var(--c-link);
+}
+.home-progress.is-error {
+  color: var(--c-unverified);
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.home-box .btn-small,
+.home-detail .btn-small {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.home-box .btn-small .icon {
+  width: 16px;
+  height: 16px;
+}
+.home-box > .btn-small {
+  align-self: flex-start;
+}
+.home-q {
+  width: 100%;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+}
+.home-q::placeholder {
+  color: var(--c-text-muted);
+}
+.home-hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+}
+.home-hits:empty {
+  display: none;
+}
+.home-hit {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-2);
+  font: inherit;
+  text-align: left;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-top-width: 0;
+  cursor: pointer;
+}
+.home-hits li:first-child .home-hit {
+  border-top-width: 1px;
+}
+.home-hit:hover,
+.home-hit:focus-visible {
+  background: var(--c-sel-bg);
+}
+.home-hit-kind {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.home-hit-empty {
+  padding: var(--sp-1) 0;
+}
+
+/* route card */
+.rc-facts .rc-home .icon {
+  color: var(--c-accent);
+}
+
+/* detail */
+.home-detail .section-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.home-detail-from {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.home-figs {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.home-figs dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.home-figs dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.home-pt-label {
+  font-weight: 600;
+}
+.home-detail .section-hint {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}

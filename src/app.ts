@@ -8,6 +8,7 @@ import "./styles/detail.css";
 import "./styles/map.css";
 import "./styles/hikelog.css";
 import "./styles/ownroute.css";
+import "./styles/home.css";
 import { createMap } from "./map/createMap";
 import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
@@ -21,6 +22,8 @@ import { mountHikelog } from "./ui/hikelog";
 import { attachRouteLayers } from "./map/layers";
 import { showToast } from "./ui/toast";
 import { mountOwnRoute } from "./ownroute/ui";
+import { mountHome } from "./ui/home";
+import { homeRoutes } from "./state/home";
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -50,12 +53,15 @@ async function start(): Promise<void> {
     places.catch(() => showToast("Ortsliste konnte nicht geladen werden – nur Städte wählbar."));
     const [routes, overview] = await Promise.all([loadRoutes(), loadOverview()]);
     setState({ routes: withStars(routes) });
+    mountHome($("home-box"), places);
     mountFilters($("filters"), $<HTMLInputElement>("search"), places);
     mountList($("list-toolbar"), $("route-list"));
     mountCompare($("compare-tray"), $<HTMLDialogElement>("compare-dialog"));
     mountUserbar($("userbar"));
     mountDetail($("detail-view"), $("list-view"), $("profile-dock"));
     mountHikelog($("log-view"), $("list-view"), $("ub-log"));
+    // "Mein Zuhause": car times for all starts in the background (never awaited)
+    homeRoutes(routes);
     await mapReady;
     attachRouteLayers(map, overview, $("legend"));
     mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));
