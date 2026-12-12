@@ -19,6 +19,32 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [ ] Ruckelfreies Zoomen im echten Browser bestätigen (Jan)
 - [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
 
+## Neue Funktionen (Wunsch Jan, 2026-12-12)
+
+- [ ] **Eigene Route planen – einfach und exakt**
+  - Ziel suchen (z. B. Gipfelkreuz, Hütte, See, Haltestelle) oder auf die Karte klicken → Weg vom Startpunkt dorthin
+    erscheint sofort.
+  - Danach eine Wahl: „Gleicher Weg zurück“ oder „Anderer Endpunkt“ (Klick auf die Karte, bestätigen).
+  - Klar definierter Start (A) und Endpunkt (B); Hin- und Rückweg auf gleicher Strecke nur einmal gezeichnet, in
+    der Liste links einmal aufgeführt.
+  - Weg nur über echte, signalisierte Wanderwege (swissTLM3D-Wegnetz aus dem laufenden Abgleich), nie geraten;
+    Gehzeit nach Schweizer Formel. Ziele aus echten Daten (swissNAMES3D, OSM `summit:cross`).
+  - Ohne Wartezeit: Wegnetz der Schweiz als kompakte Datei lokal, Wegsuche (A*) lokal – im Browser per WebAssembly
+    bzw. in der Desktop-App in Rust. Grösse des Wegnetzes vorher messen.
+  - Eigene Routen speichern, aufs Handy schicken, im Wanderjahr eintragen.
+- [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
+      Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
+  - Auto: einmal für alle ~1000 Startpunkte berechnen (OSRM-Tabellenabfrage in wenigen Paketen, gedrosselt) und
+    dauerhaft lokal speichern; neu nur bei neuem Zuhause.
+  - ÖV: lokal aus dem offiziellen Fahrplan (GTFS von opentransportdata.swiss) mit eigener Verbindungssuche
+    (RAPTOR) – alle Routen auf einmal, ohne eine Anfrage pro Route. Desktop in Rust; in der Web-Version Werte
+    vorberechnet oder nur für die geöffnete Route über transport.opendata.ch (Cache-First).
+  - Anzeige in Liste, Karten-Popup und Detail; Werte als „typische Reisezeit (Werktag morgens)“ beschriftet.
+  - Berechnung im Hintergrund (Worker bzw. Rust-Thread), die Oberfläche wartet nie.
+- [ ] **Höhenprofil: Hin- und Rückweg farblich trennen** – bei Routen mit Umkehrpunkt (B) den Rückweg in einer
+      zweiten Farbe, Gipfel/Umkehrpunkt im Profil markiert; so sieht man, was nach der Spitze noch kommt. Gilt
+      auch für eigene Routen.
+
 ## Vor dem nächsten Release (v0.6.0)
 
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
