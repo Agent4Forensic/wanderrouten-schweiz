@@ -12,6 +12,10 @@ import {
 } from "./overlays";
 import { setSlopeLegend } from "./tactical";
 import { attachTrailSlope } from "./trailslope";
+import { attachLandscape, landscapeLegendHtml } from "./landscape";
+import { attachTrees, TREES_LAYER } from "./trees";
+import { landscapeMonth } from "../logic/landscape";
+import { getState, subscribe } from "../state/store";
 
 type MlMap = maplibregl.Map;
 
@@ -25,6 +29,7 @@ const KEY = "wr.map.v3";
 const KEYS = Object.keys(DEFAULT_OVERLAYS) as OverlayKey[];
 /** layer toggles in the panel: map content first, then the tactical and check layers */
 const GROUPS: { title: string; keys: OverlayKey[] }[] = [
+  { title: "Gelände", keys: ["realistic", "trees"] },
   { title: "Auf der Karte", keys: ["trails", "huts", "water", "rail", "roads", "names"] },
   { title: "Taktik", keys: ["slope", "trailslope"] },
   { title: "Prüfen", keys: ["luftbild"] },
@@ -72,6 +77,42 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
 
   void loadMask(map);
 
+  // realistic terrain and 3D trees follow the season filter (DECISIONS Nr. 84)
+  const month0 = landscapeMonth(getState().filters.months);
+  const landscape = attachLandscape(map, {
+    month: month0,
+    realistic: prefs.overlays.realistic,
+    terrain: prefs.threeD,
+  });
+  const trees = attachTrees(map, {
+    month: month0,
+    visible: prefs.overlays.trees,
+    beforeId: "ov-water-label",
+  });
+  if (import.meta.env.DEV) (window as unknown as { __trees: unknown }).__trees = trees;
+  subscribe((s, prev) => {
+    if (s.filters.months === prev.filters.months) return;
+    const m = landscapeMonth(s.filters.months);
+    landscape.setMonth(m);
+    trees.setMonth(m);
+    syncLandscapeLegend();
+  });
+  document.addEventListener("wr:terrain", (e) =>
+    landscape.setTerrain((e as CustomEvent<boolean>).detail),
+  );
+  const syncLandscapeLegend = () => {
+    const body = document.querySelector("#legend .legend-body");
+    if (!body) return;
+    let el = body.querySelector<HTMLElement>(".legend-real");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "legend-real";
+      body.prepend(el);
+    }
+    el.hidden = !prefs.overlays.realistic;
+    el.innerHTML = landscapeLegendHtml(landscape.month());
+  };
+
   const terrainBtn = root.querySelector<HTMLButtonElement>('[data-toggle="terrain"]')!;
   terrainBtn.addEventListener("click", () => {
     prefs.threeD = !isTerrainOn(map);
@@ -102,6 +143,11 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       setOverlayVisible(map, k, b.checked);
       if (k === "slope") setSlopeLegend(b.checked);
       if (k === "trailslope") trailSlope.setVisible(b.checked);
+      if (k === "realistic") {
+        landscape.setRealistic(b.checked);
+        syncLandscapeLegend();
+      }
+      if (k === "trees") trees.setVisible(b.checked);
     });
   });
   const open = (on: boolean) => {
@@ -128,7 +174,8 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
   for (const k of KEYS) setOverlayVisible(map, k, prefs.overlays[k]);
   setSlopeLegend(prefs.overlays.slope);
   trailSlope.setVisible(prefs.overlays.trailslope);
-  void applyMapLook(map);
+  // the paper fills of the light base map arrive with it: hide them again in the realistic look
+  void applyMapLook(map).then(() => landscape.setRealistic(prefs.overlays.realistic));
   if (prefs.threeD) {
     setTerrainOn(map, true, false);
     map.jumpTo({ pitch: 30, bearing: 0 });
@@ -139,6 +186,10 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       raiseLabels(map);
       // the route layers build the legend: add the trail-slope section now that it exists
       trailSlope.setVisible(prefs.overlays.trailslope);
+      syncLandscapeLegend();
+      // trees above the draped map, below labels and 3D route symbols
+      if (map.getLayer(TREES_LAYER) && map.getLayer("ov-water-label"))
+        map.moveLayer(TREES_LAYER, "ov-water-label");
     },
   };
 }

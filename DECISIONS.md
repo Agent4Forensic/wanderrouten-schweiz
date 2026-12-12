@@ -1305,6 +1305,61 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Nicht geprüft:** in der echten Desktop-App (Binary nicht gestartet), ganze Schweiz nicht geladen (nur
       Testblock), Windows/macOS, Dunkelmodus.
 
+84. **Realistisches Gelände ohne Luftbild, Jahreszeiten, 3D-Bäume als Option** (Wunsch Jan, 2026-12-12: „Fotorealistisch
+    … maximal effizient … kein Nachladen … Vegetation passt sich Frühjahr, Sommer, Herbst, Winter an. Höhenstufen
+    berücksichtigen. Geröll, Gebirge und die unterschiedlichen Arten deutlich besser darstellen.“; TODO „Fotorealistische
+    Berge und Landschaft ohne Luftbild“, „Vegetation in echtem 3D …“).
+    - **Entscheid:** Eine Karte bleibt (Nr. 78). Darunter liegt neu ein realistisches Gelände: Bodenfarbe aus dem
+      Höhenmodell nach Höhe und Monat, Wald, Gehölz, Fels, Geröll, Gletscher und Seen als Materialfarben aus den
+      swisstopo-Vektordaten, Licht nach Sonnenstand in 3D, Himmel/Dunst nach Jahreszeit. Wegnetz, Hütten,
+      Haltestellen, Namen, Höhenlinien, Felsschraffur und Geröllpunkte bleiben obenauf (taktisch), Schraffur und
+      Punkte etwas leiser (0,12–0,16 statt 0,2–0,3). Schalter unter „Ebenen“ > „Gelände“: **„Gelände realistisch
+      (Jahreszeit)“ (Standard an)** – aus = helle Papierkarte von Nr. 78; **„Bäume in 3D (ab Zoom 14)“ (Standard aus,
+      siehe Leistung)**. Gespeichert in `wr.map.v3`.
+    - **Kein Foto, keine erfundenen Flächen:** alles Gezeichnete kommt aus Höhenmodell (AWS Terrain Tiles, wie 3D),
+      `ch.swisstopo.base.vt` (`landcover` forest/loose_forest/woody_plant/scrub/Gletscher, `landcover_pt` tree,
+      `water`, `transportation`) und `ch.swisstopo.relief.vt` (`hillshade` mit `mask` rock/scree und `luminosity`).
+      Innerhalb des Felsens gibt die swisstopo-Schattierung (`luminosity`) die Struktur – keine künstlichen Muster
+      (Muster springen beim Zoomen, vgl. Nr. 67).
+    - **Farben aus SWISSIMAGE abgeglichen (nur Farbwerte, ENTSCHEIDE Punkt 1):** 16 Kacheln z14 (Bern, Emmental,
+      Jura, Grindelwald, Mürren, Jungfrau, Zermatt, Gornergrat, Pontresina, Tessin, Aletsch, Davos, Gemmi, Saas,
+      Napf, Engelberg), jedes Pixel nach den Vektordaten klassiert, Höhe aus dem Terrain, Median je Klasse und
+      250-m-Stufe. Ergebnis (Sommer-Luftbild): offenes Land 500 m #576d4a, 1000 m #6a7858, 1500 m #60704f,
+      2000 m #717658, 2250 m #7e8168, ab 2500 m grau #999a8e; Wald 1000 m #42473b, 1750 m #353d31; Fels
+      2000–2500 m #727c5e–#797d77 (Schattenhänge bis #2b2f39); Geröll 2250 m #7d827c, 2500 m #a5a69b;
+      Gletscher 2500 m #b4b4ae, 3250 m #d4d1cc. Für die Karte ×≈1,35 aufgehellt (Lesbarkeit von Wegen und
+      Schrift), Farbton und Abstufung beibehalten (`OPEN_SUMMER`, `areaLook` in `src/logic/landscape.ts`).
+    - **Jahreszeit:** gekoppelt an den Saisonfilter (`Filters.months`): heutiger Monat, wenn gewählt oder nichts
+      gewählt; sonst Mitte der gewählten Monatsfolge (Dez–Feb → Jan). Je Monat (Ableitung, typische Werte
+      Alpennordseite, **keine Messung der aktuellen Schneelage** – so in der Legende): Schneegrenze (Jan ≈ 750 m,
+      Apr ≈ 1600 m, Jul ≈ 3000 m, Okt ≈ 2300 m, Nov ≈ 1400 m), Grünlinie (darüber Strohfarbe nach der Schneeschmelze
+      bzw. Herbstgelb der Alpweiden), Herbstlaub, kahle Laubbäume, goldene Lärchen (Okt). Monatswechsel ändert nur
+      Farbwerte (`setPaintProperty`), keine Kachel wird neu geladen.
+    - **Licht:** 2D klassisch von Nordwesten (335°, keine Relief-Umkehr), 3D vom Sonnenstand am 21. des Monats um
+      14 Uhr (46,8° N; Juli ≈ 230°/55°, Dezember ≈ 210°/12° → auf 18° begrenzt), Schatten kräftiger.
+    - **3D-Bäume** (`src/map/trees.ts`, `src/logic/vegetation.ts`): eigener WebGL-Layer, Instancing (ein Draw-Call je
+      z14-Kachel, zwei Detailstufen), Höhe aus der Terrain-Höhenkarte von MapLibre 6 (`renderTerrainHeightMap`) im
+      Shader – Bäume stehen genau auf dem gezeichneten Gelände, auch wenn die Überhöhung mit dem Zoom wechselt.
+      Standorte: Wald 9 m, lockerer Wald 15 m, Gehölz/Gebüsch 8 m auf festem Weltraster (gleicher Baum bei jedem
+      Zoom, kein Springen), Einzelbäume genau am swissTLM3D-Punkt; Schneisen entlang Strassen/Wegen, signalisierte
+      Wanderwege 5 m + Kronenradius, damit Wege sichtbar bleiben. Baumart im Shader aus Höhenstufe und Zufallswert
+      (Ableitung nach NaiS-Höhenstufen und LFI-Nadelholzanteil: Laubholz unten, Fichte/Tanne montan, bis 30 %
+      Lärche 1800–2200 m), Farben je Monat (Lärchen gelb im Oktober, Laubbäume kahl im Winter, Schnee auf Kronen
+      über der Schneegrenze). Nur in 3D, ab Zoom 14 (Einwachsen 14,0–14,4), Radius 2,2/1,5/1,0 km um die
+      Kartenmitte mit weichem Ausblenden am Rand.
+    - **Leistung (gemessen, Headless-Chromium mit Software-GL SwiftShader, 960×600, Berner Oberland, je Abschnitt
+      5 s Animation, zweiter Durchgang; nur relativ vergleichbar):** siehe Tabelle im Bericht.
+      2D: realistisch gleich schnell wie Papier, kein Nachladen. 3D realistisch: siehe Bericht. 3D-Bäume: deutlich
+      längere Frames beim Schwenken/Drehen → **Bedingung „keine spürbar längeren Frames“ im Test nicht erfüllt**;
+      deshalb Standard aus, als Option für Rechner mit echter GPU (Desktop-App nicht gemessen).
+    - **Nicht umgesetzt:** Vegetationshöhenmodell LFI/WSL (Lizenz in dieser Sitzung nicht prüfbar) und
+      swissSURFACE3D − swissALTI3D (OGD, aber TB-Rohdaten; braucht Pipeline mit vorgebauten Kacheln); feineres
+      Höhenmodell swissALTI3D (TODO, eigener Punkt); Routen als Pfad im Gelände; Baumarten aus echten Daten.
+    - **Tests:** Vitest `tests/landscape.test.ts` (Saison aus dem Filter, Farbverlauf Höhe/Monat, Schneegrenze,
+      Herbst/Frühling, Rampe gültig, Wald dunkler, Sonnenstand, Stil gültig mit Realismus-Ebenen, Legende,
+      Rasterung mit Löchern, Schneisen, Weltraster ohne Lücken/Doppel an Kachelgrenzen, Einzelbäume exakt,
+      Baumhöhen, Baumarten nach Höhe, Saisonfarben, Radius, Mesh, Kachelabdeckung aus z13/z14/z15).
+
 85. **Routen-Zeichnung nach Wegart** (Wunsch Jan, 2026-12-12, TODO „Routen-Zeichnung (Nr. 72): Pfad gestrichelt,
     Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2“; setzt den Vorschlag aus Nr. 82 um, ersetzt die
     Strichelung nach Kategorie aus Nr. 72).

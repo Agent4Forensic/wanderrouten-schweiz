@@ -156,3 +156,13 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
      mit wörtlicher Dauer und „Stand der Abfrage“, oder warten.
 62. **Routen/SLF/CI (Nr. 85–87):** **CI: `cargo fmt` nur unter Linux**, clippy/test auf allen drei Systemen; Ubuntu „latest“ (24.04) statt 22.04 wie
      im Release-Bau.
+63. **Gelände/Vegetation (Nr. 84):** **Realistisch als Standard** – Alternative: Papierkarte als Standard, Realismus zuschaltbar. Folge: Wege/Schrift
+    auf dunklerem Wald etwas weniger kontrastreich.
+64. **Gelände/Vegetation (Nr. 84):** **Schneegrenze/Grünlinie je Monat sind typische Werte, keine aktuelle Schneelage** – Alternative: SLF-Schneehöhen
+    (Messnetz) oder Satelliten-Schneebedeckung tagesaktuell (neue Quelle, Desktop-Host).
+65. **Gelände/Vegetation (Nr. 84):** **Saison der Karte = Saisonfilter** (heutiger Monat, sonst Mitte der Auswahl) – Alternative: eigener Datumsregler.
+66. **Gelände/Vegetation (Nr. 84):** **3D-Bäume Standard aus** – Alternative: an bei Desktop mit GPU; oder ganz entfernen.
+67. **Gelände/Vegetation (Nr. 84):** **Baumart aus Höhenstufe abgeleitet** (Laub/Nadel/Lärche ohne Artdaten) – Alternative: nur ein Baumtyp.
+68. **Gelände/Vegetation (Nr. 84):** **Licht 2D von Nordwesten, 3D von der Nachmittagssonne** – Alternative: überall Sonnenstand (2D wirkt dann bei
+    Licht aus Süden „umgekehrt“).
+69. **Gelände/Vegetation (Nr. 84):** **Felsschraffur/Geröllpunkte leiser im realistischen Modus** – taktisch noch sichtbar; Alternative: unverändert.

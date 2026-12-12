@@ -133,13 +133,15 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Routen-Zeichnung (Nr. 72): Pfad gestrichelt, Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2
   - [ ] Wegstücke (Wegart/Belag/Steigung) in gespeicherten eigenen Routen ablegen
   - [ ] Wegart/Belag/Steigung als Band unter dem Höhenprofil des Planers
-- [ ] **Fotorealistische Berge und Landschaft ohne Luftbild**
+- [x] **Fotorealistische Berge und Landschaft ohne Luftbild** (Nr. 84: Bodenfarbe nach Höhe und Monat, Materialien, Licht, Dunst; Standard an)
   - Gelände: prozedurale Einfärbung aus echten Daten statt Foto. Höhenmodell, Hangneigung, Ausrichtung und
     Bodenbedeckung (Wald, Wiese, Fels, Geröll, Gletscher, Wasser) mit Texturen, Licht und Schatten nach
     Sonnenstand, dazu Dunst und Himmel.
   - Feineres Höhenmodell prüfen (swissALTI3D, 0,5–2 m) statt der globalen Höhendaten bis Zoom 14.
   - Wanderrouten gehören dazu: als Pfad im Gelände dargestellt, nicht als flacher Strich.
-- [ ] **Vegetation in echtem 3D, fotorealistisch, mit Jahreszeiten** (Wunsch Jan, 2026-12-12, ergänzt)
+- [ ] **Vegetation in echtem 3D, fotorealistisch, mit Jahreszeiten** (Wunsch Jan, 2026-12-12, ergänzt) – Stand Nr. 84:
+      3D-Bäume mit Jahreszeiten gebaut, aber als Schalter (aus), weil im Software-GL-Test ≈ 5× längere Frames;
+      auf echter GPU in der Desktop-App messen und dann Standard entscheiden. Echte Baumhöhen (LFI/WSL) offen.
   - Bäume und Büsche als 3D-Objekte, korrekt auf dem Gelände stehend, mit stabiler Grösse beim Zoomen.
   - Fotorealistisch: Standorte, Dichte und Höhen aus echten Daten (Vegetationshöhenmodell LFI/WSL, Einzelbäume
     swisstopo, Bodenbedeckung swissTLM3D); Farben, Arten (Laub/Nadel/Lärche, Legföhren, Alpweiden) und Übergänge

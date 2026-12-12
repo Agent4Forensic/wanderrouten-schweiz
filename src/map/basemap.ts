@@ -1,6 +1,8 @@
 import type { RasterDEMSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { buildingLayer, maskLayers, maskSourceData, PAPER_COLOR } from "./mask";
 import { overlayLayers, SWISS_GLYPHS, SWISSBASE_TILES } from "./overlays";
+import { realLayers, RELIEF_TILES } from "./landscape";
+import { RELIEF_SRC } from "./tactical";
 
 /** swisstopo WMTS in Web-Mercator (EPSG:3857). Free use under OGD terms, attribution required. */
 const WMTS = "https://wmts.geo.admin.ch/1.0.0";
@@ -25,7 +27,8 @@ const dem = (maxzoom: number): RasterDEMSourceSpecification => ({
   attribution: TERRAIN_ATTR,
 });
 
-export function createStyle(): StyleSpecification {
+/** `month`: season of the realistic terrain colours (DECISIONS Nr. 84), default this month */
+export function createStyle(month = new Date().getMonth() + 1): StyleSpecification {
   return {
     version: 8,
     glyphs: SWISS_GLYPHS,
@@ -60,11 +63,15 @@ export function createStyle(): StyleSpecification {
         url: SWISSBASE_TILES,
         attribution: SWISSTOPO_ATTR,
       },
+      // swisstopo relief masks (rock, scree) and hachures; the light base map reuses this source
+      [RELIEF_SRC]: { type: "vector", url: RELIEF_TILES, attribution: SWISSTOPO_ATTR },
       // grey wash abroad, paper outside the map sheet, Swiss border (swissBOUNDARIES3D)
       mask: { type: "geojson", data: maskSourceData(), attribution: SWISSTOPO_ATTR },
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": PAPER_COLOR } },
+      // realistic terrain: ground colour by height and season, materials (DECISIONS Nr. 84)
+      ...realLayers(month),
       {
         id: "luftbild",
         type: "raster",

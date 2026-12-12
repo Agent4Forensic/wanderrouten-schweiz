@@ -27,8 +27,20 @@ export const PLAN_STYLE_URL =
   "https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json";
 
 export type OverlayKey =
-  "trails" | "huts" | "water" | "rail" | "roads" | "names" | "slope" | "trailslope" | "luftbild";
+  | "realistic"
+  | "trees"
+  | "trails"
+  | "huts"
+  | "water"
+  | "rail"
+  | "roads"
+  | "names"
+  | "slope"
+  | "trailslope"
+  | "luftbild";
 export const OVERLAY_LABEL: Record<OverlayKey, string> = {
+  realistic: "Gelände realistisch (Jahreszeit)",
+  trees: "Bäume in 3D (ab Zoom 14)",
   trails: "Wanderwegnetz",
   huts: "Hütten und Haltestellen",
   water: "Flüsse und Seen",
@@ -40,6 +52,10 @@ export const OVERLAY_LABEL: Record<OverlayKey, string> = {
   luftbild: "Luftbild (nur zum Abgleich)",
 };
 export const OVERLAY_HINT: Record<OverlayKey, string> = {
+  realistic:
+    "Farben nach Höhe und Saison aus Höhenmodell und swisstopo-Flächen (Wald, Fels, Geröll, Gletscher), ohne Luftbild. Aus: helle Papierkarte",
+  trees:
+    "Wald und Einzelbäume aus swisstopo als 3D-Bäume, nur in 3D. Baumart nach Höhenstufe abgeleitet, Schnee und Laub nach Saison",
   trails:
     "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Klick zeigt Belag, Steigung, Umgebung",
   huts: "Berghütten und Biwaks, Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",
@@ -55,6 +71,8 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
     "swisstopo SWISSIMAGE unter den Wegen, um die Karte mit dem Gelände zu vergleichen. Wird nicht gespeichert",
 };
 export const DEFAULT_OVERLAYS: Record<OverlayKey, boolean> = {
+  realistic: true,
+  trees: false,
   trails: true,
   huts: true,
   water: true,
@@ -77,6 +95,9 @@ const NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]];
 
 /** Layer ids per overlay group (lines below the routes, labels on top). */
 export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
+  // switched by map/landscape.ts (also hides the paper fills) and map/trees.ts
+  realistic: [],
+  trees: [],
   trails: TRAIL_LAYERS,
   // timetable stops (map/stops.ts) replace "tk-stop" and "ov-station*" once loaded
   huts: [...HUT_LAYERS, "pt-stops-minor"],
