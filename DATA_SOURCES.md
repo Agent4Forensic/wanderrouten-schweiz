@@ -20,8 +20,11 @@ Je Track sind in `data/tracks/<id>.geojson` gespeichert: OSM-Relation (ID, Versi
 verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und die Methode
 (Relation, Teilstück oder Routing).
 
-## Geplant (Phase 3)
+## Kennzahlen (Phase 3)
 
-| Quelle | Verwendung | Lizenz |
-|---|---|---|
-| swisstopo `api3.geo.admin.ch/rest/services/profile.json` | Höhenprofil, Auf-/Abstieg | swisstopo OGD, Quellenangabe |
+| Quelle | Verwendung | Lizenz / Bedingungen | Abruf |
+|---|---|---|---|
+| swisstopo `api3.geo.admin.ch/rest/services/profile.json` (swissALTI3D/DHM25) | Höhenprofil, Auf- und Abstieg, höchster/tiefster Punkt | swisstopo OGD, Quellenangabe | 2026-12-12, Antworten in `pipeline/cache/http/` |
+| Wanderzeit-Formel SchweizMobil, Koeffizienten aus geoadmin/web-mapviewer (`hikingTime`, Code BSD-3-Clause) | Gehzeit | Formel als Rechenvorschrift, Quelle zitiert | 2026-12-12 |
+| ASTRA/Schweizer Wanderwege, Handbuch „Signalisation Wanderwege“ (2013) | 4,2 km/h, Rundung auf 5 min | zitiert | 2026-12-12 |
+| OpenStreetMap (gleicher Geofabrik-Auszug) | Hütten, Restaurants, ÖV, Trinkwasser, Aussichtspunkte | ODbL 1.0 | Datenstand 2026-12-11 |

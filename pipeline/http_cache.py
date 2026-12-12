@@ -58,3 +58,37 @@ def cached_get_json(
     )
     time.sleep(pause_s)
     return body, retrieved
+
+
+def cached_post_json(
+    url: str, params: dict[str, Any], payload: Any, cache_dir: Path = HTTP_CACHE, pause_s: float = 0.3
+) -> tuple[Any, str]:
+    """POST a JSON payload; cached like cached_get_json (key includes the payload)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    key_params = {**params, "_payload_sha256": hashlib.sha256(
+        json.dumps(payload, sort_keys=True).encode()).hexdigest()}
+    path = cache_dir / f"{_key(url, key_params)}.json"
+    if path.exists():
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        return entry["body"], entry["retrieved"]
+    if os.environ.get("WANDER_OFFLINE") == "1":
+        raise OfflineCacheMiss(f"not cached: POST {url} {params}")
+
+    import requests
+
+    for attempt in range(4):
+        resp = requests.post(url, params=params, json=payload,
+                             headers={"User-Agent": USER_AGENT}, timeout=120)
+        if resp.status_code in (429, 502, 503, 504):
+            time.sleep(2**attempt)
+            continue
+        resp.raise_for_status()
+        break
+    else:
+        resp.raise_for_status()
+    body = resp.json()
+    retrieved = dt.date.today().isoformat()
+    path.write_text(json.dumps({"url": url, "params": key_params, "retrieved": retrieved,
+                                "body": body}, ensure_ascii=False), encoding="utf-8")
+    time.sleep(pause_s)
+    return body, retrieved

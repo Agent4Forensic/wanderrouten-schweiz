@@ -1,6 +1,7 @@
 """Pipeline entry point: ``python -m pipeline.build``.
 
-Phase 2: seeds → geocoding → OSM relation match (or routing fallback) → tracks + report.
+Phase 2: seeds → geocoding → OSM relation match (or routing fallback) → tracks.
+Phase 3: swisstopo elevation profile, walking time, POIs → data/routes.json; report.
 """
 
 from __future__ import annotations
@@ -12,11 +13,13 @@ import time
 from dataclasses import dataclass, field
 
 from . import osm_extract
+from . import routes as routes_mod
 from .assemble import member_way_ids
 from .config import PBF_FILE, REPORT, TRACKS
 from .geo import Coord, bbox, dist_m, line_length_m
 from .geocode import Place, resolve_together
 from .match import MAX_CANDIDATES, Candidate, choose, evaluate, name_candidates
+from .pois import cached_pois
 from .report import write_report
 from .route_graph import WayGraph
 from .sac import max_grade, sac_of
@@ -38,6 +41,7 @@ class Outcome:
     candidates: list[Candidate] = field(default_factory=list)
     sac_osm: str | None = None
     sac_share: dict[str, float] = field(default_factory=dict)
+    route: dict | None = None
 
     @property
     def length_m(self) -> float:
@@ -197,6 +201,27 @@ def run(only: set[str] | None = None) -> list[Outcome]:
         o.sac_osm, o.sac_share = _sac_stats(o.way_ids, ways)
         _write_track(o, extract_ts)
 
+    print("[5/5] Höhenprofile, Gehzeit, POIs → data/routes.json")
+    routes, feats = [], {}
+    track_feats = {o.seed.id: routes_mod.load_track(o.seed.id) for o in outcomes}
+    all_coords = [
+        c for f in track_feats.values() if f
+        for c in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "LineString"
+                  else [p for seg in f["geometry"]["coordinates"] for p in seg])
+    ]
+    if only:
+        write_report(outcomes, extract_ts, checksum)
+        print("--only: routes.json bleibt unverändert (nur Tracks und Report)")
+        return outcomes
+    pois_all = cached_pois(checksum, _box(all_coords)) if all_coords else []
+    for o in outcomes:
+        f = track_feats[o.seed.id]
+        r = routes_mod.build_route(o.seed, f, pois_all, extract_ts)
+        o.route = r
+        routes.append(r)
+        if f is not None:
+            feats[o.seed.id] = f
+    routes_mod.write_outputs(routes, feats)
     write_report(outcomes, extract_ts, checksum)
     print(f"fertig in {time.time() - t0:.0f}s → {REPORT.relative_to(REPORT.parent.parent)}")
     return outcomes

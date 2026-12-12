@@ -11,41 +11,43 @@ Bedeutung:
 - **OFFEN**: kein Track, Grund steht dabei. Wird in der App als `unverified` geführt.
 
 SAC = höchster `sac_scale` der verwendeten OSM-Wege; der Seed-Hinweis dient nur zum Vergleich.
+Distanz geodätisch (Hin- und Rückweg bei „hin und zurück“), Auf/Ab aus dem swisstopo-Höhenprofil,
+Gehzeit nach der SchweizMobil-Formel, gerundet wie auf Wegweisern (pipeline/duration.py).
 
-| Route | Ergebnis | Länge km | SAC (OSM) | SAC-Hinweis | Quelle / Grund |
-|---|---|---:|---|---|---|
-| 5-Seenweg Zermatt (`5-seenweg-zermatt`) | Geroutet (Wegnetz) | 7.5 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 5 Punkte |
-| Matterhorn Glacier Trail (`matterhorn-glacier-trail`) | OSM-Relation | 6.3 | T3 | T3 | [r3165133](https://www.openstreetmap.org/relation/3165133) „Matterhorn glacier trail“ v9 |
-| Eiger Trail (`eiger-trail`) | OSM-Relation | 6.3 | T2 ⚠ | T3 | [r12824299](https://www.openstreetmap.org/relation/12824299) „Eigertrail“ v3; 2 Relationen beschreiben denselben Weg (83 % deckungsgleich); gewählt: beste Lage |
-| Höhenweg Schynige Platte – First (`schynige-platte-first`) | Geroutet (Wegnetz) | 16.4 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
-| Hardergrat (`hardergrat`) | Geroutet (Wegnetz) | 20.6 | T4 | T4 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Oeschinensee Höhenweg (`oeschinensee-hoehenweg`) | Geroutet (Wegnetz) | 4.3 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
-| First – Bachalpsee (`bachalpsee`) | Geroutet (Wegnetz) | 3.1 | T2 ⚠ | T1 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Kandersteg – Hohtürli – Griesalp (`hohtuerli`) | OFFEN | – | – | T3 | keine passende OSM-Relation; Routing: Umweg-Verdacht: 32.8 km Weg für 12.0 km Luftlinie (Wegnetz vermutlich unterbrochen oder Punkt falsch) |
-| Gemmipass Leukerbad – Kandersteg (`gemmipass`) | Geroutet (Wegnetz) | 19.9 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
-| Lötschentaler Höhenweg (`loetschentaler-hoehenweg`) | Geroutet (Wegnetz) | 9.1 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Aletsch Panoramaweg (`aletsch-panoramaweg`) | Geroutet (Wegnetz) | 5.4 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Bisse du Ro (`bisse-du-ro`) | Geroutet (Wegnetz) | 7.5 | T3 | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Bisse du Torrent-Neuf (`torrent-neuf`) | OSM-Relation | 6.4 | T1 ⚠ | T2 | [r1115655](https://www.openstreetmap.org/relation/1115655) „Bisse de Savièse (Torrent-Neuf)“ v9; Relation redaktionell festgelegt (Seed) |
-| Terrasses de Lavaux (`lavaux`) | OSM-Relation | 11.3 | T1 | T1 | [r11624818](https://www.openstreetmap.org/relation/11624818) „Terasses de Lavaux“ v39 |
-| Creux du Van (`creux-du-van`) | Geroutet (Wegnetz) | 11.5 | T1 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
-| Les Brenets – Saut du Doubs (`saut-du-doubs`) | OSM-Relation | 3.0 | – | T1 | [r3331804](https://www.openstreetmap.org/relation/3331804) „Hôtel du Saut du Doubs - Gare des Brenets“ v4 |
-| Weissenstein – Hasenmatt (`weissenstein-hasenmatt`) | Geroutet (Wegnetz) | 6.5 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Planetenweg Uetliberg – Felsenegg (`planetenweg-uetliberg`) | OSM-Relation | 7.3 | T1 | T1 | [r2553496](https://www.openstreetmap.org/relation/2553496) „Planetenweg Uetliberg“ v30 |
-| Lägerngrat Baden – Regensberg (`laegern-grat`) | Geroutet (Wegnetz) | 11.1 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
-| Rigi Panoramaweg (`rigi-panoramaweg`) | Geroutet (Wegnetz) | 6.0 | T2 ⚠ | T1 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Gratwanderung Klingenstock – Fronalpstock (`stoos-grat`) | Geroutet (Wegnetz) | 4.2 | T2 ⚠ | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Grosser Mythen (`grosser-mythen`) | OSM-Relation | 1.8 | T3 | T3 | [r170847](https://www.openstreetmap.org/relation/170847) „Holzegg - Grosser Mythen“ v6 |
-| 4-Seen-Wanderung Trübsee – Melchsee-Frutt (`vier-seen-wanderung`) | OSM-Relation | 14.8 | T2 | T2 | [r2384456](https://www.openstreetmap.org/relation/2384456) „Vier-Seen-Wanderung“ v29 |
-| Ebenalp – Seealpsee – Wasserauen (`ebenalp-seealpsee`) | Geroutet (Wegnetz) | 5.7 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
-| Geologischer Wanderweg Hoher Kasten – Saxerlücke (`hoher-kasten-saxerluecke`) | Teilstück einer OSM-Relation | 7.4 | T2 ⚠ | T3 | [r12798510](https://www.openstreetmap.org/relation/12798510) „Geologischer Wanderweg Alpstein“ v15 |
-| Lisengrat Säntis – Rotsteinpass (`lisengrat`) | Geroutet (Wegnetz) | 2.3 | T4 | T4 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Panoramaweg Muottas Muragl – Alp Languard (`muottas-muragl-languard`) | Geroutet (Wegnetz) | 7.5 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
-| Morteratsch Gletscherweg (`morteratsch-gletscherweg`) | OSM-Relation | 2.9 | – | T1 | [r953497](https://www.openstreetmap.org/relation/953497) „Morteratsch-Vadret da Morteratsch“ v6; Relation redaktionell festgelegt (Seed) |
-| Val Trupchun (`val-trupchun`) | Geroutet (Wegnetz) | 6.5 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
-| Monte Tamaro – Monte Lema (`tamaro-lema`) | Geroutet (Wegnetz) | 12.4 | T4 ⚠ | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
-| Sentierone Valle Verzasca (`sentierone-verzasca`) | OSM-Relation | 13.4 | T1 | T1 | [r9053137](https://www.openstreetmap.org/relation/9053137) „01-Sentiero Verzasca“ v14 |
-| Niederhorn – Gemmenalphorn (`niederhorn-gemmenalphorn`) | Geroutet (Wegnetz) | 3.8 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Route | Ergebnis | Distanz km | Auf/Ab m | Gehzeit | SAC (OSM) | SAC-Hinweis | Quelle / Grund |
+|---|---|---:|---:|---:|---|---|---|
+| 5-Seenweg Zermatt (`5-seenweg-zermatt`) | Geroutet (Wegnetz) | 7.5 | 154/521 | 2 h 05 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 5 Punkte |
+| Matterhorn Glacier Trail (`matterhorn-glacier-trail`) | OSM-Relation | 6.3 | 153/487 | 1 h 50 | T3 | T3 | [r3165133](https://www.openstreetmap.org/relation/3165133) „Matterhorn glacier trail“ v9 |
+| Eiger Trail (`eiger-trail`) | OSM-Relation | 6.3 | 88/779 | 1 h 55 | T2 ⚠ | T3 | [r12824299](https://www.openstreetmap.org/relation/12824299) „Eigertrail“ v3; 2 Relationen beschreiben denselben Weg (83 % deckungsgleich); gewählt: beste Lage |
+| Höhenweg Schynige Platte – First (`schynige-platte-first`) | Geroutet (Wegnetz) | 16.4 | 981/792 | 5 h 25 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
+| Hardergrat (`hardergrat`) | Geroutet (Wegnetz) | 20.6 | 2135/1102 | 9 h 10 | T4 | T4 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Oeschinensee Höhenweg (`oeschinensee-hoehenweg`) | Geroutet (Wegnetz) | 4.3 | 114/224 | 1 h 10 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
+| First – Bachalpsee (`bachalpsee`) | Geroutet (Wegnetz) | 6.3 | 188/188 | 1 h 45 | T2 ⚠ | T1 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Kandersteg – Hohtürli – Griesalp (`hohtuerli`) | OFFEN | – | – | – | – | T3 | keine passende OSM-Relation; Routing: Umweg-Verdacht: 32.8 km Weg für 12.0 km Luftlinie (Wegnetz vermutlich unterbrochen oder Punkt falsch) |
+| Gemmipass Leukerbad – Kandersteg (`gemmipass`) | Geroutet (Wegnetz) | 19.9 | 997/1202 | 6 h 40 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
+| Lötschentaler Höhenweg (`loetschentaler-hoehenweg`) | Geroutet (Wegnetz) | 9.1 | 219/352 | 2 h 30 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Aletsch Panoramaweg (`aletsch-panoramaweg`) | Geroutet (Wegnetz) | 5.4 | 125/242 | 1 h 30 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Bisse du Ro (`bisse-du-ro`) | Geroutet (Wegnetz) | 7.5 | 546/95 | 2 h 35 | T3 | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Bisse du Torrent-Neuf (`torrent-neuf`) | OSM-Relation | 6.4 | 352/244 | 2 h 10 | T1 ⚠ | T2 | [r1115655](https://www.openstreetmap.org/relation/1115655) „Bisse de Savièse (Torrent-Neuf)“ v9; Relation redaktionell festgelegt (Seed) |
+| Terrasses de Lavaux (`lavaux`) | OSM-Relation | 11.3 | 285/311 | 3 h 00 | T1 | T1 | [r11624818](https://www.openstreetmap.org/relation/11624818) „Terasses de Lavaux“ v39 |
+| Creux du Van (`creux-du-van`) | Geroutet (Wegnetz) | 11.5 | 693/694 | 3 h 50 | T1 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
+| Les Brenets – Saut du Doubs (`saut-du-doubs`) | OSM-Relation | 6.0 | 116/116 | 1 h 30 | – | T1 | [r3331804](https://www.openstreetmap.org/relation/3331804) „Hôtel du Saut du Doubs - Gare des Brenets“ v4 |
+| Weissenstein – Hasenmatt (`weissenstein-hasenmatt`) | Geroutet (Wegnetz) | 12.9 | 742/742 | 4 h 25 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Planetenweg Uetliberg – Felsenegg (`planetenweg-uetliberg`) | OSM-Relation | 7.3 | 135/184 | 1 h 55 | T1 | T1 | [r2553496](https://www.openstreetmap.org/relation/2553496) „Planetenweg Uetliberg“ v30 |
+| Lägerngrat Baden – Regensberg (`laegern-grat`) | Geroutet (Wegnetz) | 11.1 | 543/334 | 3 h 25 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
+| Rigi Panoramaweg (`rigi-panoramaweg`) | Geroutet (Wegnetz) | 6.0 | 356/174 | 2 h 05 | T2 ⚠ | T1 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Gratwanderung Klingenstock – Fronalpstock (`stoos-grat`) | Geroutet (Wegnetz) | 4.2 | 290/304 | 1 h 35 | T2 ⚠ | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Grosser Mythen (`grosser-mythen`) | OSM-Relation | 3.7 | 492/492 | 2 h 05 | T3 | T3 | [r170847](https://www.openstreetmap.org/relation/170847) „Holzegg - Grosser Mythen“ v6 |
+| 4-Seen-Wanderung Trübsee – Melchsee-Frutt (`vier-seen-wanderung`) | OSM-Relation | 14.8 | 622/514 | 4 h 30 | T2 | T2 | [r2384456](https://www.openstreetmap.org/relation/2384456) „Vier-Seen-Wanderung“ v29 |
+| Ebenalp – Seealpsee – Wasserauen (`ebenalp-seealpsee`) | Geroutet (Wegnetz) | 5.7 | 87/791 | 1 h 50 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 4 Punkte |
+| Geologischer Wanderweg Hoher Kasten – Saxerlücke (`hoher-kasten-saxerluecke`) | Teilstück einer OSM-Relation | 7.4 | 421/442 | 2 h 30 | T2 ⚠ | T3 | [r12798510](https://www.openstreetmap.org/relation/12798510) „Geologischer Wanderweg Alpstein“ v15 |
+| Lisengrat Säntis – Rotsteinpass (`lisengrat`) | Geroutet (Wegnetz) | 2.3 | 40/387 | 0 h 50 | T4 | T4 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Panoramaweg Muottas Muragl – Alp Languard (`muottas-muragl-languard`) | Geroutet (Wegnetz) | 7.5 | 395/713 | 2 h 40 | T3 ⚠ | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
+| Morteratsch Gletscherweg (`morteratsch-gletscherweg`) | OSM-Relation | 5.9 | 128/128 | 1 h 30 | – | T1 | [r953497](https://www.openstreetmap.org/relation/953497) „Morteratsch-Vadret da Morteratsch“ v6; Relation redaktionell festgelegt (Seed) |
+| Val Trupchun (`val-trupchun`) | Geroutet (Wegnetz) | 13.1 | 367/367 | 3 h 30 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
+| Monte Tamaro – Monte Lema (`tamaro-lema`) | Geroutet (Wegnetz) | 12.4 | 853/851 | 4 h 45 | T4 ⚠ | T3 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 3 Punkte |
+| Sentierone Valle Verzasca (`sentierone-verzasca`) | OSM-Relation | 13.4 | 53/423 | 3 h 15 | T1 | T1 | [r9053137](https://www.openstreetmap.org/relation/9053137) „01-Sentiero Verzasca“ v14 |
+| Niederhorn – Gemmenalphorn (`niederhorn-gemmenalphorn`) | Geroutet (Wegnetz) | 7.7 | 397/397 | 2 h 30 | T2 | T2 | keine passende OSM-Relation; kürzester Weg im OSM-Wegnetz über 2 Punkte |
 
 ## Details je Route
 

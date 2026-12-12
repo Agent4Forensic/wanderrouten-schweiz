@@ -3,7 +3,7 @@
 Lokale Web-App mit kuratierten Wanderrouten der Schweiz auf einer 2D/3D-Karte (swisstopo).
 Alle Kennzahlen stammen aus nachvollziehbaren Quellen oder sind daraus berechnet; siehe `DATA_SOURCES.md`.
 
-Stand: **Phase 2** (Gerüst, Karte, Datenpipeline für Tracks). Phasenplan und Entscheidungen: `DECISIONS.md`.
+Stand: **Phase 3** (Karte, Datenpipeline mit Tracks, Höhenprofil, Gehzeit, POIs). Phasenplan und Entscheidungen: `DECISIONS.md`.
 
 ## Voraussetzungen
 
@@ -31,7 +31,7 @@ dafür `npm run preview` oder z. B. `python3 -m http.server -d dist` nutzen.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pipeline.fetch_osm  # einmalig: OSM-Auszug Schweiz (553 MB, MD5-geprüft)
-.venv/bin/python -m pipeline.build      # → data/tracks/*.geojson, pipeline/report.md
+.venv/bin/python -m pipeline.build      # → data/routes.json, data/tracks/*.geojson, pipeline/report.md
 .venv/bin/python -m pipeline.build --only eiger-trail lavaux   # einzelne Routen
 WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Cache, ohne Netz
 .venv/bin/pytest                        # Pipeline-Tests (offline, mit Fixtures)

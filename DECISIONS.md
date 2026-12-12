@@ -86,13 +86,52 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 19. **SAC-Grad** = höchster `sac_scale` der verwendeten OSM-Wege (Mapping laut OSM-Wiki). Die Anteile je Grad
     nach Länge stehen im Track. Wege ohne `sac_scale` zählen als „ohne Angabe“ und nicht als T1.
 
+## Phase 3 (2026-12-12)
+
+20. **Ablauf ohne Zwischenstopps** (Entscheid Jan, 2026-12-12: „automatisch bis zum Ende durchmachen“).
+    Die Phasen 3 bis 7 laufen ohne Freigabe zwischen den Phasen. Annahmen stehen weiterhin hier.
+21. **Höhenprofil:** swisstopo `profile.json`. Die API akzeptiert nur LV95/LV03 und höchstens 5000 Punkte.
+    Der Track wird nach LV95 umgerechnet (pyproj, EPSG:2056) und alle 10 m abgetastet (bei sehr langen Tracks
+    gröber); mit `distinct_points=true`. Höhenmodell `COMB` (swissALTI3D 2 m bzw. DHM25).
+    Auf- und Abstieg: gleitender Mittelwert über 5 Punkte (±20 m), dann Hysterese mit 5 m Schwelle. Kontrolle:
+    Eiger Trail 88 m Auf- und 779 m Abstieg.
+22. **Gehzeit:** Wanderzeit-Formel SchweizMobil/Schweizer Wanderwege, Steigungspolynom, 4,2 km/h in der Ebene.
+    Die Koeffizienten sind nur im swisstopo-Code öffentlich (web-mapviewer `hikingTime`, Kommentar
+    „Schweizmobil“). Das offizielle Handbuch (ASTRA/SAW 2013) bestätigt die 4,2 km/h, das GIS-Verfahren und die
+    Rundung auf 5 min. Der im Auftrag genannte **„Leistungskilometer“ wird nicht verwendet**: Dafür gibt es
+    keine offizielle Schweizer Quelle, und die Wanderwege nutzen ihn für Wegweiser nicht (Recherche
+    2026-12-12). Eigene Wahl: Das Profil wird zu Segmenten von 50 m zusammengefasst, sonst würde Rauschen im
+    Höhenmodell die Zeit aufblähen. Hin und zurück = Zeit hin + Zeit zurück. Die Anzeige rundet wie Wegweiser.
+    Grenze: Für sehr steile oder ausgesetzte Wege (T4+) bestimmen die Wanderwege die Zeit „nach Erfahrung“. Die
+    Formel unterschätzt dort; die App weist bei T4+ darauf hin.
+23. **Distanz für „hin und zurück“** = 2 × Track, Auf- und Abstieg jeweils die Summe beider Richtungen.
+    Die Routenform (Strecke oder hin und zurück) stammt aus dem Seed, ausser bei geschlossenem Track (Rundweg).
+24. **Saison und Familientauglichkeit: `null` („ungeprüft“)** für alle Routen. Es gibt keine offene,
+    nachvollziehbare Quelle; offizielle Angaben (z. B. SchweizMobil) dürfen nicht gescrapt werden. Der
+    Monatsfilter blendet deshalb nichts aus, sondern zeigt die Saison als ungeprüft (siehe Phase 4).
+25. **`verification`:** Alle Routen mit Track sind `computed`, weil die Gehzeit immer berechnet ist
+    (Auftrag 4). Wie gut der Verlauf belegt ist, zeigt das Zusatzfeld `track_method`
+    (`relation`/`clipped`/`routed`), dazu `checks`. Ohne Track: `unverified`.
+26. **POIs** aus dem OSM-Auszug: Hütten (alpine/wilderness_hut), Restaurants/Cafés, Bahn-/Bergbahnstationen,
+    Haltestellen (nur ≤ 400 m von Start/Ziel), Trinkwasser, benannte Aussichtspunkte. Sie zählen, wenn sie
+    höchstens 250 m vom Track entfernt liegen, Stationen bis 400 m. Gespeichert mit km-Position, OSM-Link und
+    ausgewählten Tags. „Highlights“ und „Hinweise“ werden nur aus diesen Daten erzeugt (höchster Punkt, Hütten,
+    ÖV, SAC-Hinweis), ohne erfundene Beschreibungen.
+27. **Links:** map.geo.admin.ch (Format aus dem web-mapviewer-Code), SchweizMobil-Karte (Parameter aus dem
+    App-Code, nicht offiziell dokumentiert), OpenStreetMap. **SBB- und MeteoSchweiz-Deep-Links weggelassen**: Das
+    Format für „nur Ziel“ ist nicht bestätigt, und MeteoSchweiz braucht einen undokumentierten Orts-Slug.
+28. **Schema:** `data/routes.schema.json` (JSON Schema 2020-12). Die Pipeline prüft vor dem Schreiben, pytest
+    prüft die versionierte Datei. Erweiterungen gegenüber dem Auftrag: `track_method`, `osm_relation`,
+    `high_point_m`, `low_point_m`, `sac_share`, `poi_counts`, `links`, `checks`. `sac`, `start`, `end` sind bei
+    offenen Routen oder fehlender OSM-Angabe `null`.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |
 |---|---|
 | 1 | Gerüst, Tooling, Karte ✅ |
 | 2 | Pipeline: Seed, OSM (Geofabrik), Tracks, Report ✅ |
-| 3 | Pipeline: Höhenprofil, Distanz, Gehzeit, Abgleich, POIs (Hütten/Restaurants) |
+| 3 | Pipeline: Höhenprofil, Distanz, Gehzeit, Abgleich, POIs (Hütten/Restaurants) ✅ |
 | 4 | Frontend: Funktionsparität Prototyp + Bewertung, Erledigt-/Wunschliste |
 | 5 | Frontend: Tracks, Höhenprofil, GPX, Quellenpanel, Vergleich, offizielle Links |
 | 6 (optional) | Offline-Modus (PMTiles) |

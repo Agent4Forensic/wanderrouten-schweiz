@@ -6,6 +6,7 @@ import datetime as dt
 from typing import TYPE_CHECKING
 
 from .config import REPORT
+from .duration import signpost_minutes
 from .geo import dist_m
 
 if TYPE_CHECKING:
@@ -49,9 +50,11 @@ def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str) -> Non
         "- **OFFEN**: kein Track, Grund steht dabei. Wird in der App als `unverified` geführt.",
         "",
         "SAC = höchster `sac_scale` der verwendeten OSM-Wege; der Seed-Hinweis dient nur zum Vergleich.",
+        "Distanz geodätisch (Hin- und Rückweg bei „hin und zurück“), Auf/Ab aus dem swisstopo-Höhenprofil,",
+        "Gehzeit nach der SchweizMobil-Formel, gerundet wie auf Wegweisern (pipeline/duration.py).",
         "",
-        "| Route | Ergebnis | Länge km | SAC (OSM) | SAC-Hinweis | Quelle / Grund |",
-        "|---|---|---:|---|---|---|",
+        "| Route | Ergebnis | Distanz km | Auf/Ab m | Gehzeit | SAC (OSM) | SAC-Hinweis | Quelle / Grund |",
+        "|---|---|---:|---:|---:|---|---|---|",
     ]
     for o in outcomes:
         src = ""
@@ -62,9 +65,16 @@ def write_report(outcomes: list[Outcome], extract_ts: str, checksum: str) -> Non
         sac_flag = ""
         if o.sac_osm and o.sac_osm != o.seed.sac_hint:
             sac_flag = " ⚠"
+        r = o.route or {}
+        if r.get("duration_h"):
+            m = signpost_minutes(r["duration_h"])
+            dur = f"{m // 60} h {m % 60:02d}"
+            figs = f"{r['distance_km']} | {r['ascent_m']}/{r['descent_m']} | {dur}"
+        else:
+            figs = f"{_km(o.length_m) if o.segments else '–'} | – | –"
         lines.append(
             f"| {o.seed.name} (`{o.seed.id}`) | {STATUS_LABEL[o.status]} | "
-            f"{_km(o.length_m) if o.segments else '–'} | {o.sac_osm or '–'}{sac_flag} | "
+            f"{figs} | {o.sac_osm or '–'}{sac_flag} | "
             f"{o.seed.sac_hint} | {'; '.join(x for x in (src, note) if x) or '–'} |"
         )
 

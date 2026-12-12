@@ -1,0 +1,3856 @@
+[
+ {
+  "id": "5-seenweg-zermatt",
+  "name": "5-Seenweg Zermatt",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Blauherd",
+   "lat": 46.017119,
+   "lon": 7.790504
+  },
+  "end": {
+   "name": "Sunnegga",
+   "lat": 46.016645,
+   "lon": 7.769125
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 7.5,
+  "ascent_m": 154,
+  "descent_m": 521,
+  "duration_h": 2.05,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'627 m ü. M. · Hütten: Grünsee Mountain Lodge · 4 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Blauherd, Gant, Sunnegga, Sunnegga Paradise, Sunegga · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/5-seenweg-zermatt.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Blauherd (Patrullarve) (VS) - Zermatt"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Sunnegga (Eisflue) (VS) - Zermatt"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2627,
+  "low_point_m": 2146,
+  "sac_share": {
+   "T2": 0.453,
+   "T3": 0.017,
+   "ohne Angabe": 0.531
+  },
+  "poi_counts": {
+   "station": 6,
+   "food": 4,
+   "water": 1,
+   "hut": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2626959,1094919&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2626959&N=1094919&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.01712&mlon=7.79050#map=14/46.01712/7.79050"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T3, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "matterhorn-glacier-trail",
+  "name": "Matterhorn Glacier Trail",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Trockener Steg",
+   "lat": 45.97034,
+   "lon": 7.722185
+  },
+  "end": {
+   "name": "Schwarzsee",
+   "lat": 45.991011,
+   "lon": 7.709786
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 6.3,
+  "ascent_m": 153,
+  "descent_m": 487,
+  "duration_h": 1.86,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'921 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Trockener Steg, Hirli, Furgg, Schwarzsee, Schwarzsee paradise · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/matterhorn-glacier-trail.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/3165133",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r3165133 v9"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/3165133",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/3165133",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Trockener Steg (VS) - Zermatt"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: See Schwarzsee (VS) - Zermatt"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 3165133,
+   "name": "Matterhorn glacier trail",
+   "url": "https://www.openstreetmap.org/relation/3165133",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 2921,
+  "low_point_m": 2571,
+  "sac_share": {
+   "T2": 0.799,
+   "T3": 0.201
+  },
+  "poi_counts": {
+   "station": 5,
+   "food": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2619595,1092124&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2619595&N=1092124&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=45.97034&mlon=7.72218#map=14/45.97034/7.72218",
+   "osm_relation": "https://www.openstreetmap.org/relation/3165133"
+  },
+  "checks": []
+ },
+ {
+  "id": "eiger-trail",
+  "name": "Eiger Trail",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "Eigergletscher",
+   "lat": 46.575172,
+   "lon": 7.972744
+  },
+  "end": {
+   "name": "Alpiglen",
+   "lat": 46.600229,
+   "lon": 8.004509
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 6.3,
+  "ascent_m": 88,
+  "descent_m": 779,
+  "duration_h": 1.94,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'308 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Eigergletscher, Eigergletscher (Arvengarten), Fallboden (Sesselbahn), Alpiglen · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/eiger-trail.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/12824299",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r12824299 v3"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/12824299",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/12824299",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Eigergletscher (BE) - Lauterbrunnen"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Alpiglen (BE) - Grindelwald"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 12824299,
+   "name": "Eigertrail",
+   "url": "https://www.openstreetmap.org/relation/12824299",
+   "network": "lwn",
+   "website": "https://www.jungfrau.ch/de-ch/kleine-scheidegg/eiger-trail/"
+  },
+  "high_point_m": 2308,
+  "low_point_m": 1617,
+  "sac_share": {
+   "T1": 0.003,
+   "T2": 0.787,
+   "ohne Angabe": 0.21
+  },
+  "poi_counts": {
+   "food": 4,
+   "station": 5,
+   "water": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2642576,1159600&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2642576&N=1159600&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.57517&mlon=7.97274#map=14/46.57517/7.97274",
+   "osm_relation": "https://www.openstreetmap.org/relation/12824299",
+   "website": "https://www.jungfrau.ch/de-ch/kleine-scheidegg/eiger-trail/"
+  },
+  "checks": [
+   "SAC laut OSM T2, redaktionell erwartet T3"
+  ]
+ },
+ {
+  "id": "schynige-platte-first",
+  "name": "Höhenweg Schynige Platte – First",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "Schynige Platte",
+   "lat": 46.653587,
+   "lon": 7.908502
+  },
+  "end": {
+   "name": "First",
+   "lat": 46.660333,
+   "lon": 8.053069
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 16.4,
+  "ascent_m": 981,
+  "descent_m": 792,
+  "duration_h": 5.44,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'679 m ü. M. · Hütten: Berghaus Männdlenen · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Schynige Platte, First (Oberjoch), First · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/schynige-platte-first.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Massiv Schynige Platte (BE) - Bönigen,Gsteigwiler,Gündlischwand"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gipfel First (BE) - Grindelwald"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2679,
+  "low_point_m": 1930,
+  "sac_share": {
+   "T2": 0.843,
+   "ohne Angabe": 0.157
+  },
+  "poi_counts": {
+   "station": 4,
+   "viewpoint": 4,
+   "hut": 1,
+   "food": 2,
+   "water": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2641151,1168707&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2641151&N=1168707&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.65359&mlon=7.90850#map=14/46.65359/7.90850"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "hardergrat",
+  "name": "Hardergrat",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "Harder Kulm",
+   "lat": 46.697157,
+   "lon": 7.851475
+  },
+  "end": {
+   "name": "Brienzer Rothorn",
+   "lat": 46.787074,
+   "lon": 8.046903
+  },
+  "type": "one-way",
+  "sac": "T4",
+  "distance_km": 20.6,
+  "ascent_m": 2135,
+  "descent_m": 1102,
+  "duration_h": 9.19,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'348 m ü. M. · Hütten: Balmhütte, Tenihüttli · 3 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Brienzer Rothorn, Bergstation Luftseilbahn Sörenberg-Brienzer Rothorn · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/hardergrat.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Aussichtspunkt Harder Kulm (BE) - Unterseen"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Hauptgipfel Brienzer Rothorn (BE) - Brienz (BE)"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2348,
+  "low_point_m": 1312,
+  "sac_share": {
+   "T1": 0.024,
+   "T2": 0.376,
+   "T3": 0.255,
+   "T4": 0.342,
+   "ohne Angabe": 0.003
+  },
+  "poi_counts": {
+   "viewpoint": 1,
+   "food": 3,
+   "hut": 2,
+   "water": 1,
+   "station": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2639913,1178965&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2639913&N=1178965&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.69716&mlon=7.85148#map=14/46.69716/7.85148"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "oeschinensee-hoehenweg",
+  "name": "Oeschinensee Höhenweg",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "Oeschinen",
+   "lat": 46.501675,
+   "lon": 7.697823
+  },
+  "end": {
+   "name": "Oeschinensee",
+   "lat": 46.501127,
+   "lon": 7.69329
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 4.3,
+  "ascent_m": 114,
+  "descent_m": 224,
+  "duration_h": 1.2,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'687 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Oeschinen (Bergstation) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/oeschinensee-hoehenweg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Oeschinen (Bergstation) (BE) - Kandersteg"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Rodelbahn Rodelbahn Oeschinensee (BE) - Kandersteg"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1687,
+  "low_point_m": 1573,
+  "sac_share": {
+   "T2": 0.373,
+   "ohne Angabe": 0.627
+  },
+  "poi_counts": {
+   "food": 2,
+   "station": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2621246,1150040&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2621246&N=1150040&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.50167&mlon=7.69782#map=14/46.50167/7.69782"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "bachalpsee",
+  "name": "First – Bachalpsee",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "First",
+   "lat": 46.660333,
+   "lon": 8.053069
+  },
+  "end": {
+   "name": "Bachsee",
+   "lat": 46.670242,
+   "lon": 8.022333
+  },
+  "type": "out-and-back",
+  "sac": "T2",
+  "distance_km": 6.3,
+  "ascent_m": 188,
+  "descent_m": 188,
+  "duration_h": 1.76,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'278 m ü. M. · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: First, First (Oberjoch) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/bachalpsee.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gipfel First (BE) - Grindelwald"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: See Bachsee (BE) - Grindelwald"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2278,
+  "low_point_m": 2165,
+  "sac_share": {
+   "T2": 0.242,
+   "ohne Angabe": 0.758
+  },
+  "poi_counts": {
+   "viewpoint": 1,
+   "station": 3,
+   "water": 1,
+   "food": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2646273,1168598&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2646273&N=1168598&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.66033&mlon=8.05307#map=14/46.66033/8.05307"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T2, redaktionell erwartet T1"
+  ]
+ },
+ {
+  "id": "hohtuerli",
+  "name": "Kandersteg – Hohtürli – Griesalp",
+  "region": "Berner Oberland",
+  "canton": [],
+  "start": null,
+  "end": null,
+  "type": "one-way",
+  "sac": null,
+  "distance_km": null,
+  "ascent_m": null,
+  "descent_m": null,
+  "duration_h": null,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "",
+  "notes": "Kein Routenverlauf gefunden – siehe pipeline/report.md.",
+  "track": null,
+  "sources": [],
+  "verification": "unverified",
+  "track_method": "none",
+  "osm_relation": null,
+  "high_point_m": null,
+  "low_point_m": null,
+  "sac_share": {},
+  "poi_counts": {},
+  "links": {},
+  "checks": [
+   "Kein Track: Route ungeprüft"
+  ]
+ },
+ {
+  "id": "gemmipass",
+  "name": "Gemmipass Leukerbad – Kandersteg",
+  "region": "Wallis",
+  "canton": [
+   "BE",
+   "VS"
+  ],
+  "start": {
+   "name": "Leukerbad Loèche-les-Bains",
+   "lat": 46.378575,
+   "lon": 7.628394
+  },
+  "end": {
+   "name": "Kandersteg",
+   "lat": 46.493417,
+   "lon": 7.671466
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 19.9,
+  "ascent_m": 997,
+  "descent_m": 1202,
+  "duration_h": 6.67,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'344 m ü. M. · Hütten: Altelshütte · 33 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Leukerbad, Lärchenwald, Therme/Rehazentrum, Leukerbad, Bristol, Leukerbad, Busterminal, Leukerbad, City, Leukerbad, Obere Maressen · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/gemmipass.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Leukerbad Loèche-les-Bains (VS) - Leukerbad"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Kandersteg (BE) - Kandersteg"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2344,
+  "low_point_m": 1172,
+  "sac_share": {
+   "T1": 0.11,
+   "T2": 0.139,
+   "T3": 0.162,
+   "ohne Angabe": 0.589
+  },
+  "poi_counts": {
+   "food": 33,
+   "stop": 11,
+   "water": 6,
+   "station": 7,
+   "viewpoint": 1,
+   "hut": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2614127,1141336&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2614127&N=1141336&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.37858&mlon=7.62839#map=14/46.37858/7.62839"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T3, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "loetschentaler-hoehenweg",
+  "name": "Lötschentaler Höhenweg",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Lauchernalp",
+   "lat": 46.411321,
+   "lon": 7.778029
+  },
+  "end": {
+   "name": "Fafleralp",
+   "lat": 46.434519,
+   "lon": 7.856435
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 9.1,
+  "ascent_m": 219,
+  "descent_m": 352,
+  "duration_h": 2.46,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'090 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Lauchernalp, Wiler (Lötschen), Lauchernalp · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/loetschentaler-hoehenweg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Lauchernalp (VS) - Wiler (Lötschen)"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Fafleralp (VS) - Blatten"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2090,
+  "low_point_m": 1778,
+  "sac_share": {
+   "T1": 0.223,
+   "T2": 0.501,
+   "ohne Angabe": 0.276
+  },
+  "poi_counts": {
+   "station": 1,
+   "stop": 1,
+   "food": 4,
+   "water": 3
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2627579,1141295&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2627579&N=1141295&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.41132&mlon=7.77803#map=14/46.41132/7.77803"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "aletsch-panoramaweg",
+  "name": "Aletsch Panoramaweg",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Moosfluh",
+   "lat": 46.395839,
+   "lon": 8.048274
+  },
+  "end": {
+   "name": "Fiescheralp",
+   "lat": 46.412402,
+   "lon": 8.103213
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 5.4,
+  "ascent_m": 125,
+  "descent_m": 242,
+  "duration_h": 1.47,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'332 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Moosfluh, Wurzenbord, Schönbiel, Fiescheralp · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/aletsch-panoramaweg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Moosfluh (VS) - Riederalp"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Fiescheralp (VS) - Fiesch"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2332,
+  "low_point_m": 2098,
+  "sac_share": {
+   "T1": 0.371,
+   "T2": 0.007,
+   "ohne Angabe": 0.622
+  },
+  "poi_counts": {
+   "station": 5,
+   "viewpoint": 2,
+   "food": 5,
+   "water": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2648991,1139013&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2648991&N=1139013&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.39584&mlon=8.04827#map=14/46.39584/8.04827"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "bisse-du-ro",
+  "name": "Bisse du Ro",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Plans Mayens",
+   "lat": 46.312361,
+   "lon": 7.465605
+  },
+  "end": {
+   "name": "Er de Chermignon",
+   "lat": 46.344676,
+   "lon": 7.463555
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 7.5,
+  "ascent_m": 546,
+  "descent_m": 95,
+  "duration_h": 2.57,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'012 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Crans Cry d'Er, Crans · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/bisse-du-ro.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Staudamm Plans Mayens (VS) - Lens"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gebiet Er de Chermignon (VS) - Icogne"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2012,
+  "low_point_m": 1543,
+  "sac_share": {
+   "T1": 0.26,
+   "T2": 0.192,
+   "T3": 0.291,
+   "ohne Angabe": 0.256
+  },
+  "poi_counts": {
+   "station": 2,
+   "food": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2602105,1131503&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2602105&N=1131503&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.31236&mlon=7.46561#map=14/46.31236/7.46561"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "torrent-neuf",
+  "name": "Bisse du Torrent-Neuf",
+  "region": "Wallis",
+  "canton": [
+   "VS"
+  ],
+  "start": {
+   "name": "Binii",
+   "lat": 46.261068,
+   "lon": 7.336777
+  },
+  "end": {
+   "name": "Savièse",
+   "lat": 46.296916,
+   "lon": 7.330124
+  },
+  "type": "one-way",
+  "sac": "T1",
+  "distance_km": 6.4,
+  "ascent_m": 352,
+  "descent_m": 244,
+  "duration_h": 2.2,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'268 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/torrent-neuf.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/1115655",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r1115655 v9"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/1115655",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/1115655",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Quartierteil Binii (VS) - Savièse"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Savièse (VS) - Savièse"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 1115655,
+   "name": "Bisse de Savièse (Torrent-Neuf)",
+   "url": "https://www.openstreetmap.org/relation/1115655",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 1268,
+  "low_point_m": 1136,
+  "sac_share": {
+   "T1": 1.0
+  },
+  "poi_counts": {
+   "food": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2591335,1124206&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2591335&N=1124206&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.26107&mlon=7.33678#map=14/46.26107/7.33678",
+   "osm_relation": "https://www.openstreetmap.org/relation/1115655"
+  },
+  "checks": [
+   "SAC laut OSM T1, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "lavaux",
+  "name": "Terrasses de Lavaux",
+  "region": "Genferseegebiet",
+  "canton": [
+   "VD"
+  ],
+  "start": {
+   "name": "Lutry",
+   "lat": 46.503789,
+   "lon": 6.690431
+  },
+  "end": {
+   "name": "St-Saphorin",
+   "lat": 46.472576,
+   "lon": 6.796938
+  },
+  "type": "one-way",
+  "sac": "T1",
+  "distance_km": 11.3,
+  "ascent_m": 285,
+  "descent_m": 311,
+  "duration_h": 3.07,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 534 m ü. M. · 12 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Lutry, Lutry, gare, Lutry-Gare, Culturaz, Les Champs, Voisinand · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/lavaux.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/11624818",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r11624818 v39"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/11624818",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/11624818",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Lutry (VD) - Lutry"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort St-Saphorin (Lavaux) (VD) - Saint-Saphorin (Lavaux)"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 11624818,
+   "name": "Terasses de Lavaux",
+   "url": "https://www.openstreetmap.org/relation/11624818",
+   "network": "lwn",
+   "website": "https://www.schweizmobil.ch/fr/wanderland/route113"
+  },
+  "high_point_m": 534,
+  "low_point_m": 376,
+  "sac_share": {
+   "T1": 0.069,
+   "ohne Angabe": 0.931
+  },
+  "poi_counts": {
+   "station": 6,
+   "stop": 6,
+   "water": 16,
+   "food": 12
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2547074,1148906&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2547074&N=1148906&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.50379&mlon=6.69043#map=14/46.50379/6.69043",
+   "osm_relation": "https://www.openstreetmap.org/relation/11624818",
+   "website": "https://www.schweizmobil.ch/fr/wanderland/route113"
+  },
+  "checks": []
+ },
+ {
+  "id": "creux-du-van",
+  "name": "Creux du Van",
+  "region": "Jura",
+  "canton": [
+   "NE"
+  ],
+  "start": {
+   "name": "Noiraigue",
+   "lat": 46.955587,
+   "lon": 6.724705
+  },
+  "end": {
+   "name": "Noiraigue",
+   "lat": 46.955587,
+   "lon": 6.724705
+  },
+  "type": "loop",
+  "sac": "T1",
+  "distance_km": 11.5,
+  "ascent_m": 693,
+  "descent_m": 694,
+  "duration_h": 3.84,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'383 m ü. M. · 3 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Noiraigue · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/creux-du-van.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Noiraigue (NE) - Val-de-Travers"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Noiraigue (NE) - Val-de-Travers"
+   },
+   {
+    "field": "type",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Rundweg: Track geschlossen"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1383,
+  "low_point_m": 723,
+  "sac_share": {
+   "T1": 0.333,
+   "ohne Angabe": 0.667
+  },
+  "poi_counts": {
+   "water": 2,
+   "food": 3,
+   "viewpoint": 2,
+   "station": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2545229,1199437&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2545229&N=1199437&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.95559&mlon=6.72471#map=14/46.95559/6.72471"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T1, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "saut-du-doubs",
+  "name": "Les Brenets – Saut du Doubs",
+  "region": "Jura",
+  "canton": [
+   "NE"
+  ],
+  "start": {
+   "name": "Les Brenets",
+   "lat": 47.067269,
+   "lon": 6.707067
+  },
+  "end": {
+   "name": "Saut du Doubs",
+   "lat": 47.083963,
+   "lon": 6.708701
+  },
+  "type": "out-and-back",
+  "sac": null,
+  "distance_km": 6.0,
+  "ascent_m": 116,
+  "descent_m": 116,
+  "duration_h": 1.52,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 872 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Les Brenets Gare, Les Brenets, Les Pâquerettes, Grande Rue 27, Centre sportif, Centre Village · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/saut-du-doubs.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/3331804",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r3331804 v4"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/3331804",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/3331804",
+    "retrieved": "2026-12-11",
+    "note": "keine sac_scale-Angabe an den Wegen"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Les Brenets (NE) - Le Locle"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Wasserfall Saut du Doubs (NE) - Le Locle"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 3331804,
+   "name": "Hôtel du Saut du Doubs - Gare des Brenets",
+   "url": "https://www.openstreetmap.org/relation/3331804",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 872,
+  "low_point_m": 755,
+  "sac_share": {
+   "ohne Angabe": 1.0
+  },
+  "poi_counts": {
+   "stop": 5,
+   "station": 1,
+   "food": 4,
+   "water": 2,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2544494,1214142&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2544494&N=1214142&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.06727&mlon=6.70707#map=14/47.06727/6.70707",
+   "osm_relation": "https://www.openstreetmap.org/relation/3331804"
+  },
+  "checks": [
+   "SAC-Grad in OSM nicht erfasst"
+  ]
+ },
+ {
+  "id": "weissenstein-hasenmatt",
+  "name": "Weissenstein – Hasenmatt",
+  "region": "Jura",
+  "canton": [
+   "SO"
+  ],
+  "start": {
+   "name": "Weissenstein",
+   "lat": 47.251566,
+   "lon": 7.508406
+  },
+  "end": {
+   "name": "Hasenmatt",
+   "lat": 47.221717,
+   "lon": 7.468801
+  },
+  "type": "out-and-back",
+  "sac": "T2",
+  "distance_km": 12.9,
+  "ascent_m": 742,
+  "descent_m": 742,
+  "duration_h": 4.38,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'284 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Weissenstein, Nesselboden, Oberdorf SO, Im Holz, Lommiswil Kirche, Bahnhofstrasse · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/weissenstein-hasenmatt.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Aussichtspunkt Weissenstein (SO) - Oberdorf (SO)"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Hasenmatt (SO) - Lommiswil"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1284,
+  "low_point_m": 564,
+  "sac_share": {
+   "T1": 0.029,
+   "T2": 0.3,
+   "ohne Angabe": 0.671
+  },
+  "poi_counts": {
+   "food": 5,
+   "station": 4,
+   "water": 4,
+   "stop": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2603993,1231862&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2603993&N=1231862&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.25157&mlon=7.50841#map=14/47.25157/7.50841"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "planetenweg-uetliberg",
+  "name": "Planetenweg Uetliberg – Felsenegg",
+  "region": "Zürich",
+  "canton": [
+   "ZH"
+  ],
+  "start": {
+   "name": "Uetliberg",
+   "lat": 47.351754,
+   "lon": 8.488654
+  },
+  "end": {
+   "name": "Felsenegg",
+   "lat": 47.296982,
+   "lon": 8.507857
+  },
+  "type": "one-way",
+  "sac": "T1",
+  "distance_km": 7.3,
+  "ascent_m": 135,
+  "descent_m": 184,
+  "duration_h": 1.89,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 848 m ü. M. · 7 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Uetliberg, Mädikon, Felsenegg · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/planetenweg-uetliberg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/2553496",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r2553496 v30"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/2553496",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/2553496",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Uetliberg (ZH) - Stallikon"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Felsenegg (ZH) - Stallikon"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 2553496,
+   "name": "Planetenweg Uetliberg",
+   "url": "https://www.openstreetmap.org/relation/2553496",
+   "network": "lwn",
+   "website": "https://uetlibergverein.ch/planetenweg/"
+  },
+  "high_point_m": 848,
+  "low_point_m": 726,
+  "sac_share": {
+   "T1": 0.09,
+   "ohne Angabe": 0.91
+  },
+  "poi_counts": {
+   "food": 7,
+   "water": 8,
+   "station": 3,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2680191,1241970&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2680191&N=1241970&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.35175&mlon=8.48865#map=14/47.35175/8.48865",
+   "osm_relation": "https://www.openstreetmap.org/relation/2553496",
+   "website": "https://uetlibergverein.ch/planetenweg/"
+  },
+  "checks": []
+ },
+ {
+  "id": "laegern-grat",
+  "name": "Lägerngrat Baden – Regensberg",
+  "region": "Zürich",
+  "canton": [
+   "AG",
+   "ZH"
+  ],
+  "start": {
+   "name": "Baden",
+   "lat": 47.475861,
+   "lon": 8.303069
+  },
+  "end": {
+   "name": "Regensberg",
+   "lat": 47.482726,
+   "lon": 8.437081
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 11.1,
+  "ascent_m": 543,
+  "descent_m": 334,
+  "duration_h": 3.44,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 860 m ü. M. · 59 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: St. Ursus, Lindeli, Belvédère, Trafo, Bruggerstrasse, Gartenstrasse · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/laegern-grat.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Baden (AG) - Baden"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Regensberg (ZH) - Regensberg"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 860,
+  "low_point_m": 354,
+  "sac_share": {
+   "T1": 0.221,
+   "T2": 0.236,
+   "T3": 0.227,
+   "ohne Angabe": 0.316
+  },
+  "poi_counts": {
+   "stop": 13,
+   "water": 23,
+   "food": 59,
+   "station": 1,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2670496,1259396&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2670496&N=1259396&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.47586&mlon=8.30307#map=14/47.47586/8.30307"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T3, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "rigi-panoramaweg",
+  "name": "Rigi Panoramaweg",
+  "region": "Zentralschweiz",
+  "canton": [
+   "LU",
+   "SZ"
+  ],
+  "start": {
+   "name": "Rigi Kaltbad",
+   "lat": 47.04507,
+   "lon": 8.466795
+  },
+  "end": {
+   "name": "Rigi Scheidegg",
+   "lat": 47.02717,
+   "lon": 8.522906
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 6.0,
+  "ascent_m": 356,
+  "descent_m": 174,
+  "duration_h": 2.1,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'684 m ü. M. · 10 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Rigi Kaltbad-First, Rigi Kaltbad, Rigi Scheidegg, Burggeist · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/rigi-panoramaweg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Rigi Kaltbad (LU) - Weggis"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Rigi Scheidegg (SZ) - Arth"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1684,
+  "low_point_m": 1431,
+  "sac_share": {
+   "T1": 0.302,
+   "T2": 0.288,
+   "ohne Angabe": 0.411
+  },
+  "poi_counts": {
+   "food": 10,
+   "station": 5,
+   "water": 2,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2680092,1209375&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2680092&N=1209375&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.04507&mlon=8.46680#map=14/47.04507/8.46680"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T2, redaktionell erwartet T1"
+  ]
+ },
+ {
+  "id": "stoos-grat",
+  "name": "Gratwanderung Klingenstock – Fronalpstock",
+  "region": "Zentralschweiz",
+  "canton": [
+   "SZ"
+  ],
+  "start": {
+   "name": "Klingenstock",
+   "lat": 46.957437,
+   "lon": 8.67464
+  },
+  "end": {
+   "name": "Fronalpstock",
+   "lat": 46.968161,
+   "lon": 8.637377
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 4.2,
+  "ascent_m": 290,
+  "descent_m": 304,
+  "duration_h": 1.6,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'932 m ü. M. · Hütten: Furggeli-Hütte · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Klingenstock, Fronalpstock · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/stoos-grat.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gipfel Klingenstock (SZ) - Morschach"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Hauptgipfel Fronalpstock (SZ) - Morschach"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1932,
+  "low_point_m": 1732,
+  "sac_share": {
+   "T2": 1.0
+  },
+  "poi_counts": {
+   "viewpoint": 1,
+   "station": 2,
+   "hut": 2,
+   "water": 1,
+   "food": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2692242,1201872&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2692242&N=1201872&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.95744&mlon=8.67464#map=14/46.95744/8.67464"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T2, redaktionell erwartet T3"
+  ]
+ },
+ {
+  "id": "grosser-mythen",
+  "name": "Grosser Mythen",
+  "region": "Zentralschweiz",
+  "canton": [
+   "SZ"
+  ],
+  "start": {
+   "name": "Holzegg",
+   "lat": 47.028841,
+   "lon": 8.698164
+  },
+  "end": {
+   "name": "Grosser Mythen",
+   "lat": 47.02989,
+   "lon": 8.688452
+  },
+  "type": "out-and-back",
+  "sac": "T3",
+  "distance_km": 3.7,
+  "ascent_m": 492,
+  "descent_m": 492,
+  "duration_h": 2.12,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'891 m ü. M. · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Holzegg · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/grosser-mythen.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/170847",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r170847 v6"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/170847",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/170847",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Pass Holzegg (SZ) - Alpthal"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gebaeude Restaurant Grosser Mythen (SZ) - Schwyz"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 170847,
+   "name": "Holzegg - Grosser Mythen",
+   "url": "https://www.openstreetmap.org/relation/170847",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 1891,
+  "low_point_m": 1404,
+  "sac_share": {
+   "T2": 0.193,
+   "T3": 0.807
+  },
+  "poi_counts": {
+   "station": 2,
+   "food": 2,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2695170,1209394&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2695170&N=1209394&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.02884&mlon=8.69816#map=14/47.02884/8.69816",
+   "osm_relation": "https://www.openstreetmap.org/relation/170847"
+  },
+  "checks": []
+ },
+ {
+  "id": "vier-seen-wanderung",
+  "name": "4-Seen-Wanderung Trübsee – Melchsee-Frutt",
+  "region": "Zentralschweiz",
+  "canton": [
+   "BE",
+   "NW",
+   "OW"
+  ],
+  "start": {
+   "name": "Trübsee-Jochpass",
+   "lat": 46.793896,
+   "lon": 8.398428
+  },
+  "end": {
+   "name": "Melchsee-Frutt",
+   "lat": 46.774001,
+   "lon": 8.268161
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 14.8,
+  "ascent_m": 622,
+  "descent_m": 514,
+  "duration_h": 4.48,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'210 m ü. M. · 5 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Trübsee, Stop Kinderskilift  \"Snowtubing\", Start Kinderskiflit \"Snowtubing\", Mittelstation Sessellift Trübsee-Hopper, Station Seite Jochpass (Trübsee Hopper), Bergstation Sessellift Trüebsee-Jochpass · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/vier-seen-wanderung.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/2384456",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r2384456 v29"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/2384456",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/2384456",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Sesselbahn Trübsee-Jochpass (NW) - Wolfenschiessen"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Melchsee-Frutt (OW) - Kerns"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 2384456,
+   "name": "Vier-Seen-Wanderung",
+   "url": "https://www.openstreetmap.org/relation/2384456",
+   "network": "lwn",
+   "website": "https://www.schweizmobil.ch/de/wanderland/route574"
+  },
+  "high_point_m": 2210,
+  "low_point_m": 1764,
+  "sac_share": {
+   "T1": 0.217,
+   "T2": 0.54,
+   "ohne Angabe": 0.243
+  },
+  "poi_counts": {
+   "station": 13,
+   "water": 4,
+   "food": 5,
+   "stop": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2668585,1181238&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2668585&N=1181238&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.79390&mlon=8.39843#map=14/46.79390/8.39843",
+   "osm_relation": "https://www.openstreetmap.org/relation/2384456",
+   "website": "https://www.schweizmobil.ch/de/wanderland/route574"
+  },
+  "checks": []
+ },
+ {
+  "id": "ebenalp-seealpsee",
+  "name": "Ebenalp – Seealpsee – Wasserauen",
+  "region": "Ostschweiz",
+  "canton": [
+   "AI"
+  ],
+  "start": {
+   "name": "Ebenalp",
+   "lat": 47.284931,
+   "lon": 9.412182
+  },
+  "end": {
+   "name": "Wasserauen",
+   "lat": 47.285698,
+   "lon": 9.429564
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 5.7,
+  "ascent_m": 87,
+  "descent_m": 791,
+  "duration_h": 1.83,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'571 m ü. M. · Hütten: Berggasthaus Aescher-Wildkirchli, Berggasthaus Ebenalp · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Ebenalp, Wasserauen, Wasserauen Bahnhof, Wasserauen (Ebenalpbahn) · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/ebenalp-seealpsee.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Ebenalp (AI) - Schwende-Rüte"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Wasserauen (AI) - Schwende-Rüte"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1571,
+  "low_point_m": 866,
+  "sac_share": {
+   "T1": 0.011,
+   "T2": 0.126,
+   "T3": 0.293,
+   "ohne Angabe": 0.57
+  },
+  "poi_counts": {
+   "station": 4,
+   "hut": 2,
+   "food": 1,
+   "water": 2,
+   "stop": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2748802,1237602&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2748802&N=1237602&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.28493&mlon=9.41218#map=14/47.28493/9.41218"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T3, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "hoher-kasten-saxerluecke",
+  "name": "Geologischer Wanderweg Hoher Kasten – Saxerlücke",
+  "region": "Ostschweiz",
+  "canton": [
+   "AI"
+  ],
+  "start": {
+   "name": "Hoher Kasten",
+   "lat": 47.283958,
+   "lon": 9.484189
+  },
+  "end": {
+   "name": "Saxerlücke",
+   "lat": 47.247264,
+   "lon": 9.424793
+  },
+  "type": "one-way",
+  "sac": "T2",
+  "distance_km": 7.4,
+  "ascent_m": 421,
+  "descent_m": 442,
+  "duration_h": 2.54,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'816 m ü. M. · 4 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Hoher Kasten, Staubern · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/hoher-kasten-saxerluecke.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/12798510",
+    "retrieved": "2026-12-11",
+    "note": "Teilstück der OSM-Relation r12798510"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/12798510",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/12798510",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Hoher Kasten (AI) - Schwende-Rüte"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Pass Saxerlücke (AI) - Schwende-Rüte"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "clipped",
+  "osm_relation": {
+   "id": 12798510,
+   "name": "Geologischer Wanderweg Alpstein",
+   "url": "https://www.openstreetmap.org/relation/12798510",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 1816,
+  "low_point_m": 1524,
+  "sac_share": {
+   "T1": 0.203,
+   "T2": 0.538,
+   "ohne Angabe": 0.259
+  },
+  "poi_counts": {
+   "station": 2,
+   "viewpoint": 2,
+   "food": 4
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2753146,1236894&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2753146&N=1236894&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.28396&mlon=9.48419#map=14/47.28396/9.48419",
+   "osm_relation": "https://www.openstreetmap.org/relation/12798510"
+  },
+  "checks": [
+   "Teilstück einer längeren OSM-Route",
+   "SAC laut OSM T2, redaktionell erwartet T3"
+  ]
+ },
+ {
+  "id": "lisengrat",
+  "name": "Lisengrat Säntis – Rotsteinpass",
+  "region": "Ostschweiz",
+  "canton": [
+   "AR",
+   "SG"
+  ],
+  "start": {
+   "name": "Säntis",
+   "lat": 47.249564,
+   "lon": 9.342433
+  },
+  "end": {
+   "name": "Rotsteinpass",
+   "lat": 47.242787,
+   "lon": 9.365355
+  },
+  "type": "one-way",
+  "sac": "T4",
+  "distance_km": 2.3,
+  "ascent_m": 40,
+  "descent_m": 387,
+  "duration_h": 0.84,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'485 m ü. M. · Hütten: Berggasthaus Alter Säntis, Berggasthaus Rotsteinpass · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Säntis, Rotsteinpass · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/lisengrat.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Säntis (AR) - Hundwil"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Pass Rotsteinpass (SG) - Wildhaus-Alt St. Johann"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2485,
+  "low_point_m": 2121,
+  "sac_share": {
+   "T1": 0.056,
+   "T3": 0.919,
+   "T4": 0.025
+  },
+  "poi_counts": {
+   "station": 2,
+   "viewpoint": 1,
+   "hut": 2,
+   "food": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2745136,1234371&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2745136&N=1234371&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=47.24956&mlon=9.34243#map=14/47.24956/9.34243"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "muottas-muragl-languard",
+  "name": "Panoramaweg Muottas Muragl – Alp Languard",
+  "region": "Graubünden",
+  "canton": [
+   "GR"
+  ],
+  "start": {
+   "name": "Muottas Muragl",
+   "lat": 46.523893,
+   "lon": 9.909917
+  },
+  "end": {
+   "name": "Alp Languard",
+   "lat": 46.487912,
+   "lon": 9.918916
+  },
+  "type": "one-way",
+  "sac": "T3",
+  "distance_km": 7.5,
+  "ascent_m": 395,
+  "descent_m": 713,
+  "duration_h": 2.67,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'732 m ü. M. · 3 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Muottas Muragl, Languard · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/muottas-muragl-languard.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gipfel Muottas Muragl (GR) - Samedan"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Flurname swisstopo Alp Languard (GR) - Pontresina"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2732,
+  "low_point_m": 2245,
+  "sac_share": {
+   "T1": 0.084,
+   "T2": 0.677,
+   "T3": 0.085,
+   "ohne Angabe": 0.154
+  },
+  "poi_counts": {
+   "food": 3,
+   "station": 2,
+   "water": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2790713,1152778&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2790713&N=1152778&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.52389&mlon=9.90992#map=14/46.52389/9.90992"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T3, redaktionell erwartet T2"
+  ]
+ },
+ {
+  "id": "morteratsch-gletscherweg",
+  "name": "Morteratsch Gletscherweg",
+  "region": "Graubünden",
+  "canton": [
+   "GR"
+  ],
+  "start": {
+   "name": "Hotel-Restaurant Morteratsch",
+   "lat": 46.450629,
+   "lon": 9.940889
+  },
+  "end": {
+   "name": "Vadret da Morteratsch",
+   "lat": 46.426037,
+   "lon": 9.933348
+  },
+  "type": "out-and-back",
+  "sac": null,
+  "distance_km": 5.9,
+  "ascent_m": 128,
+  "descent_m": 128,
+  "duration_h": 1.47,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'027 m ü. M. · Hütten: Morteratsch · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Morteratsch · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/morteratsch-gletscherweg.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/953497",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r953497 v6"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/953497",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/953497",
+    "retrieved": "2026-12-11",
+    "note": "keine sac_scale-Angabe an den Wegen"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gebaeude Hotel-Restaurant Morteratsch (GR) - Pontresina"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gletscher Vadret da Morteratsch (GR) - Pontresina,Samedan"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 953497,
+   "name": "Morteratsch-Vadret da Morteratsch",
+   "url": "https://www.openstreetmap.org/relation/953497",
+   "network": "lwn",
+   "website": null
+  },
+  "high_point_m": 2027,
+  "low_point_m": 1897,
+  "sac_share": {
+   "ohne Angabe": 1.0
+  },
+  "poi_counts": {
+   "hut": 1,
+   "food": 2,
+   "water": 1,
+   "station": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2791889,1146225&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2791889&N=1146225&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.45063&mlon=9.94089#map=14/46.45063/9.94089",
+   "osm_relation": "https://www.openstreetmap.org/relation/953497"
+  },
+  "checks": [
+   "SAC-Grad in OSM nicht erfasst"
+  ]
+ },
+ {
+  "id": "val-trupchun",
+  "name": "Val Trupchun",
+  "region": "Graubünden",
+  "canton": [
+   "GR"
+  ],
+  "start": {
+   "name": "S-chanf",
+   "lat": 46.61229,
+   "lon": 9.984761
+  },
+  "end": {
+   "name": "Flurname swisstopo Alp Purchèr",
+   "lat": 46.605075,
+   "lon": 10.052639
+  },
+  "type": "out-and-back",
+  "sac": "T2",
+  "distance_km": 13.1,
+  "ascent_m": 367,
+  "descent_m": 367,
+  "duration_h": 3.5,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'859 m ü. M. · Hütten: Parkhütte Varusch · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Chesa cumünela, S-chanf, staziun, S-chanf, Pradels, S-chanf, Punt da Crap · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/val-trupchun.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort S-chanf (GR) - S-chanf"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Flurname swisstopo Alp Purchèr (GR) - S-chanf"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1859,
+  "low_point_m": 1651,
+  "sac_share": {
+   "T1": 0.487,
+   "T2": 0.18,
+   "ohne Angabe": 0.332
+  },
+  "poi_counts": {
+   "water": 9,
+   "stop": 4,
+   "food": 1,
+   "station": 1,
+   "hut": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2797960,1165190&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2797960&N=1165190&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.61229&mlon=9.98476#map=14/46.61229/9.98476"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ },
+ {
+  "id": "tamaro-lema",
+  "name": "Monte Tamaro – Monte Lema",
+  "region": "Tessin",
+  "canton": [
+   "TI"
+  ],
+  "start": {
+   "name": "Alpe Foppa",
+   "lat": 46.114142,
+   "lon": 8.891491
+  },
+  "end": {
+   "name": "Monte Lema",
+   "lat": 46.040836,
+   "lon": 8.83547
+  },
+  "type": "one-way",
+  "sac": "T4",
+  "distance_km": 12.4,
+  "ascent_m": 853,
+  "descent_m": 851,
+  "duration_h": 4.76,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 1'958 m ü. M. · Hütten: Capanna Tamaro, Bivacco Alpe Agario, Ristorante-Ostello Vetta Monte Lema · 2 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Alpe Foppa, Monte Lema · T4: Alpinwandern (weiss-blau-weiss) – Trittsicherheit und Schwindelfreiheit nötig · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/tamaro-lema.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Rodelbahn Pista per slittini Alpe Foppa (TI) - Monteceneri"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Übrige Bahnen Monte Lema (TI) - Lema"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 1958,
+  "low_point_m": 1483,
+  "sac_share": {
+   "T1": 0.067,
+   "T2": 0.832,
+   "T4": 0.063,
+   "ohne Angabe": 0.039
+  },
+  "poi_counts": {
+   "station": 2,
+   "food": 2,
+   "hut": 3,
+   "water": 3,
+   "viewpoint": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2709892,1104129&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2709892&N=1104129&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.11414&mlon=8.89149#map=14/46.11414/8.89149"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen",
+   "SAC laut OSM T4, redaktionell erwartet T3"
+  ]
+ },
+ {
+  "id": "sentierone-verzasca",
+  "name": "Sentierone Valle Verzasca",
+  "region": "Tessin",
+  "canton": [
+   "TI"
+  ],
+  "start": {
+   "name": "Sonogno",
+   "lat": 46.350124,
+   "lon": 8.787045
+  },
+  "end": {
+   "name": "Lavertezzo",
+   "lat": 46.259837,
+   "lon": 8.835759
+  },
+  "type": "one-way",
+  "sac": "T1",
+  "distance_km": 13.4,
+  "ascent_m": 53,
+  "descent_m": 423,
+  "duration_h": 3.25,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 924 m ü. M. · 12 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Sonogno, Mora, Lavertezzo, Monda, Monda, Lavertezzo Paese · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/sentierone-verzasca.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/relation/9053137",
+    "retrieved": "2026-12-11",
+    "note": "OSM-Relation r9053137 v14"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/relation/9053137",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/relation/9053137",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Sonogno (TI) - Verzasca"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Ort Lavertezzo (TI) - Verzasca"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "relation",
+  "osm_relation": {
+   "id": 9053137,
+   "name": "01-Sentiero Verzasca",
+   "url": "https://www.openstreetmap.org/relation/9053137",
+   "network": "rwn",
+   "website": "https://www.schweizmobil.ch/it/wanderland/etappe74.01"
+  },
+  "high_point_m": 924,
+  "low_point_m": 542,
+  "sac_share": {
+   "T1": 0.794,
+   "ohne Angabe": 0.206
+  },
+  "poi_counts": {
+   "food": 12,
+   "water": 16,
+   "stop": 5,
+   "station": 1
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2704710,1129204&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2704710&N=1129204&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.35012&mlon=8.78704#map=14/46.35012/8.78704",
+   "osm_relation": "https://www.openstreetmap.org/relation/9053137",
+   "website": "https://www.schweizmobil.ch/it/wanderland/etappe74.01"
+  },
+  "checks": []
+ },
+ {
+  "id": "niederhorn-gemmenalphorn",
+  "name": "Niederhorn – Gemmenalphorn",
+  "region": "Berner Oberland",
+  "canton": [
+   "BE"
+  ],
+  "start": {
+   "name": "Niederhorn",
+   "lat": 46.710439,
+   "lon": 7.774623
+  },
+  "end": {
+   "name": "Gemmenalphorn",
+   "lat": 46.731967,
+   "lon": 7.806627
+  },
+  "type": "out-and-back",
+  "sac": "T2",
+  "distance_km": 7.7,
+  "ascent_m": 397,
+  "descent_m": 397,
+  "duration_h": 2.51,
+  "season": null,
+  "family_friendly": null,
+  "highlights": "Höchster Punkt 2'062 m ü. M. · 1 Restaurant(s)/Café(s) am Weg",
+  "notes": "ÖV in der Nähe von Start/Ziel: Niederhorn · Sperrungen und Wegzustand: offizielle Quellen prüfen (siehe Links)",
+  "track": "data/tracks/niederhorn-gemmenalphorn.geojson",
+  "sources": [
+   {
+    "field": "track",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "Kürzester Weg im OSM-Wegnetz (Routing, Sichtprüfung offen)"
+   },
+   {
+    "field": "distance_km",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "geodätisch aus dem Track berechnet (pyproj, WGS84), hin und zurück"
+   },
+   {
+    "field": "ascent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Höhenprofil alle 10 m, geglättet (±20 m), Schwelle 5 m"
+   },
+   {
+    "field": "descent_m",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#profile",
+    "retrieved": "2026-12-12",
+    "note": "wie Aufstieg"
+   },
+   {
+    "field": "duration_h",
+    "url": "https://github.com/geoadmin/web-mapviewer/blob/develop/packages/geoadmin-elevation-profile/src/utils.ts",
+    "retrieved": "2026-12-12",
+    "note": "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege (4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+   },
+   {
+    "field": "sac",
+    "url": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-12-11",
+    "note": "höchster OSM-sac_scale der verwendeten Wege"
+   },
+   {
+    "field": "start",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Niederhorn (BE) - Beatenberg,Sigriswil"
+   },
+   {
+    "field": "end",
+    "url": "https://api3.geo.admin.ch/services/sdiservices.html#search",
+    "retrieved": "2026-12-12",
+    "note": "swisstopo-Ortssuche: Gipfel Gemmenalphorn (BE) - Beatenberg"
+   },
+   {
+    "field": "type",
+    "url": "pipeline/seed_routes.yaml",
+    "retrieved": "2026-12-11",
+    "note": "Routenform laut Redaktion (Seed)"
+   },
+   {
+    "field": "season",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft, offizielle Angaben beim Anbieter prüfen"
+   },
+   {
+    "field": "family_friendly",
+    "url": "",
+    "retrieved": "",
+    "note": "keine offene Quelle – ungeprüft"
+   }
+  ],
+  "verification": "computed",
+  "track_method": "routed",
+  "osm_relation": null,
+  "high_point_m": 2062,
+  "low_point_m": 1918,
+  "sac_share": {
+   "T2": 0.93,
+   "ohne Angabe": 0.07
+  },
+  "poi_counts": {
+   "food": 1,
+   "station": 2
+  },
+  "links": {
+   "map_geo_admin": "https://map.geo.admin.ch/#/map?lang=de&center=2627342,1174691&z=8&layers=ch.swisstopo.swisstlm3d-wanderwege&bgLayer=ch.swisstopo.pixelkarte-farbe",
+   "schweizmobil": "https://map.schweizmobil.ch/?lang=de&E=2627342&N=1174691&resolution=5&layers=wanderland&bgLayer=pk",
+   "osm": "https://www.openstreetmap.org/?mlat=46.71044&mlon=7.77462#map=14/46.71044/7.77462"
+  },
+  "checks": [
+   "Verlauf geroutet – mit der Wegweisung vor Ort abgleichen"
+  ]
+ }
+]
