@@ -505,6 +505,84 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Zwischenpunkte per Link nicht gesichert sind (sicherheitsrelevant: lieber kein Weg als ein falscher).
     - QR-Codes lokal erzeugt (`qrcode-generator`, MIT); Wahl von App und Anreise in `wr.phone.v1`.
 
+70. **Eigene Route planen – nur auf dem signalisierten Wegnetz** (Wunsch Jan, 2026-12-12: „Ziel suchen, z. B. ein
+    Gipfelkreuz … gleicher Weg zurück oder anderer Endpunkt … ohne Verzögerung … die Routenführung muss absolut
+    perfekt sein“, ergänzt: „zeig mir ALLE sinnvollen Wege hinauf, damit ich entscheiden kann, wo ich starte“).
+    - **Grundsatz (sicherheitsrelevant):** Eine eigene Route besteht ausschliesslich aus Linien des offiziellen
+      Wanderwegnetzes swissTLM3D (bzw. Teilen davon zwischen zwei gesetzten Punkten). Keine Luftlinien, keine
+      geschätzten Verbindungen, keine KI. Sind zwei Punkte im Netz nicht verbunden (andere Netzkomponente), meldet
+      die App das und zeichnet nichts. Ein Klick oder Suchziel weiter als 150 m vom Netz wird abgelehnt, mit Grund
+      („… liegt 1'572 m vom nächsten signalisierten Wanderweg entfernt“, z. B. Matterhorn).
+    - **Wegnetz als Graph (`pipeline/trailgraph.py`, `python -m pipeline.trailgraph`, ≈ 2 min):**
+      - Quelle: swissTLM3D Wanderwege (Stand 2026-07-28, wie Nr. 64), **mit Höhe je Stützpunkt** (die Linien sind
+        3D, Höhen aus dem swisstopo-Höhenmodell) – keine weitere Höhenquelle nötig. 409'276 Linien, 8,98 Mio.
+        Punkte; 10 Fähren (`objektart = Faehre`) entfernt; 145 Abschnitte „Gesicherte Kletterpartie“ markiert.
+      - Knoten: Linienenden ≤ 1 m und ≤ 3 m Höhenunterschied werden ein Knoten (8 Enden wegen Höhe getrennt:
+        Brücke/Unterführung). Ein loses Ende auf dem Inneren einer anderen Linie teilt diese (1 Fall). Kreuzungen
+        ohne gemeinsames Ende werden **nicht** verbunden (Brücken). Ketten über Knoten mit 2 Kanten und gleicher
+        Kategorie werden zusammengefasst.
+      - Ergebnis: 44'500 Knoten, 64'886 Kanten; 41'055 km Wanderweg, 24'822 km Bergwanderweg, 1'142 km
+        Alpinwanderweg; 10 Netzkomponenten, die grösste umfasst 99,96 % der Knoten.
+      - Je Kante: Länge (horizontal, LV95), Gehzeit in beide Richtungen nach der Schweizer Formel (Höhen alle 10 m,
+        geglättet, 50-m-Abschnitte wie der Katalog), Auf-/Abstieg (5-m-Hysterese wie der Katalog), Kategorie,
+        Kletterpartie, Komponente.
+      - Geometrie: 3D-Douglas–Peucker 3 m horizontal / 2 m Höhe (8,64 → 1,69 Mio. Punkte); Knoten exakt.
+      - Kacheln 0,1° × 0,1°, WGS84 in 1e-6°, Höhen in dm, Varint + Zickzack-Delta, gzip
+        (`data/trailgraph/t/<x>_<y>.bin.gz`, Format in `encode_tile`). Eine Kante liegt in jeder Kachel, die ihre
+        Geometrie berührt; so kennt die Kachel eines Knotens alle seine Kanten. **573 Kacheln, 10,0 MB gesamt,
+        Median 16 KB, 90 % ≤ 32 KB, grösste 50 KB.**
+    - **Suchziele (`pipeline/targets.py`, `data/trailgraph/targets.json.gz`, 1,4 MB):** 56'360 Namen aus
+      swissNAMES3D (Gipfel, Pässe, Aussichtspunkte, Schutzhütten und abgelegene Gasthöfe, Bergbahn- und
+      Schiffstationen, Wasserfälle, Orte, Seen) plus Bahnhöfe aus `places.json`; „Gipfelkreuz“ aus OSM
+      `summit:cross=yes` (189 Gipfeln ≤ 150 m zugeordnet, 26 ergänzt). Je Ziel die Distanz zum Netz; 29'366 liegen
+      ≤ 150 m (Seen: ≤ 600 m vom Namenspunkt, angezeigt als „nächster Punkt am Wanderweg“). Suchwörter
+      „Gipfelkreuz“, „Hütte“, „See“, „Pass“ filtern nach Art; Koordinaten WGS84 oder LV95 werden erkannt.
+    - **Wegsuche im Browser (Web Worker, `src/ownroute/`):** Kacheln per normaler URL (Browser-Cache; die
+      Desktop-App kann sie später selbst ausliefern), nur die nötigen. A* mit Gehzeit als Kosten (bevorzugt
+      sinnvolle statt nur kurze Wege), zulässige Schätzung aus der schnellsten Pace der Formel. Vorab Prüfung der
+      Netzkomponente → „nicht verbunden“ sofort, ohne das ganze Netz zu durchsuchen. Option „Alpinwanderwege
+      meiden“ (Standard an): Alpinwanderwege und Kletterpartien kosten ×3, bleiben aber erlaubt, wenn es keinen
+      anderen Weg gibt – sie werden dann deutlich ausgewiesen. TypeScript statt WebAssembly: Das ganze Netz hat nur
+      44'500 Knoten, A* braucht nach dem Laden < 1 ms (gemessen: First → Faulhorn 0,2 ms in Node, 1 ms im Browser).
+    - **„Wege hierher“ (Erweiterung):** Klick oder Suche auf ein Ziel → Dijkstra vom Ziel rückwärts (Gehzeit in
+      Gehrichtung, bergauf ≠ bergab) bis 6 h bzw. 20 km. Zugänge (`access.json.gz`, 50'990, 0,9 MB):
+      Haltestellen Bahn/Bus/Schiff und Bergbahnstationen aus swissNAMES3D (Bergstationen zählen als Start),
+      Bahnhöfe aus `places.json`, öffentliche Parkplätze aus OSM; nur ≤ 200 m vom Netz (Zugangsweg angezeigt,
+      nicht eingerechnet).
+      - Reihenfolge (in der App angeschrieben): Gehzeit, Bergwanderweg-Abschnitte +15 %, Alpinwanderweg/
+        Kletterpartie +60 %.
+      - Vielfalt: Ein Weg, der zu mehr als 70 % mit einem bereits gewählten übereinstimmt, entfällt; liegt sein
+        Zugang ≤ 300 m daneben, steht er als „auch: Parkplatz …“ beim gewählten. Höchstens 6 Wege. Wege mit mehr als
+        2,5-facher Wertung **und** über 4 h mehr als der beste entfallen (eine Bergstation direkt am Gipfel verdrängt
+        so nicht die Wege zu Fuss, z. B. Pilatus).
+      - Je Weg: Zugang (Bahn/Bus/Bergbahn/Schiff/Parkplatz), Gehzeit hinauf und zurück, km, Aufstieg, höchster
+        Punkt, schwierigste Kategorie (swissTLM3D), steilste 100 m. Anteil auf dem Netz ist immer 100 %.
+      - Hinweis: „Aus Daten berechnet – keine Empfehlung und keine Sicherheitsbeurteilung“; bei Alpinwanderweg
+        Warnung zu Erfahrung und Ausrüstung.
+      - Gleiches für „Anderer Endpunkt“: Abstiege vom Ziel zu Zugängen (Dijkstra vorwärts).
+      - Grenzen: Je Zugang gibt es den zeitlich besten Weg (Kürzeste-Wege-Baum); verschiedene Wege entstehen über
+        verschiedene Zugänge, nicht als Varianten ab demselben Zugang. Keine Beliebtheit, keine OSM-`sac_scale`
+        (nicht mit den TLM-Kanten abgeglichen), keine Nutzerdaten von Komoot/Strava o. ä. (Lizenz).
+      - Gemessen (Faulhorn, Kacheln geladen): 58 ms in Node; erster Aufruf im Browser mit Laden ≈ 1–2 s
+        (SwiftShader, Dev-Server).
+    - **Anzeige:** Start A, Ziel/Umkehrpunkt B, Endpunkt C; Linie farbig nach Kategorie (gelb/rot/blau), jedes
+      Wegstück nur einmal gezeichnet (Intervalle je Kante zusammengeführt – exakt, weil graphbasiert);
+      Stundenmarken (bei „gleicher Weg zurück“ nur auf dem Hinweg); Höhenprofil mit Hin-/Rückweg-Farbe und Marke
+      bei B; Distanz, Gehzeit, Auf-/Abstieg, höchster Punkt, steilste 100 m, km je Kategorie, „100 % auf
+      signalisiertem Wanderweg (swissTLM3D)“. Werte aus dem Profil alle 10 m mit den Regeln des Katalogs.
+    - **Bedienung:** Knopf „Eigene Route planen“ oben in der Liste; Rechtsklick bzw. langes Drücken in der Karte:
+      „Wege hierher“ / „Route von hier“. Alternativ „Start selbst wählen (A → B)“. Danach „Gleicher Weg zurück“,
+      „Anderer Endpunkt“ oder „Fertig“. Während der Planung ist die Katalog-Übersicht ausgeblendet.
+    - **Speichern:** „Meine Routen“ in der Liste, `localStorage` `wr.ownroutes.v1` (`src/state/ownroutes.ts`),
+      mit Punkten, ganzer Strecke mit Höhen, Zeichnung und Kennzahlen; GPX (Höhen swissTLM3D) und „Aufs Handy“
+      (`openPhoneDialogFor`). Nicht im JSON-Export der Nutzerdaten und nicht im Wanderjahr (offen).
+    - **Beispiele (2026-12-12):** First → Faulhorn 5,6 km, 2 h 05 min, 535 m Aufstieg; hin und zurück 11,2 km,
+      3 h 35 min. First → Faulhorn → Bussalp 9,8 km, 3 h 30 min, 899 m Abstieg (gemeinsames Stück einmal
+      gezeichnet). Kleine Scheidegg → Männlichen 5,4 km, 1 h 35 min.
+    - **Tests:** pytest `test_trailgraph.py` (Knoten, Brücken, T-Teilung, Ketten, Gehzeit, Vereinfachung, Kacheln,
+      Grösse); Vitest `ownroute.test.ts` (Kachelformat, Snapping, A*, nicht verbunden → keine Linie, hin und
+      zurück einmal gezeichnet, Wege-Auswahl mit Vielfalt und Wertung, Suche, echte Daten First–Faulhorn).
+
 71. **Clevere Anreise bei Streckenwanderungen** (Wunsch Jan, 2026-12-12). Der Tagesplaner bietet bei
     Streckenwanderungen „Richtung“ und – mit dem Auto – „Auto parken: am Start / am Ziel, mit ÖV zum Start“, mit
     einer begründeten Empfehlung (`src/logic/strategy.ts`), die sich jederzeit umstellen lässt:

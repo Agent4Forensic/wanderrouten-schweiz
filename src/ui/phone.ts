@@ -60,14 +60,33 @@ const seg = (name: string, items: [string, string][], cur: string) =>
     .join("")}</div>`;
 
 export function openPhoneDialog(r: Route, t: TrackFeature): void {
-  const coords = lineOf(t);
+  openPhoneDialogFor({
+    id: r.id,
+    name: r.name,
+    start: r.start,
+    coords: lineOf(t),
+    gpx: buildGpx(r, t),
+  });
+}
+
+/** What the dialog needs – also used for own routes (src/ownroute). */
+export interface PhoneTarget {
+  id: string;
+  name: string;
+  start: { name: string; lon: number; lat: number } | null | undefined;
+  coords: LonLat[];
+  gpx: string;
+}
+
+export function openPhoneDialogFor(r: PhoneTarget): void {
+  const coords = r.coords;
   const start =
     r.start ?? (coords[0] ? { name: r.name, lon: coords[0][0], lat: coords[0][1] } : null);
   if (!start) return;
   const prefs = loadPrefs();
   const along = googleAlongRoute(coords);
   const gpxName = `${r.id}.gpx`;
-  const gpx = buildGpx(r, t);
+  const gpx = r.gpx;
   const file = new File([gpx], gpxName, { type: "application/gpx+xml" });
   const canShare =
     typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });

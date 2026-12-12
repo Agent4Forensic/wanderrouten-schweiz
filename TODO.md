@@ -18,42 +18,17 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Neue Funktionen (Wunsch Jan, 2026-12-12)
 
-- [ ] **Eigene Route planen – einfach und exakt**
-  - Ziel suchen (z. B. Gipfelkreuz, Hütte, See, Haltestelle) oder auf die Karte klicken → Weg vom Startpunkt dorthin
-    erscheint sofort.
-  - Danach eine Wahl: „Gleicher Weg zurück“ oder „Anderer Endpunkt“ (Klick auf die Karte, bestätigen).
-  - Klar definierter Start (A) und Endpunkt (B); Hin- und Rückweg auf gleicher Strecke nur einmal gezeichnet, in
-    der Liste links einmal aufgeführt.
-  - Weg nur über echte, signalisierte Wanderwege (swissTLM3D-Wegnetz aus dem laufenden Abgleich), nie geraten;
-    Gehzeit nach Schweizer Formel. Ziele aus echten Daten (swissNAMES3D, OSM `summit:cross`).
-  - Ohne Wartezeit: Wegnetz der Schweiz als kompakte Datei lokal, Wegsuche (A*) lokal – im Browser per WebAssembly
-    bzw. in der Desktop-App in Rust. Grösse des Wegnetzes vorher messen.
-  - Eigene Routen speichern, aufs Handy schicken, im Wanderjahr eintragen.
-- [ ] **Klick auf einen Gipfel → alle sinnvollen Aufstiege** (an den Planer-Agenten übergeben)
-  - Klick auf Gipfelkreuz, Hütte, Pass oder See: lokal alle sinnvollen Wege hinauf berechnen, von echten
-    Ausgangspunkten (Haltestellen, Parkplätze, Bergstationen von Seilbahnen). 3–6 verschiedene Varianten, keine
-    Beinahe-Doppel.
-  - Je Variante: Start und Zugang, Gehzeit, Distanz, Aufstieg, schwierigste Wegkategorie, Anteil signalisiert,
-    steilster Abschnitt. Sortierung mit offen genannter Regel; bei Alpinwanderwegen klare Warnung.
-  - Variante wählen, dann Abstieg (gleicher Weg oder andere Variante), fertig planen, unter „Meine Routen“
-    speichern.
-  - Nur offene Daten (swisstopo, OSM, Fahrplan). Keine Komoot- oder Strava-Tracks: deren Nutzungsbedingungen
-    erlauben das nicht. Beliebtheit höchstens aus OSM-Routenrelationen, so beschriftet.
-- [ ] **Fotos zu Routen und Gipfeln**
-  - Zu jeder Route Bilder der besonderen Stellen (Gipfel, Seen, Hütten, Aussichtspunkte, Wasserfälle) entlang des
-    Wegs, im Detail als kleine Galerie mit Position auf der Karte.
-  - Klick auf ein Gipfelkreuz oder einen anderen Punkt: leichtes Overlay mit dem schönsten passenden Foto, Name,
-    Höhe und Fotograf/Lizenz.
-  - Nur Bilder mit offener Lizenz und Quellenangabe: Wikimedia Commons (Geo-Suche), Wikidata-Bild (P18) von Gipfel
-    und Hütte, Mapillary (CC BY-SA, braucht eine kostenlose Client-ID), Flickr nur mit CC-Lizenz. Keine Bilder von
-    Komoot, Google oder Instagram (nicht erlaubt).
-  - Cache-First: Bild-Verweise einmal je Ort abfragen und lokal speichern, Vorschaubilder lokal zwischenspeichern,
-    Abfragen gedrosselt; ohne Treffer „kein freies Foto gefunden“.
-  - Passt das Foto zum Punkt? Nur Bilder mit Koordinaten nahe am Punkt (z. B. ≤ 300 m) oder direkt am
-    Wikidata-Objekt verknüpft, so beschriftet.
-- [ ] **„Hinspringen und umschauen“**: Knopf im Overlay fliegt mit der 3D-Kamera auf den Punkt (Augenhöhe
-      über dem Gelände) und dreht langsam rundum. Dazu die sichtbaren Gipfel mit Namen (Panorama aus dem
-      Höhenmodell und swissNAMES3D), um vorab zu sehen, was man oben sieht.
+- [x] **Eigene Route planen – einfach und exakt** (DECISIONS Nr. 70)
+  - [x] Ziel suchen (Gipfel/Gipfelkreuz, Hütte, Pass, See, Haltestelle, Koordinaten) oder Klick in die Karte
+  - [x] „Wege hierher“: bis 6 verschiedene Aufstiege ab Haltestellen, Bergbahnen, Bahnhöfen, Parkplätzen
+  - [x] „Gleicher Weg zurück“ / „Anderer Endpunkt“ (mit Abstiegen) / „Fertig“; Start A, Umkehrpunkt B
+  - [x] Hin- und Rückweg auf gleicher Strecke nur einmal gezeichnet, Kategorien farbig, Stundenmarken, Profil
+  - [x] Nur swissTLM3D-Wegnetz, nie Luftlinien; Gehzeit nach Schweizer Formel; Wegnetz 10 MB in 573 Kacheln
+  - [x] Wegsuche lokal im Web Worker (TypeScript statt WebAssembly – A* < 1 ms, Optionen ≈ 60 ms)
+  - [x] Speichern („Meine Routen“, `wr.ownroutes.v1`), GPX, Aufs Handy
+  - [ ] Eigene Routen im Wanderjahr eintragen; „Über …“-Zwischenpunkt; Desktop: Speicherung über die lokale
+        Datenbank (Plattform-Umbau) und Kacheln aus der App ausliefern
+  - [ ] Im echten Browser (Jan) durchspielen, auch Touch (langes Drücken)
 - [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
       Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
   - Auto: einmal für alle ~1000 Startpunkte berechnen (OSRM-Tabellenabfrage in wenigen Paketen, gedrosselt) und

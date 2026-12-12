@@ -17,6 +17,9 @@ function copyData(): Plugin {
         const src = resolve(import.meta.dirname, "data", f);
         if (existsSync(src)) cpSync(src, resolve(out, f));
       }
+      // routable hiking network + search targets for "Eigene Route" (pipeline/trailgraph.py)
+      const graph = resolve(import.meta.dirname, "data/trailgraph");
+      if (existsSync(graph)) cpSync(graph, resolve(out, "trailgraph"), { recursive: true });
       cpSync(resolve(import.meta.dirname, "data/tracks"), resolve(out, "tracks"), {
         recursive: true,
         filter: (src) => !src.endsWith(".gitkeep"),

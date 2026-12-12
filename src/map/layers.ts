@@ -9,6 +9,7 @@ import type {
 import { getState, routeById, setState, subscribe, type State } from "../state/store";
 import { loadTrack } from "../data/load";
 import { prefetchRoute } from "./tilecache";
+import { ownMode } from "../ownroute/mode";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
@@ -849,6 +850,7 @@ function wireInteraction(map: MlMap): void {
       .find((f) => !(f.layer.id === L.hit && hidden.has(String(f.properties.id))));
   };
   map.on("mousemove", (e) => {
+    if (ownMode.active) return; // the "Eigene Route" planner owns the map
     const f = pick(e.point);
     canvas.style.cursor = f ? "pointer" : "";
     const id =
@@ -865,6 +867,7 @@ function wireInteraction(map: MlMap): void {
     popupAtPress = !!map.getContainer().querySelector(".maplibregl-popup");
   });
   map.on("click", (e) => {
+    if (ownMode.active) return; // the "Eigene Route" planner owns the map
     const f = pick(e.point);
     if (!f) {
       if (!popupAtPress && getState().selectedId) setState({ selectedId: null });

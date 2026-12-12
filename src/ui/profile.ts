@@ -158,7 +158,7 @@ export function walkedProfile<T extends Pick<Profile, "d" | "z" | "lon" | "lat">
 export interface ProfileSplit {
   km: number;
   z: number;
-  kind: "turnaround" | "summit";
+  kind: "turnaround" | "summit" | "via";
 }
 
 /**
@@ -284,7 +284,9 @@ export function createProfileChart(
     const areaBack = back ? `${back}L${xOf(totalKm).toFixed(1)},${base}L${xCut},${base}Z` : "";
     let splitMark = "";
     if (split) {
-      const label = `${split.kind === "turnaround" ? "Umkehrpunkt" : "Höchster Punkt"} · ${nfM.format(split.z)} m`;
+      const what =
+        split.kind === "turnaround" ? "Umkehrpunkt" : split.kind === "via" ? "B" : "Höchster Punkt";
+      const label = `${what} · ${nfM.format(split.z)} m`;
       const right = xOf(split.km) > width - M.right - 120;
       splitMark =
         `<line class="profile-split" x1="${xCut}" x2="${xCut}" y1="${M.top}" y2="${base}"/>` +

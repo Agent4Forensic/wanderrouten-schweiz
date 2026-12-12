@@ -7,6 +7,7 @@ import "./styles/list.css";
 import "./styles/detail.css";
 import "./styles/map.css";
 import "./styles/hikelog.css";
+import "./styles/ownroute.css";
 import { createMap } from "./map/createMap";
 import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
@@ -19,6 +20,7 @@ import { mountDetail } from "./ui/detail";
 import { mountHikelog } from "./ui/hikelog";
 import { attachRouteLayers } from "./map/layers";
 import { showToast } from "./ui/toast";
+import { mountOwnRoute } from "./ownroute/ui";
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -56,6 +58,7 @@ async function start(): Promise<void> {
     mountHikelog($("log-view"), $("list-view"), $("ub-log"));
     await mapReady;
     attachRouteLayers(map, overview, $("legend"));
+    mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));
     afterRoutes();
     // deep link: #route=<id>
     const m = /route=([a-z0-9-]+)/.exec(location.hash);

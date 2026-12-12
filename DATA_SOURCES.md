@@ -51,3 +51,12 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | swisstopo swissBOUNDARIES3D Kantone (`api3.geo.admin.ch`, Layer `ch.swisstopo.swissboundaries3d-kanton-flaeche.fill`) | Kanton und Region je Route, Filter „in der Schweiz“ | swisstopo OGD, Quellenangabe | 2026-12-12 |
 | swisstopo swissTLM3D Wanderwege (STAC `ch.swisstopo.swisstlm3d-wanderwege`, GeoPackage LV95, Stand 2026-07-28, SHA-256 geprüft) | Abgleich jeder Route mit dem signalisierten Netz (`trail_network`), Routing-Vorrang; einmal geladen, nicht versioniert (`pipeline/cache/tlm/`) | swisstopo OGD, Quellenangabe „© swisstopo“ | 2026-12-12 |
 | Kuratierte Empfehlungen (`pipeline/seed_routes_more.yaml`) | Stufe „empfohlen“: nur Name, Start/Ziel und Quellen-URL der empfehlenden Stelle | Verweis, keine Inhalte übernommen | 2026-12-12 |
+
+## Eigene Route (v0.6)
+
+| Quelle | Verwendung | Lizenz | Abruf |
+|---|---|---|---|
+| swisstopo swissTLM3D Wanderwege (wie oben, 3D-Linien mit Höhe je Stützpunkt) | Routingfähiges Wegnetz `data/trailgraph/t/*.bin.gz` (Knoten, Kanten, Kategorie, Länge, Gehzeit beidseitig, Auf-/Abstieg, Höhen); `pipeline/trailgraph.py`, DECISIONS Nr. 70 | swisstopo OGD, „© swisstopo“ | Stand 2026-07-28, SHA-256 geprüft |
+| swisstopo swissNAMES3D (STAC `ch.swisstopo.swissnames3d`, Item `swissnames3d_2026`, CSV LV95, SHA-256 `e488e19f…`) | Suchziele (Gipfel, Pässe, Aussichtspunkte, Hütten/Berggasthäuser, Bergbahn- und Schiffstationen, Wasserfälle, Orte, Seen) `data/trailgraph/targets.json.gz`; Zugänge (Haltestellen Bahn/Bus/Schiff, Bergbahnen) `data/trailgraph/access.json.gz`; einmal geladen nach `pipeline/cache/names/` (nicht versioniert) | swisstopo OGD, „© swisstopo“ | 2026-12-12, Datenstand 2026-04-29 |
+| OpenStreetMap `natural=peak` + `summit:cross=yes` (Geofabrik-Auszug) | Kennzeichnung „Gipfelkreuz“ (189 swissNAMES3D-Gipfeln zugeordnet, 26 ergänzt) | ODbL 1.0 | Datenstand 2026-12-11 |
+| OpenStreetMap `amenity=parking` (öffentlich zugänglich) und `data/places.json` (Bahnhöfe) | Zugänge für „Wege hierher“ | ODbL 1.0 | Datenstand 2026-12-11 |

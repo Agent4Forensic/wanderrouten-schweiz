@@ -121,6 +121,7 @@ python3 -m venv .venv
 .venv/bin/python -m pipeline.build      # alles neu erzeugen
 .venv/bin/python -m pipeline.build --only eiger-trail lavaux   # nur Tracks/Report einzelner Routen
 WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Cache, ohne Netz
+.venv/bin/python -m pipeline.trailgraph # Wegnetz für „Eigene Route“ (data/trailgraph/, ≈ 2 min)
 .venv/bin/pytest                        # Pipeline-Tests (offline)
 .venv/bin/ruff check pipeline
 ```
