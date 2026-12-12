@@ -184,4 +184,12 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 
 - **Hohtürli** (Kandersteg – Griesalp) offen: Das Routing ergibt einen Umweg von 33 km, das Wegnetz ist im Auszug
   offenbar unterbrochen. Lösungsweg: Ursache im OSM-Netz suchen oder eine passende Relation pinnen.
-- **Geroutete Routen (20)** brauchen eine Sichtprüfung auf der Karte (ab Phase 5 in der App möglich).
+- **Geroutete Routen (20)** brauchen eine Sichtprüfung auf der Karte. In der App sind sie gestrichelt und als
+  „Verlauf geroutet“ markiert; 3 Beispiele (Schynige Platte–First, Hardergrat, 5-Seenweg) wurden geprüft.
+- **Saison und Familientauglichkeit** fehlen für alle Routen (keine offene Quelle, Nr. 24).
+- **SAC-Abweichungen OSM ↔ redaktionelle Erwartung** (z. B. Eiger Trail T2 statt T3) werden in der App als
+  Hinweis gezeigt, nicht korrigiert.
+- **Code-Signierung** der Desktop-Apps (Apple Developer ID, Windows-Zertifikat) fehlt (Nr. 37).
+- **Integration (2026-12-12):** Die Profildistanz wird jetzt entlang des Originaltracks gemessen. Die API-Distanz
+  und die Sehnen der 10-m-Stützpunkte waren 2–3 % kürzer als `distance_km`. Gehzeiten steigen dadurch um
+  ca. 1–2 %.
