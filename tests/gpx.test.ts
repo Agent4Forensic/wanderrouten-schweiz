@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { buildGpx, GPX_ATTRIBUTION } from "../src/logic/gpx";
+import type { TrackFeature } from "../src/types";
+import { mkRoute } from "./fixtures";
+
+const profile = {
+  source: "swisstopo",
+  retrieved: "2026-12-12",
+  sample_step_m: 10,
+  d: [0, 10, 20],
+  z: [1500, 1510.26, 1520],
+  lon: [7.5, 7.5001, 7.5002],
+  lat: [46.5, 46.5001, 46.5002],
+};
+
+const multi: TrackFeature = {
+  type: "Feature",
+  geometry: {
+    type: "MultiLineString",
+    coordinates: [
+      [
+        [7.5, 46.5],
+        [7.50011, 46.50009],
+      ],
+      [
+        [7.5002, 46.5002],
+        [8.5, 47.5], // far away from the profile → no <ele>
+        [8.5001, 47.5001],
+      ],
+    ],
+  },
+  properties: { id: "x", method: "relation", profile, pois: [] },
+};
+
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+
+describe("buildGpx", () => {
+  const gpx = buildGpx(mkRoute({ id: "x", name: 'Grat & "Gipfel" <T3>' }), multi);
+
+  it("has a GPX 1.1 header and namespace", () => {
+    expect(gpx.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1"')).toBe(true);
+    expect(gpx).toContain('xmlns="http://www.topografix.com/GPX/1/1"');
+    expect(gpx.trimEnd().endsWith("</gpx>")).toBe(true);
+  });
+
+  it("metadata with name, OSM copyright link and attribution", () => {
+    expect(gpx).toMatch(/<metadata>[\s\S]*<name>[^<]+<\/name>[\s\S]*<\/metadata>/);
+    expect(gpx).toContain('<link href="https://www.openstreetmap.org/copyright">');
+    expect(gpx).toContain(`<text>${GPX_ATTRIBUTION}</text>`);
+  });
+
+  it("escapes XML in names", () => {
+    expect(gpx).toContain("<name>Grat &amp; &quot;Gipfel&quot; &lt;T3&gt;</name>");
+    expect(gpx).not.toContain("<T3>");
+  });
+
+  it("one trk, one trkseg per line, one trkpt per coordinate", () => {
+    expect(count(gpx, /<trk>/g)).toBe(1);
+    expect(count(gpx, /<trkseg>/g)).toBe(2);
+    expect(count(gpx, /<trkpt /g)).toBe(5);
+  });
+
+  it("takes elevation from the nearest profile sample", () => {
+    expect(gpx).toContain('<trkpt lat="46.500000" lon="7.500000"><ele>1500.0</ele></trkpt>');
+    expect(gpx).toContain('<trkpt lat="46.500090" lon="7.500110"><ele>1510.3</ele></trkpt>');
+    expect(count(gpx, /<ele>/g)).toBe(3);
+    expect(gpx).toContain('<trkpt lat="47.500000" lon="8.500000"/>');
+  });
+
+  it("LineString without profile → single segment, no ele", () => {
+    const line: TrackFeature = {
+      ...multi,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [7, 46],
+          [7.1, 46.1],
+        ],
+      },
+      properties: { ...multi.properties, profile: undefined as never },
+    };
+    const g = buildGpx(mkRoute({ id: "y" }), line);
+    expect(count(g, /<trkseg>/g)).toBe(1);
+    expect(count(g, /<trkpt /g)).toBe(2);
+    expect(g).not.toContain("<ele>");
+  });
+});
