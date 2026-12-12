@@ -30,6 +30,22 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Neue Funktionen (Wunsch Jan, 2026-12-12)
 
+- [ ] **Haltestellen mit Linien auf der Karte** (Wunsch Jan, 2026-12-12): sehen, wo Busse und Bahnen halten und
+      welche Linien genau dort stoppen.
+  - Haltestellen (Bus, Tram, Bahn, Schiff, Bergbahn) als ruhige Symbole ab passendem Zoom; Klick zeigt alle
+    Linien mit Nummer, Verkehrsmittel, Richtung/Endhalt und Betreiber, dazu „Abfahrten …“ (Cache-First).
+  - Quelle: offizieller Fahrplan GTFS (opentransportdata.swiss) – Haltestellen und Linien je Halt einmal in der
+    Pipeline auswerten und lokal ablegen. Linien nur aus dem Fahrplan, nie geraten; Gültigkeit (Fahrplanjahr)
+    anzeigen.
+- [ ] **Alles lokal, online nur bei Bedarf** (Wunsch Jan, 2026-12-12): Wegnetz, Routen, Haltestellen, Linien,
+      Bergbahnen und Kartendaten liegen lokal, damit Wege und Karte ohne Netz dargestellt werden. Online
+      nachgeladen wird nur, was fehlt oder veraltet ist (Kacheln ausserhalb des lokalen Bestands, aktuelle
+      Abfahrten, Wetter).
+  - Bestand aufnehmen: was heute noch bei jedem Start oder Zoom aus dem Netz kommt (net_log auswerten).
+  - Desktop: Offline-Paket Schweiz (Rust-Plan Phase 4–6) mit Vektor- und Höhenkacheln, Fortschritt, Grösse
+    vorab anzeigen; Browser: Service-Worker/Cache, soweit sinnvoll.
+  - Jede Quelle mit Stand und Lizenz; „veraltet“ sichtbar, statt still alte Daten zu zeigen.
+
 - [x] **Eigene Route planen – einfach und exakt** (DECISIONS Nr. 70)
   - [x] Ziel suchen (Gipfel/Gipfelkreuz, Hütte, Pass, See, Haltestelle, Koordinaten) oder Klick in die Karte
   - [x] „Wege hierher“: bis 6 verschiedene Aufstiege ab Haltestellen, Bergbahnen, Bahnhöfen, Parkplätzen
