@@ -1,1 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#C2410C"/><path d="M5 24 L13 11 L18 18 L21 14 L27 24 Z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6b8f"/>
+      <stop offset="1" stop-color="#173a4f"/>
+    </linearGradient>
+    <linearGradient id="lit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe7ea"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fb3bd"/>
+      <stop offset="1" stop-color="#6f8794"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <!-- back range -->
+    <path d="M60 760 L300 470 L420 600 L520 500 L760 760 Z" fill="#4f7f97"/>
+    <!-- main peak in 3D: lit and shaded faces -->
+    <path d="M190 800 L520 250 L600 380 L470 800 Z" fill="url(#lit)"/>
+    <path d="M470 800 L600 380 L520 250 L700 470 L860 800 Z" fill="url(#shade)"/>
+    <!-- side peak -->
+    <path d="M640 800 L780 560 L850 650 L820 800 Z" fill="url(#lit)"/>
+    <path d="M820 800 L850 650 L780 560 L930 800 Z" fill="url(#shade)"/>
+    <!-- ground -->
+    <path d="M0 790 H1024 V1024 H0 Z" fill="#2f6247"/>
+    <!-- contour lines: it is a map -->
+    <g fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="10">
+      <path d="M-40 860 C 200 800, 380 900, 560 850 S 900 790, 1080 840"/>
+      <path d="M-40 935 C 220 880, 400 975, 590 925 S 920 870, 1080 915"/>
+      <path d="M-40 1010 C 240 960, 420 1050, 620 1000 S 940 950, 1080 990"/>
+    </g>
+    <!-- the hiking route up to the summit -->
+    <path d="M300 760 C 360 700, 300 660, 380 610 S 430 520, 470 470 S 470 380, 520 300"
+      fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M300 760 C 360 700, 300 660, 380 610 S 430 520, 470 470 S 470 380, 520 300"
+      fill="none" stroke="#ea580c" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- start point -->
+    <circle cx="300" cy="760" r="34" fill="#ffffff"/>
+    <circle cx="300" cy="760" r="20" fill="#ea580c"/>
+    <!-- summit pin -->
+    <path d="M520 120 c -62 0 -100 46 -100 100 c 0 72 100 150 100 150 s 100 -78 100 -150 c 0 -54 -38 -100 -100 -100 z"
+      fill="#ea580c" stroke="#ffffff" stroke-width="18"/>
+    <circle cx="520" cy="220" r="34" fill="#ffffff"/>
+  </g>
+</svg>
