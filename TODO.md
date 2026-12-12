@@ -39,6 +39,21 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
     speichern.
   - Nur offene Daten (swisstopo, OSM, Fahrplan). Keine Komoot- oder Strava-Tracks: deren Nutzungsbedingungen
     erlauben das nicht. Beliebtheit höchstens aus OSM-Routenrelationen, so beschriftet.
+- [ ] **Fotos zu Routen und Gipfeln**
+  - Zu jeder Route Bilder der besonderen Stellen (Gipfel, Seen, Hütten, Aussichtspunkte, Wasserfälle) entlang des
+    Wegs, im Detail als kleine Galerie mit Position auf der Karte.
+  - Klick auf ein Gipfelkreuz oder einen anderen Punkt: leichtes Overlay mit dem schönsten passenden Foto, Name,
+    Höhe und Fotograf/Lizenz.
+  - Nur Bilder mit offener Lizenz und Quellenangabe: Wikimedia Commons (Geo-Suche), Wikidata-Bild (P18) von Gipfel
+    und Hütte, Mapillary (CC BY-SA, braucht eine kostenlose Client-ID), Flickr nur mit CC-Lizenz. Keine Bilder von
+    Komoot, Google oder Instagram (nicht erlaubt).
+  - Cache-First: Bild-Verweise einmal je Ort abfragen und lokal speichern, Vorschaubilder lokal zwischenspeichern,
+    Abfragen gedrosselt; ohne Treffer „kein freies Foto gefunden“.
+  - Passt das Foto zum Punkt? Nur Bilder mit Koordinaten nahe am Punkt (z. B. ≤ 300 m) oder direkt am
+    Wikidata-Objekt verknüpft, so beschriftet.
+- [ ] **„Hinspringen und umschauen“**: Knopf im Overlay fliegt mit der 3D-Kamera auf den Punkt (Augenhöhe
+      über dem Gelände) und dreht langsam rundum. Dazu die sichtbaren Gipfel mit Namen (Panorama aus dem
+      Höhenmodell und swissNAMES3D), um vorab zu sehen, was man oben sieht.
 - [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
       Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
   - Auto: einmal für alle ~1000 Startpunkte berechnen (OSRM-Tabellenabfrage in wenigen Paketen, gedrosselt) und
