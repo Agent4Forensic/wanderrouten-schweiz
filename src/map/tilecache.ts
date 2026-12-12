@@ -49,14 +49,20 @@ export function getTile(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
   if (running) return running;
   const p = (async () => {
     const cache = await openStore();
-    const hit = await cache?.match(key);
+    const hit = await cache?.match(key, { ignoreVary: true, ignoreSearch: false });
     if (hit) return hit.arrayBuffer();
     const res = await fetch(url, { signal, mode: "cors" });
     if (!res.ok) throw new Error(`Kachel ${res.status}`);
     const buf = await res.arrayBuffer();
     if (cache)
       void cache
-        .put(key, new Response(buf.slice(0), { headers: res.headers }))
+        .put(
+          key,
+          // only the type: a stored "Vary" header would make later look-ups miss
+          new Response(buf.slice(0), {
+            headers: { "content-type": res.headers.get("content-type") ?? "" },
+          }),
+        )
         .catch(() => undefined);
     return buf;
   })().finally(() => inflight.delete(key));
@@ -70,17 +76,25 @@ export function registerTileCache(): void {
   if (registered) return;
   registered = true;
   // no abort: a started download finishes and lands in the store (shared by all waiting requests)
-  maplibregl.addProtocol(PROTOCOL, async (params) => ({
+  maplibregl.addProtocol(PROTOCOL, async (params) => {
+    const buf = await getTile(params.url.slice(PROTOCOL.length + 3));
+    // tile index (TileJSON) and sprite index are JSON; tiles, fonts and sprite images are bytes
+    if (params.type === "json")
+      return { data: JSON.parse(new TextDecoder().decode(buf)) as object };
     // own copy: MapLibre hands the buffer to a worker (transfer), shared requests must not clash
-    data: (await getTile(params.url.slice(PROTOCOL.length + 3))).slice(0),
-  }));
+    return { data: buf.slice(0) };
+  });
   void navigator.storage?.persist?.().catch(() => false);
   void trimStore();
 }
 
+/** everything the map loads from the known hosts goes through the local store, not only tiles */
+const LOCAL_TYPES = new Set(["Tile", "Glyphs", "Source", "SpriteImage", "SpriteJSON"]);
+
 /** `transformRequest` for the map: route tiles of the known hosts through the local store. */
 export function tileRequest(url: string, type?: string): maplibregl.RequestParameters | undefined {
-  if (type === "Tile" && CACHED_HOSTS.test(url)) return { url: `${PROTOCOL}://${url}` };
+  if (type && LOCAL_TYPES.has(type) && CACHED_HOSTS.test(url))
+    return { url: `${PROTOCOL}://${url}` };
   return undefined;
 }
 
@@ -189,9 +203,10 @@ const clip = (b: Bbox): Bbox => [
  */
 export function startPrefetch(map: MlMap): void {
   mapRef = map;
-  prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 11), 2);
-  prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 10), 2);
-  prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 10), 2);
+  // all of Switzerland once into the local store (a few thousand tiles, then never again)
+  prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
+  prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
+  prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 11), 2);
   prefetch(tileUrls(LANDESKARTE_URL, CH_BBOX, 6, 9), 2);
   prefetch(tileUrls(LUFTBILD_URL, CH_BBOX, 6, 9), 2);
   map.on("moveend", () => {
@@ -200,14 +215,14 @@ export function startPrefetch(map: MlMap): void {
     const view: Bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
     const out = clip(expand(view, 0.75));
     const urls = [
-      ...tileUrls(DEM_URL, out, Math.max(5, z - 2), Math.min(15, z - 1)),
+      ...tileUrls(DEM_URL, out, Math.max(5, z - 2), Math.min(14, z - 1)),
       ...tileUrls(BASE_VT_URL, out, Math.max(5, z - 2), Math.min(14, z - 1)),
     ];
     // one level in, around the centre (where you are about to zoom)
     const c = map.getCenter();
     const span = Math.max(view[2] - view[0], view[3] - view[1]) / 4;
     const inner = clip([c.lng - span, c.lat - span, c.lng + span, c.lat + span]);
-    urls.push(...tileUrls(DEM_URL, inner, Math.min(15, z + 1), Math.min(15, z + 1)));
+    urls.push(...tileUrls(DEM_URL, inner, Math.min(14, z + 1), Math.min(14, z + 1)));
     // cap per move: the overview prefetch and the selected route keep their turn
     prefetch(urls.slice(0, 400), 1);
   });
@@ -224,7 +239,7 @@ export function prefetchRoute(coords: [number, number][]): void {
   b = [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
   prefetch(
     [
-      ...tileUrls(DEM_URL, b, 12, 15),
+      ...tileUrls(DEM_URL, b, 12, 14),
       ...tileUrls(BASE_VT_URL, b, 11, 14),
       ...tileUrls(RELIEF_VT_URL, b, 11, 14),
     ],

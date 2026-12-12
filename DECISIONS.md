@@ -383,6 +383,18 @@ begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.g
 Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
 29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
 
+67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
+    - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
+      und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
+      Gelände geändert (Fallback: `setTerrain`).
+    - Höhendaten (AWS Terrain Tiles) nur bis Zoom 14: Für die Schweiz bringt z15 keine echten Details, nur viermal
+      mehr Downloads.
+    - Lokaler Speicher: die ganze Schweiz einmal im Hintergrund (Höhen und Karte bis z12, Relief bis z11), dazu
+      Schriften, Symbole und Kachel-Index; gespeichert wird nur der Inhaltstyp (kein `Vary`). Gemessen: Beim zweiten
+      Besuch kommt die sichtbare Ansicht vollständig lokal, externe Anfragen nur noch fürs restliche Hintergrund-Laden.
+    - Vegetation: ab Zoom 13,5 auf „Karte“ Wald/Gehölz und Gebüsch (swisstopo `landcover`, echte Flächen) als Textur
+      aus schattierten Baumkronen bzw. Büschen, unter der Relief-Schattierung. Illustration, keine Einzelbäume.
+
 66. **Externe Dienste nur über die lokale Datenbank, Cache-First** (Wunsch Jan, 2026-12-12). Alle Abfragen an
     Wetter (Open-Meteo), Fahrplan und Haltestellensuche (transport.opendata.ch), Autoroute (OSRM/FOSSGIS) und die
     Kartenstil-Beschreibung laufen über `src/data/apicache.ts`: zuerst die lokale IndexedDB „wr-api“, nur wenn dort

@@ -59,9 +59,9 @@ export function createStyle(): StyleSpecification {
         maxzoom: 18,
         attribution: SWISSTOPO_ATTR,
       },
-      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles", native up to z15
+      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles", native up to z15; used to z14 (finer levels add no real detail for Switzerland, only downloads)
       // (≈ 3–5 m/px grid; real accuracy depends on Mapzen's source data): zooming in loads finer meshes.
-      terrain: dem(15),
+      terrain: dem(14),
       // separate source for the hillshade layers (MapLibre advises against sharing it with terrain)
       hillshade: dem(14),
       // selected vector content (water, rail, roads, names), styled in overlays.ts

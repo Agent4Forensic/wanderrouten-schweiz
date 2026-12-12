@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 // and hand MapLibre the resulting URL, so dev server and static build both work.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
+import { ensureVegetation } from "./vegetation";
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
@@ -151,7 +152,7 @@ export function createMap(container: HTMLElement): MlMap {
       const ex = exaggerationFor(z);
       if (Math.abs(ex - lastEx) < 0.02) return;
       lastEx = ex;
-      map.setTerrain({ source: "terrain", exaggeration: ex });
+      setExaggeration(map, ex);
     });
   });
   map.once("load", () => {
@@ -163,6 +164,23 @@ export function createMap(container: HTMLElement): MlMap {
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   return map;
+}
+
+/**
+ * Change the relief height without `setTerrain`: that call destroys the terrain and every rendered
+ * tile texture and builds them anew – visible as reloading on every zoom step. The height is a shader
+ * value, so updating it on the live terrain (and its elevation sampler) is enough; fallback: setTerrain.
+ */
+function setExaggeration(map: MlMap, ex: number): void {
+  const t = (map as unknown as { terrain?: { exaggeration: number; coverage?: object } }).terrain;
+  if (t && typeof t.exaggeration === "number") {
+    t.exaggeration = ex;
+    if (t.coverage && "exaggeration" in t.coverage)
+      (t.coverage as { exaggeration: number }).exaggeration = ex;
+    map.triggerRepaint();
+    return;
+  }
+  map.setTerrain({ source: "terrain", exaggeration: ex });
 }
 
 let currentBase: BaseKind = "plan";
@@ -200,6 +218,7 @@ export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
     }
   }
   if (planReady) setPlanVisible(map, base === "plan");
+  ensureVegetation(map, base === "plan");
   // stronger shading far out (mountains read as mountains), finer close up
   map.setPaintProperty(
     "relief",
