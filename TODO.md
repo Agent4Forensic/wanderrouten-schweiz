@@ -48,13 +48,14 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       wählen (oben starten und bergab laufen, wenn das entspannter ist, z. B. mit Bergbahn hinauf). Parkplätze an
       Start und Ziel (OSM), echte Fahrplan- und Fahrzeiten; Empfehlung mit Begründung (weniger Aufstieg, kürzere
       Gesamtzeit, letzte Verbindung zurück).
-- [ ] **Routen sauber zeichnen**: jede Route nur einmal von A nach B – keine doppelten Linien, keine geraden
-      Verbindungsstriche und Kanten. Ursachen prüfen (überlappende Katalogrouten wie Etappen und Gesamtroute, Lücken
-      in OSM-Relationen, Hin-und-zurück-Stücke, grobe OSM-Geometrie); gerade Stücke ohne Weg nie zeichnen, sondern
-      als Lücke mit Hinweis.
-
-## Vor dem nächsten Release (v0.6.0)
-
+- [ ] **Routen sauber zeichnen** (Agent startet, sobald ein Rechenplatz frei ist). Gemessen 2026-12-12:
+  - Die Übersichtslinien (`data/tracks-overview.geojson`) sind stark vereinfacht: bei 991 von 998 Routen
+    Einzelstücke über 300 m, bis 2,6 km – das sind die geraden Kanten beim Reinzoomen.
+  - 101 Routen liegen zu über 80 % auf anderen Katalogrouten (Etappe und Gesamtroute, Relation und geroutete
+    Variante, z. B. Hardergrat / Brienzergratweg); leicht versetzt gezeichnet wirkt das doppelt.
+  - Lösung: Übersicht in Zoomstufen (grob für weit draussen, fein ab Zoom ~10); gemeinsam genutzte Wegstücke nur
+    einmal zeichnen, auf das offizielle Wegnetz (swissTLM3D) eingerastet; Klick auf ein Stück zeigt alle Routen
+    darauf; die gewählte Route bleibt hervorgehoben von A nach B.
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
 - [ ] Screenshots für das README (`docs/screenshots/uebersicht.png`, `route.png`)
 - [ ] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
