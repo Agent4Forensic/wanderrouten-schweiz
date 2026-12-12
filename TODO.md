@@ -4,10 +4,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## In Arbeit
 
-- [ ] **Wanderwegnetz-Abgleich** (Hilfsagent, Pipeline): jede Route mit dem signalisierten Wanderwegnetz von
-      swisstopo (swissTLM3D) abgleichen, Anteil „auf signalisiertem Wanderweg“, Zickzack-Routen nur über echte Wege
-      neu führen, Ergebnisse lokal zwischenspeichern. Danach: Anzeige in der App, DECISIONS Nr. 64, prüfen, dass
-      die Downloads den Server schonen.
+- [x] **Wanderwegnetz-Abgleich** (DECISIONS Nr. 64): Anteil je Route in der App, 73 Routen neu geführt
 - [x] **Mein Wanderjahr** (DECISIONS Nr. 65)
 - [x] **Aufs Handy**: QR/Link für Apple Karten und Google Maps, GPX teilen (DECISIONS Nr. 68)
 - [ ] **Flüssiges Nachladen**, Messung offen:
@@ -41,7 +38,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
     vorberechnet oder nur für die geöffnete Route über transport.opendata.ch (Cache-First).
   - Anzeige in Liste, Karten-Popup und Detail; Werte als „typische Reisezeit (Werktag morgens)“ beschriftet.
   - Berechnung im Hintergrund (Worker bzw. Rust-Thread), die Oberfläche wartet nie.
-- [ ] **Höhenprofil: Hin- und Rückweg farblich trennen** – bei Routen mit Umkehrpunkt (B) den Rückweg in einer
+- [x] **Höhenprofil: Hin- und Rückweg farblich trennen** – bei Routen mit Umkehrpunkt (B) den Rückweg in einer
       zweiten Farbe, Gipfel/Umkehrpunkt im Profil markiert; so sieht man, was nach der Spitze noch kommt. Gilt
       auch für eigene Routen.
 
