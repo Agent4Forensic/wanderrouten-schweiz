@@ -1,0 +1,29 @@
+import type { Route, TrackFeature } from "../types";
+
+// Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
+const BASE = "./data/";
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(BASE + path);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export const loadRoutes = () => getJson<Route[]>("routes.json");
+
+export const loadOverview = () =>
+  getJson<GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, { id: string }>>(
+    "tracks-overview.geojson",
+  );
+
+const trackCache = new Map<string, Promise<TrackFeature>>();
+
+export function loadTrack(id: string): Promise<TrackFeature> {
+  let p = trackCache.get(id);
+  if (!p) {
+    p = getJson<{ features: TrackFeature[] }>(`tracks/${id}.geojson`).then((fc) => fc.features[0]);
+    trackCache.set(id, p);
+    p.catch(() => trackCache.delete(id));
+  }
+  return p;
+}

@@ -1,8 +1,34 @@
-import { defineConfig } from "vitest/config";
+import { cpSync, existsSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { defineConfig, type Plugin } from "vitest/config";
 
-// base "./" so the static build also works when opened from disk / any sub-path.
+/**
+ * The pipeline writes to data/ (versioned). In dev Vite serves it from the project root;
+ * for the static build (and the Tauri app) copy the files the app needs into dist/data.
+ */
+function copyData(): Plugin {
+  return {
+    name: "copy-route-data",
+    apply: "build",
+    closeBundle() {
+      const out = resolve(__dirname, "dist/data");
+      mkdirSync(resolve(out, "tracks"), { recursive: true });
+      for (const f of ["routes.json", "tracks-overview.geojson"]) {
+        const src = resolve(__dirname, "data", f);
+        if (existsSync(src)) cpSync(src, resolve(out, f));
+      }
+      cpSync(resolve(__dirname, "data/tracks"), resolve(out, "tracks"), {
+        recursive: true,
+        filter: (src) => !src.endsWith(".gitkeep"),
+      });
+    },
+  };
+}
+
+// base "./" so the static build also works from any sub-path and inside the desktop app.
 export default defineConfig({
   base: "./",
+  plugins: [copyData()],
   worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1200 },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },

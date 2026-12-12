@@ -22,10 +22,21 @@
           </svg>
           <h1 class="brand-title">Wanderrouten <span>Schweiz</span></h1>
         </div>
+        <div class="header-search">
+          <label class="visually-hidden" for="search">Routen durchsuchen</label>
+          <input id="search" type="search" placeholder="Route, Ort, Region …" autocomplete="off" />
+        </div>
+        <div id="userbar" class="userbar" aria-label="Meine Wanderungen"></div>
       </header>
       <main class="workspace">
         <section id="route-panel" class="panel" aria-label="Routen" tabindex="-1">
-          <p class="panel-empty">Routenliste und Filter folgen in Phase&nbsp;4.</p>
+          <div id="list-view">
+            <div id="filters" class="filters"></div>
+            <div id="list-toolbar" class="list-toolbar"></div>
+            <ul id="route-list" class="route-list" aria-label="Routen"></ul>
+          </div>
+          <div id="detail-view" class="detail" hidden></div>
+          <div id="compare-tray" class="compare-tray" hidden></div>
         </section>
         <section class="map-wrap" aria-label="Karte">
           <div id="map" role="region" aria-label="Interaktive Karte der Schweiz"></div>
@@ -45,9 +56,13 @@
               3D-Relief
             </button>
           </div>
+          <div id="legend" class="legend"></div>
+          <div id="profile-dock" class="profile-dock" hidden></div>
         </section>
       </main>
     </div>
+    <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
