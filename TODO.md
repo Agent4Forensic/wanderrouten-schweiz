@@ -116,12 +116,21 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     Sonnenstand, dazu Dunst und Himmel.
   - Feineres Höhenmodell prüfen (swissALTI3D, 0,5–2 m) statt der globalen Höhendaten bis Zoom 14.
   - Wanderrouten gehören dazu: als Pfad im Gelände dargestellt, nicht als flacher Strich.
-- [ ] **Vegetation in echtem 3D**
+- [ ] **Vegetation in echtem 3D, fotorealistisch, mit Jahreszeiten** (Wunsch Jan, 2026-12-12, ergänzt)
   - Bäume und Büsche als 3D-Objekte, korrekt auf dem Gelände stehend, mit stabiler Grösse beim Zoomen.
-  - Standorte und Höhen aus echten Daten, z. B. aus dem Vegetationshöhenmodell (LFI/WSL) oder aus
-    Einzelbaum-Daten von swisstopo, falls verfügbar; Verfügbarkeit und Lizenz prüfen.
-  - Technik prüfen: eigene WebGL-Ebene mit Instancing oder deck.gl in MapLibre. Nur umsetzen, wenn es beim Zoomen
-    ruhig bleibt; sonst lieber gar keine Vegetation.
+  - Fotorealistisch: Standorte, Dichte und Höhen aus echten Daten (Vegetationshöhenmodell LFI/WSL, Einzelbäume
+    swisstopo, Bodenbedeckung swissTLM3D); Farben, Arten (Laub/Nadel/Lärche, Legföhren, Alpweiden) und Übergänge
+    am Satellitenbild (SWISSIMAGE) abgeglichen bzw. daraus abgeleitet – das Luftbild dient hier als Vorlage für
+    das Aussehen, Wege werden daraus weiterhin nicht abgeleitet.
+  - Jahreszeiten: Frühling, Sommer, Herbst, Winter (Laubfärbung, Lärchen gelb, kahle Laubbäume, Schnee) –
+    gekoppelt an die gewählte Saison bzw. das Datum.
+  - Höhenstufen berücksichtigen: Waldgrenze, Lärchen-/Arvengürtel, Legföhren, alpine Matten; Schneegrenze
+    jahreszeitabhängig.
+  - Fels, Geröll, Gletscher, Gebirge deutlich besser: eigene fotorealistische Materialien je Bodenart
+    (zusammen mit „Fotorealistische Berge“).
+  - Leistung ist Bedingung: maximal effizient (GPU-Instancing, Detailstufen, vorab gebaute Kacheln, lokal
+    gespeichert), kein sichtbares Nachladen – rein und raus zoomen, vor und zurück ohne Ruckeln und ohne
+    Aufbauen. Vorher messen; was das nicht schafft, wird nicht eingebaut.
 - [x] **Seilbahnen und Bahnen zum Berg** (2026-12-12, DECISIONS Nr. 75): `python -m pipeline.lifts` → 994 Bahnen
       (OSM), Seile in 3D zwischen echten Stützpunkten, Bahnen an Start/Ziel im Routendetail und auf der Karte.
   - [ ] Offen: Masthöhen fehlen in OSM fast überall (2 von 7'185); swissTLM3D „übrige Bahnen“ wäre nur mit dem
