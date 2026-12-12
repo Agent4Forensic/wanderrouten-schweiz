@@ -52,6 +52,8 @@ pub fn run() {
             commands::tiles_stats,
             commands::tiles_clear,
             commands::tiles_set_cap,
+            commands::storage_info,
+            commands::cache_clear,
             commands::user_boot,
             commands::user_get,
             commands::user_set,

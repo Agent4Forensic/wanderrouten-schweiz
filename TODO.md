@@ -143,7 +143,8 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [x] Phase 2: Kacheln in `tiles.mbtiles` über `wrtile://`, Obergrenze 2 GB
   - [x] Phase 3: Nutzerdaten in `user.db`, Umzug aus localStorage, tägliche Sicherung, Export/Import
   - [ ] App mit echten Altdaten starten: Umzug, Karte offline beim zweiten Besuch (Jan, Linux/macOS/Windows)
-  - [ ] Einstellungen: Speicher-Anzeige, „Kacheln löschen“, Offline-Schalter, Anfragen nach aussen (`net_status`)
+  - [x] Einstellungen: Speicher-Anzeige, „Kacheln löschen“, Offline-Schalter, Anfragen nach aussen (Nr. 76)
+  - [ ] Einstellungen: Kachel-Obergrenze einstellbar; in der echten App durchklicken
   - [ ] Vorladen in Rust mit Fortschritt (heute TypeScript über das Schema)
   - [ ] Phase 4–6: Offline-Paket Schweiz, `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
 - [ ] Taktische Ansicht (Hangneigung über 30°, Lawinenbulletin SLF, Sperrungen) – Recherche in

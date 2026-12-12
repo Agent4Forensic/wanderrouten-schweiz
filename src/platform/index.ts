@@ -9,6 +9,7 @@ export {
   syncSettings,
 } from "./user";
 
+export * from "./settings";
 export { bootOwnRoutes, nativeOwnStore } from "./ownroutes";
 export { saveTextFile, openExternal } from "./files";
 

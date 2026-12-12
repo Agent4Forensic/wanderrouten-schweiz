@@ -4,6 +4,7 @@ use crate::state::{AppState, META_OFFLINE, META_TILE_CAP};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -104,6 +105,76 @@ pub async fn tiles_set_cap(state: State<'_, AppState>, bytes: i64) -> Res<i64> {
         .map_err(err)?;
     state.net.enforce_tile_cap().await.map_err(err)?;
     Ok(cap)
+}
+
+/// Size of a SQLite file including its write-ahead log (what the disk really holds).
+fn db_file_bytes(path: &Path) -> i64 {
+    let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len() as i64);
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    size(path) + size(&path.with_extension(format!("{ext}-wal")))
+}
+
+/// Number and total size of the files directly in `dir` (0 when it does not exist).
+fn dir_files(dir: &Path) -> (i64, i64) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return (0, 0);
+    };
+    rd.flatten()
+        .filter_map(|e| e.metadata().ok())
+        .filter(|m| m.is_file())
+        .fold((0, 0), |(n, b), m| (n + 1, b + m.len() as i64))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageInfo {
+    data_dir: String,
+    tiles: TilesInfo,
+    /// size of tiles.mbtiles on disk
+    tiles_file_bytes: i64,
+    api_entries: i64,
+    api_bytes: i64,
+    cache_file_bytes: i64,
+    user_file_bytes: i64,
+    backups: i64,
+    backups_bytes: i64,
+}
+
+/// What the app keeps on this computer (Einstellungen > Speicher).
+#[tauri::command]
+pub async fn storage_info(state: State<'_, AppState>) -> Res<StorageInfo> {
+    let tiles = tiles_stats(state.clone()).await?;
+    let cache = state.net.cache().clone();
+    let api = tauri::async_runtime::spawn_blocking(move || cache.api_stats())
+        .await
+        .map_err(err)?
+        .map_err(err)?;
+    let (backups, backups_bytes) = dir_files(&state.backup_dir);
+    Ok(StorageInfo {
+        data_dir: state
+            .backup_dir
+            .parent()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        tiles,
+        tiles_file_bytes: db_file_bytes(state.net.tile_store().db().path()),
+        api_entries: api.entries,
+        api_bytes: api.bytes,
+        cache_file_bytes: db_file_bytes(state.net.cache().db().path()),
+        user_file_bytes: db_file_bytes(state.user.db().path()),
+        backups,
+        backups_bytes,
+    })
+}
+
+/// Remove the stored answers of the outside services (cache.db). Personal data stays untouched.
+#[tauri::command]
+pub async fn cache_clear(state: State<'_, AppState>) -> Res<usize> {
+    let c = state.net.cache().clone();
+    tauri::async_runtime::spawn_blocking(move || c.clear_api())
+        .await
+        .map_err(err)?
+        .map_err(err)
 }
 
 #[derive(Serialize)]
@@ -322,6 +393,17 @@ mod tests {
         ] {
             assert!(external_url(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn file_sizes_count_wal_and_missing_dirs() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("a.db"), [0u8; 10]).unwrap();
+        std::fs::write(d.path().join("a.db-wal"), [0u8; 5]).unwrap();
+        assert_eq!(db_file_bytes(&d.path().join("a.db")), 15);
+        assert_eq!(db_file_bytes(&d.path().join("none.db")), 0);
+        assert_eq!(dir_files(d.path()), (2, 15));
+        assert_eq!(dir_files(&d.path().join("nope")), (0, 0));
     }
 
     #[test]

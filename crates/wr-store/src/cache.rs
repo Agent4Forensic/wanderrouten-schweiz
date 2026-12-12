@@ -67,6 +67,12 @@ pub struct NetLogRow {
     pub bytes: i64,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+pub struct ApiStats {
+    pub entries: i64,
+    pub bytes: i64,
+}
+
 pub struct CacheStore {
     db: Db,
 }
@@ -153,6 +159,31 @@ impl CacheStore {
         })
     }
 
+    /// Number and body size of the stored answers.
+    pub fn api_stats(&self) -> Result<ApiStats> {
+        self.db.read(|c| {
+            Ok(c.query_row(
+                "SELECT count(*), coalesce(sum(length(body)), 0) FROM api_cache",
+                [],
+                |r| {
+                    Ok(ApiStats {
+                        entries: r.get(0)?,
+                        bytes: r.get(1)?,
+                    })
+                },
+            )?)
+        })
+    }
+
+    /// Remove all stored answers (the request log stays). Returns the number removed.
+    pub fn clear_api(&self) -> Result<usize> {
+        self.db.write(|c| {
+            let n = c.execute("DELETE FROM api_cache", [])?;
+            c.execute_batch("PRAGMA incremental_vacuum;")?;
+            Ok(n)
+        })
+    }
+
     /// Count one outgoing request (write-behind).
     pub fn log(&self, host: &str, ev: NetEvent) {
         let host = host.to_owned();
@@ -226,7 +257,28 @@ mod tests {
         s.touch("k", 5000, 60);
         s.db().flush().unwrap();
         assert_eq!(s.get("k").unwrap().unwrap().fetched_at, 5000);
+        assert_eq!(
+            s.api_stats().unwrap(),
+            ApiStats {
+                entries: 1,
+                bytes: 2
+            }
+        );
         assert_eq!(s.prune(6000).unwrap(), 1);
+        assert_eq!(s.api_stats().unwrap().entries, 0);
+        s.put(ApiEntry {
+            key: "k2".into(),
+            host: "h".into(),
+            fetched_at: 1,
+            ttl_s: 1,
+            etag: None,
+            last_modified: None,
+            status: 200,
+            body: b"[]".to_vec(),
+        });
+        s.db().flush().unwrap();
+        assert_eq!(s.clear_api().unwrap(), 1);
+        assert_eq!(s.api_stats().unwrap().entries, 0);
         assert!(s.get("k").unwrap().is_none());
         s.log("h", NetEvent::Ok(10));
         s.log("h", NetEvent::NotModified);

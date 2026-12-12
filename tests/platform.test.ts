@@ -267,3 +267,30 @@ describe("own routes in the desktop app", () => {
     expect(set[1]).toEqual({ settings: { "wr.sort.v2": '"far"' } });
   });
 });
+
+describe("settings platform", () => {
+  it("desktop: commands are called by name", async () => {
+    const invoke = vi.fn(async (_c: string, _a?: unknown) => 3);
+    fakeTauri(invoke);
+    const p = await import("../src/platform/settings");
+    await p.setOffline(true);
+    await p.clearTiles();
+    expect(await p.clearApiCache()).toBe(3);
+    await p.storageInfo();
+    await p.netStatus();
+    expect(invoke.mock.calls.map((c) => c[0])).toEqual([
+      "net_set_offline",
+      "tiles_clear",
+      "cache_clear",
+      "storage_info",
+      "net_status",
+    ]);
+    expect(invoke.mock.calls[0][1]).toEqual({ offline: true });
+  });
+
+  it("browser: unknown storage stays null", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const { browserInfo } = await import("../src/platform/settings");
+    expect(await browserInfo()).toEqual({ online: false, usage: null, quota: null });
+  });
+});

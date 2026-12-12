@@ -793,6 +793,27 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       ÖV einmal je Route). Browser (Vite, Chromium): siehe Bericht. **Nicht geprüft:** Desktop-App (läuft
       parallel, nicht neu gebaut), Spiegelung in `user.db` nur über den bestehenden, getesteten Mechanismus.
 
+76. **Einstellungen** (Wunsch Jan, 2026-12-12; Rust-Plan Phase 1–3).
+    - **Entscheid:** Ein Einstellungen-Dialog („Meine Daten“ > „Einstellungen …“, Rahmen wie der Wanderung-
+      Dialog). Desktop-App: Speicher-Anzeige (Kacheln: Anzahl, Grösse, Obergrenze mit Balken; Zwischenspeicher
+      cache.db: Antworten und Grösse; user.db; Sicherungen; Datenordner), „Kacheln löschen“ und „Zwischenspeicher
+      leeren“ mit Rückfrage im Dialog, Offline-Schalter (persistent in user.db, wirkt sofort), Anfragen nach
+      aussen aus `net_log` je Tag und Server der letzten 7 Tage (Anzahl, Datenmenge, Fehler) mit Hinweis auf die
+      einzigen angefragten Dienste. Browser: nur Verbindungsstatus und Browser-Speicher
+      (`navigator.storage.estimate`, sonst „ungeprüft“); alles andere mit Hinweis „nur in der Desktop-App“.
+    - **Begründung:** Nutzerdaten (user.db, Sicherungen) werden von keinem Lösch-Befehl berührt; gelöscht wird
+      nur, was neu geladen werden kann (tiles.mbtiles, `api_cache`). Der Anfragen-Log bleibt beim Leeren erhalten,
+      damit die Übersicht nach aussen vollständig bleibt. Neue Befehle `storage_info` (Dateigrössen inkl. WAL,
+      Zähler) und `cache_clear`; `net_status`, `net_set_offline`, `tiles_stats`, `tiles_clear` aus Phase 1 nur
+      verdrahtet. Reine Logik (Formatierung, Gruppierung nach Tag) in `src/logic/settings.ts` mit Vitest; Rust-
+      Tests für `api_stats`/`clear_api` und Dateigrössen.
+    - **Offen:** Die Kachel-Obergrenze (`tiles_set_cap`) ist noch nicht einstellbar, nur angezeigt. Desktop-Dialog
+      nur gegen Mock-Befehle im Browser geprüft, nicht in der echten App; `npx tauri build` scheiterte am fremden
+      `tests/lifts.test.ts` (`node:fs`-Typen), Rust-Teil kompiliert (`cargo build`, clippy).
+    - **Geprüft:** cargo test/clippy/fmt, Vitest; Dialog im Browser und gegen nachgebildete Desktop-Schnittstelle
+      (Playwright). **Nicht geprüft:** in der echten Desktop-App; Kachel-Obergrenze nur angezeigt, nicht
+      einstellbar.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

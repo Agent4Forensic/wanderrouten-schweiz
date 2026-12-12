@@ -1,0 +1,119 @@
+/* Einstellungen dialog (reuses the hike dialog frame) */
+.settings-dialog {
+  width: min(640px, calc(100vw - 2 * var(--sp-4)));
+}
+.st-body {
+  gap: var(--sp-4);
+}
+.st-sec h3 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-md);
+}
+.st-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.st-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--c-border);
+}
+.st-row dt {
+  color: var(--c-text-muted);
+}
+.st-row dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.st-hint {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.st-path {
+  font-size: var(--fs-xs);
+}
+.st-note {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.st-bar {
+  height: 6px;
+  margin: var(--sp-1) 0 var(--sp-2);
+  background: var(--c-surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.st-bar span {
+  display: block;
+  height: 100%;
+  background: var(--c-accent, currentColor);
+}
+.st-clear {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-sm);
+}
+.st-clear p {
+  margin: 0;
+}
+.st-confirm {
+  flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface-2);
+  border-radius: var(--radius-md);
+}
+.st-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+.st-danger {
+  font-weight: 600;
+}
+.st-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+}
+.st-switch input {
+  width: 18px;
+  height: 18px;
+}
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.st-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  padding: var(--sp-1) var(--sp-2);
+}
+.st-table td {
+  padding: var(--sp-1) var(--sp-2);
+  vertical-align: top;
+}
+.st-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.st-table .st-first td {
+  border-top: 1px solid var(--c-border);
+}
+.st-clear .btn {
+  flex: none;
+  white-space: nowrap;
+}
