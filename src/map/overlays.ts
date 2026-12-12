@@ -1,3 +1,4 @@
+import { cachedJson, DAY } from "../data/apicache";
 import type * as maplibregl from "maplibre-gl";
 type MlMap = maplibregl.Map;
 type Layer = maplibregl.LayerSpecification;
@@ -401,9 +402,10 @@ export function raiseLabels(map: MlMap, beforeId = "route-starts"): void {
  */
 export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boolean> {
   try {
-    const res = await fetch(PLAN_STYLE_URL);
-    if (!res.ok) return false;
-    const style = (await res.json()) as maplibregl.StyleSpecification;
+    // style description: cache-first from the local database, valid 7 days
+    const style = (
+      await cachedJson<maplibregl.StyleSpecification>(PLAN_STYLE_URL, { ttlMs: 7 * DAY })
+    ).data;
     const rename = (s: string) => (s === "base_v1.0.0" ? SRC : `plan-${s}`);
     for (const [name, src] of Object.entries(style.sources)) {
       if (name === "base_v1.0.0" || map.getSource(rename(name))) continue;

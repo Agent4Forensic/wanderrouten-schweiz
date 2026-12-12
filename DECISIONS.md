@@ -383,6 +383,17 @@ begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.g
 Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
 29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
 
+66. **Externe Dienste nur über die lokale Datenbank, Cache-First** (Wunsch Jan, 2026-12-12). Alle Abfragen an
+    Wetter (Open-Meteo), Fahrplan und Haltestellensuche (transport.opendata.ch), Autoroute (OSRM/FOSSGIS) und die
+    Kartenstil-Beschreibung laufen über `src/data/apicache.ts`: zuerst die lokale IndexedDB „wr-api“, nur wenn dort
+    keine gültige Antwort liegt, eine Anfrage nach draussen. Gültigkeit: Wetter 1 h, Fahrplan 12 h, Autoroute und
+    Haltestellen 30 Tage, Kartenstil 7 Tage; Einträge älter als 60 Tage werden gelöscht. Pro Server eine Warteschlange
+    mit Mindestabstand (FOSSGIS 1,1 s, transport.opendata.ch 0,4 s, Open-Meteo 0,25 s); gleichzeitige gleiche Anfragen
+    teilen sich einen Download. Ist ein Server nicht erreichbar, gilt die ältere gespeicherte Antwort. Haltestellen-
+    suche nach Position auf ~100 m gerundet, damit Nachbarpositionen eine Antwort teilen. Kartenkacheln folgen dem
+    gleichen Prinzip im Kachel-Speicher (Cache Storage „wr-tiles-v1“). Geprüft: zweiter Besuch derselben Route ohne
+    eine einzige externe Anfrage.
+
 63. **Tagesplaner statt nur Wetter und ÖV** (Wunsch Jan, 2026-12-12). „Tag planen: Wetter, Anreise, Zeitplan“
     zeigt für den gewählten Wettertag den ganzen Tag: losfahren → am Start → wandern mit Pausen → Ziel → zurück.
     - **Umschalter ÖV / Auto** und **„Am Start um“ / „Losfahren um“** (Standard: am Start um 08:30), gespeichert in

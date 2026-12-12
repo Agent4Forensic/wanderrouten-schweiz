@@ -1,3 +1,4 @@
+import { cachedJson, DAY } from "../data/apicache";
 /**
  * Driving time and distance by car on OpenStreetMap data: OSRM (Open Source Routing Machine) on the
  * public routing server of FOSSGIS e.V. (https://routing.openstreetmap.de/about.html). Free, no
@@ -33,33 +34,13 @@ export function parseDrive(j: OsrmResponse): Drive | null {
   return { minutes: r.duration / 60, km: r.distance / 1000 };
 }
 
-const memo = new Map<string, Promise<Drive | null>>();
-let nextSlot = 0;
-const GAP_MS = 1100;
-
-/** Wait for the next free slot so that requests are at least GAP_MS apart. */
-function slot(): Promise<void> {
-  const now = Date.now();
-  const at = Math.max(now, nextSlot);
-  nextSlot = at + GAP_MS;
-  return at > now ? new Promise((res) => setTimeout(res, at - now)) : Promise.resolve();
-}
-
-export function loadDrive(from: LonLat, to: LonLat): Promise<Drive | null> {
-  const url = driveUrl(from, to);
-  let p = memo.get(url);
-  if (!p) {
-    p = slot()
-      .then(() => fetch(url))
-      .then((r) => {
-        if (!r.ok) throw new Error(`Routing ${r.status}`);
-        return r.json() as Promise<OsrmResponse>;
-      })
-      .then(parseDrive);
-    p.catch(() => memo.delete(url));
-    memo.set(url, p);
-  }
-  return p;
+/**
+ * Driving time, cache-first from the local database (apicache.ts): road routes hardly change, so a
+ * stored answer stays valid for 30 days; the server is asked at most once per second.
+ */
+export async function loadDrive(from: LonLat, to: LonLat): Promise<Drive | null> {
+  const r = await cachedJson<OsrmResponse>(driveUrl(from, to), { ttlMs: 30 * DAY });
+  return parseDrive(r.data);
 }
 
 /** Walk from the car park to the trailhead at 4 km/h (rule of thumb), whole minutes, at least 1. */

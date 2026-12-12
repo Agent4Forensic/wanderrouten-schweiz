@@ -1,3 +1,4 @@
+import { cachedJson, HOUR } from "../data/apicache";
 /**
  * Weather for a route from Open-Meteo (free, no key, CC BY 4.0; forecast models incl. MeteoSwiss
  * ICON-CH). Fetched only when a route is opened, for its highest point at that height.
@@ -137,20 +138,9 @@ export function weatherText(code: number): string {
   return "unbekannt";
 }
 
-const cache = new Map<string, { at: number; data: Promise<Weather> }>();
-const TTL_MS = 30 * 60 * 1000;
-
+/** Weather, cache-first from the local database: a forecast stays valid for 1 hour. */
 export function loadWeather(lat: number, lon: number, elevation: number | null): Promise<Weather> {
-  const url = weatherUrl(lat, lon, elevation);
-  const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.data;
-  const data = fetch(url)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Wetter ${r.status}`);
-      return r.json() as Promise<OmResponse>;
-    })
-    .then(parseWeather);
-  data.catch(() => cache.delete(url));
-  cache.set(url, { at: Date.now(), data });
-  return data;
+  return cachedJson<OmResponse>(weatherUrl(lat, lon, elevation), { ttlMs: HOUR }).then((r) =>
+    parseWeather(r.data),
+  );
 }

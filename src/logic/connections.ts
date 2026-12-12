@@ -1,3 +1,4 @@
+import { cachedJson, DAY, HOUR } from "../data/apicache";
 /**
  * Public transport connections from transport.opendata.ch (Swiss timetable data, free, no key).
  * Only called when a route is opened and a "Start ab" place is set.
@@ -97,8 +98,6 @@ export function firstRide(c: Connection): Leg | null {
   return c.legs?.find((l) => l.line) ?? null;
 }
 
-const memo = new Map<string, Promise<Connection[]>>();
-
 const FIELDS = [
   "connections/duration",
   "connections/transfers",
@@ -145,27 +144,21 @@ export function loadConnections(
   time: string,
   arrival = false,
 ): Promise<Connection[]> {
-  const url = connectionsUrl(from, to, date, time, arrival);
-  let p = memo.get(url);
-  if (!p) {
-    p = fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Fahrplan ${r.status}`);
-        return r.json() as Promise<{ connections?: ApiConnection[] }>;
-      })
-      .then(parseConnections);
-    p.catch(() => memo.delete(url));
-    memo.set(url, p);
-  }
-  return p;
+  // cache-first (local database): a timetable query stays valid for 12 h
+  return cachedJson<{ connections?: ApiConnection[] }>(
+    connectionsUrl(from, to, date, time, arrival),
+    { ttlMs: 12 * HOUR },
+  ).then((r) => parseConnections(r.data));
 }
 
 /** Nearest station name to a position (for "Mein Standort"). */
 export async function nearestStation(lat: number, lon: number): Promise<string | null> {
-  const r = await fetch(`${API}/locations?x=${lat}&y=${lon}&type=station`);
-  if (!r.ok) return null;
-  const j = (await r.json()) as { stations?: { name?: string; id?: string | null }[] };
-  return j.stations?.find((s) => s.id && s.name)?.name ?? null;
+  // rounded to ~100 m, so nearby positions share one stored answer (valid 30 days)
+  const url = `${API}/locations?x=${lat.toFixed(3)}&y=${lon.toFixed(3)}&type=station`;
+  const r = await cachedJson<{ stations?: { name?: string; id?: string | null }[] }>(url, {
+    ttlMs: 30 * DAY,
+  });
+  return r.data.stations?.find((s) => s.id && s.name)?.name ?? null;
 }
 
 /** Fastest connection (fewest minutes, then fewest changes). */
