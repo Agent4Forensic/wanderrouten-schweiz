@@ -85,3 +85,60 @@ describe("buildGpx", () => {
     expect(g).not.toContain("<ele>");
   });
 });
+
+describe("buildGpx – the whole walk with heights along the way", () => {
+  // a hairpin: up a slope eastwards, then back westwards 15 m higher on the slope next to it
+  const line: [number, number][] = [
+    [7.5, 46.5],
+    [7.5013, 46.5], // ~100 m east
+    [7.5013, 46.50014], // ~15 m north
+    [7.5, 46.50014], // ~100 m back west, next to the first leg
+  ];
+  const lens = [0, 99.7, 115.3, 215.0];
+  const d: number[] = [];
+  const z: number[] = [];
+  for (let s = 0; s <= 215; s += 10) {
+    d.push(s);
+    z.push(1000 + s * 0.5); // steadily up: 1000 → ~1107 m
+  }
+  d.push(215);
+  z.push(1107.5);
+  const prof = { source: "t", retrieved: "t", sample_step_m: 10, d, z, lon: [], lat: [] };
+  const feat = (geom: [number, number][]): TrackFeature => ({
+    type: "Feature",
+    geometry: { type: "LineString", coordinates: geom },
+    properties: { id: "h", method: "relation", profile: prof, pois: [], detail: mkDetail() },
+  });
+  const ele = (g: string) => [...g.matchAll(/<ele>([\d.]+)<\/ele>/g)].map((m) => +m[1]);
+
+  it("takes heights by distance along the line, not from the nearest leg", () => {
+    const g = buildGpx(mkRoute({ id: "h", type: "one-way" }), feat(line));
+    const e = ele(g);
+    // last point is next to the first one, but 100 m further along: it must be high, not 1000 m
+    expect(e[e.length - 1]).toBeGreaterThan(1100);
+    // heights only go up (no jumps back to the lower leg)
+    for (let i = 1; i < e.length; i++) expect(e[i]).toBeGreaterThanOrEqual(e[i - 1] - 0.01);
+    expect(lens.length).toBe(4);
+  });
+
+  it("adds the profile samples between the vertices (every ~10 m)", () => {
+    const g = buildGpx(mkRoute({ id: "h", type: "one-way" }), feat(line));
+    expect(count(g, /<trkpt /g)).toBeGreaterThan(20);
+  });
+
+  it("out-and-back without a walked line: the way back is appended and a turning point is set", () => {
+    const g = buildGpx(mkRoute({ id: "h", type: "out-and-back" }), feat(line));
+    const e = ele(g);
+    expect(e[0]).toBeCloseTo(e[e.length - 1], 1); // back at the start height
+    expect(Math.max(...e)).toBeGreaterThan(1100);
+    expect(g).toContain("<name>Umkehrpunkt</name>");
+    expect(g).toMatch(/<name>Start: /);
+    expect(g).not.toContain("<name>Ziel: ");
+  });
+
+  it("one-way: start and goal waypoints before the track", () => {
+    const g = buildGpx(mkRoute({ id: "h", type: "one-way" }), feat(line));
+    expect(g.indexOf("<wpt")).toBeLessThan(g.indexOf("<trk>"));
+    expect(g).toMatch(/<name>Ziel: /);
+  });
+});

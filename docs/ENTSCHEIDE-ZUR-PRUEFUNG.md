@@ -44,3 +44,12 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
       wird v0.6.0 als Testversion getaggt und auf origin gepusht (Meilenstein), damit der Release-Bau für
       macOS/Windows/Linux läuft.
     - Alternative: nur lokal testen, Push erst nach Jans Test.
+14. **GPX für die Wanderuhr** – `src/logic/gpx.ts`, Test `tests/gpx-real.test.ts` (alle 998 Routen).
+    - Umgesetzt: Spur = begangener Original-Track (nicht die auf das Wegnetz eingerastete Zeichnung; Abweichung
+      höchstens 31 m), verdichtet mit den Höhenpunkten des Profils alle ~10 m; Höhen entlang der Strecke statt vom
+      nächstgelegenen Punkt; bei Hin-und-zurück der Rückweg angehängt; Wegpunkte Start, Ziel bzw. Umkehrpunkt.
+      Ergebnis: Länge aller Routen ±5 %, Aufstieg bei allen ausser einer Route ±15 %, höchstens 1'727 Punkte.
+    - Alternativen: eingerastete Linie exportieren (näher am Wegnetz, aber Reihenfolge bei geteilten Stücken
+      müsste neu gebaut werden); weniger Punkte für sehr alte Geräte (Ausdünnen).
+    - Bekannt: In Tunneln stammen die Profilhöhen vom Gelände darüber (z. B. Märjelensee) – wie in der App.
+      7 Lücken über 500 m in Routen aus mehreren Teilstücken bleiben als gerade Verbindung (so im OSM-Track).

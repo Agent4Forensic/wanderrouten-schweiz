@@ -52,12 +52,109 @@ function makeEleLookup(p: Profile | undefined): (lon: number, lat: number) => nu
 
 const coord = (v: number) => v.toFixed(6);
 
-/** GPX 1.1 document (string) for one route: <trk> with elevations from the profile where available. */
-export function buildGpx(route: Route, track: TrackFeature): string {
-  // the full walked line (the drawn geometry may leave out pieces walked twice)
-  const g = track.properties.walked_geometry ?? track.geometry;
+const EARTH_R = 6_371_000;
+function haversine(a: [number, number], b: [number, number]): number {
+  const r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r;
+  const dLon = (b[0] - a[0]) * r;
+  const s =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+interface Seg {
+  pts: [number, number][];
+  ele: (number | null)[];
+}
+
+/** Largest length mismatch (track vs profile) for which elevations are taken along the way. */
+const MAX_LEN_MISMATCH = 0.03;
+
+/**
+ * The line with elevations by distance along it, interpolated in the profile (sampled every ~10 m along
+ * the same walked line), plus the profile samples between the vertices. Avoids the nearest-sample error
+ * where a route passes close to itself at another height (switchbacks, ways back) and keeps the ups and
+ * downs of long straight pieces, so a watch gets the same ascent as the app. `null` when the profile does
+ * not belong to this line.
+ */
+export function elevationsAlong(line: [number, number][], p: Profile | undefined): Seg | null {
+  const n = p ? Math.min(p.d?.length ?? 0, p.z?.length ?? 0) : 0;
+  if (!p || n < 2 || line.length < 2) return null;
+  const cum = [0];
+  for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + haversine(line[i - 1], line[i]));
+  const len = cum[cum.length - 1];
+  const total = p.d[n - 1];
+  if (!(len > 0) || !(total > 0) || Math.abs(len / total - 1) > MAX_LEN_MISMATCH) return null;
+  const k = total / len; // line metres → profile metres
+  const zAt = (s: number, j: number): [number, number] => {
+    while (j < n - 2 && p.d[j + 1] < s) j++;
+    const d0 = p.d[j];
+    const d1 = p.d[j + 1];
+    const f = d1 > d0 ? Math.min(1, Math.max(0, (s - d0) / (d1 - d0))) : 0;
+    return [p.z[j] + (p.z[j + 1] - p.z[j]) * f, j];
+  };
+  const pts: [number, number][] = [];
+  const ele: number[] = [];
+  let j = 0;
+  let q = 1; // next profile sample to insert between vertices
+  for (let i = 0; i < line.length; i++) {
+    const s = cum[i] * k;
+    // profile samples strictly between the previous vertex and this one (same line, every ~10 m):
+    // they keep the ups and downs that long straight pieces of the line would skip
+    if (i > 0) {
+      const s0 = cum[i - 1] * k;
+      while (q < n - 1 && p.d[q] <= s0 + 1) q++;
+      const a = line[i - 1];
+      const b = line[i];
+      const span = cum[i] - cum[i - 1];
+      while (q < n - 1 && p.d[q] < s - 1) {
+        // position on this piece of the line (the profile's own positions are rounded)
+        const f = span > 0 ? (p.d[q] / k - cum[i - 1]) / span : 0;
+        pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        ele.push(p.z[q]);
+        q++;
+      }
+    }
+    const [z, jj] = zAt(s, j);
+    j = jj;
+    pts.push(line[i]);
+    ele.push(z);
+  }
+  return { pts, ele };
+}
+
+/**
+ * The whole walk as a watch should get it: the walked line(s); for an out-and-back route whose track
+ * holds only the way there, the way back is appended (same points reversed), so length and ascent match
+ * the route.
+ */
+export function walkSegments(route: Route, track: TrackFeature): Seg[] {
+  const walked = track.properties.walked_geometry;
+  const g = walked ?? track.geometry;
   const lines: [number, number][][] = g.type === "LineString" ? [g.coordinates] : g.coordinates;
-  const ele = makeEleLookup(track.properties?.profile);
+  const prof = track.properties?.profile;
+  const near = makeEleLookup(prof);
+  const segs: Seg[] = lines
+    .filter((l) => l.length)
+    .map((l) => {
+      const along = lines.length === 1 ? elevationsAlong(l, prof) : null;
+      return along ?? { pts: l, ele: l.map(([lon, lat]) => near(lon, lat)) };
+    });
+  if (route.type === "out-and-back" && !walked && segs.length === 1) {
+    const s = segs[0];
+    const back = s.pts.slice(0, -1).reverse();
+    const backEle = s.ele.slice(0, -1).reverse();
+    segs[0] = { pts: [...s.pts, ...back], ele: [...s.ele, ...backEle] };
+  }
+  return segs;
+}
+
+const wpt = (lon: number, lat: number, name: string, sym: string) =>
+  `  <wpt lat="${coord(lat)}" lon="${coord(lon)}"><name>${xmlEscape(name)}</name><sym>${sym}</sym></wpt>`;
+
+/** GPX 1.1 document (string) for one route: start/goal waypoints and the whole walk as <trk>. */
+export function buildGpx(route: Route, track: TrackFeature): string {
+  const segs = walkSegments(route, track);
   const name = xmlEscape(route.name);
   const out: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -74,21 +171,30 @@ export function buildGpx(route: Route, track: TrackFeature): string {
     `      <text>${xmlEscape(GPX_ATTRIBUTION)}</text>`,
     "    </link>",
     "  </metadata>",
-    "  <trk>",
-    `    <name>${name}</name>`,
-    "    <type>hiking</type>",
   ];
-  for (const line of lines) {
-    if (!line.length) continue;
+  const first = segs[0]?.pts[0];
+  const lastSeg = segs[segs.length - 1];
+  const last = lastSeg?.pts[lastSeg.pts.length - 1];
+  if (first)
+    out.push(wpt(first[0], first[1], `Start: ${route.start?.name ?? route.name}`, "Flag, Green"));
+  if (route.type === "out-and-back" && segs.length === 1) {
+    const pts = segs[0].pts;
+    const turn = pts[Math.floor((pts.length - 1) / 2)];
+    out.push(wpt(turn[0], turn[1], "Umkehrpunkt", "Summit"));
+  }
+  if (last && route.type !== "out-and-back" && route.type !== "loop")
+    out.push(wpt(last[0], last[1], `Ziel: ${route.end?.name ?? route.name}`, "Flag, Red"));
+  out.push("  <trk>", `    <name>${name}</name>`, "    <type>hiking</type>");
+  for (const s of segs) {
     out.push("    <trkseg>");
-    for (const [lon, lat] of line) {
-      const z = ele(lon, lat);
+    s.pts.forEach(([lon, lat], i) => {
+      const z = s.ele[i];
       out.push(
         z == null
           ? `      <trkpt lat="${coord(lat)}" lon="${coord(lon)}"/>`
           : `      <trkpt lat="${coord(lat)}" lon="${coord(lon)}"><ele>${z.toFixed(1)}</ele></trkpt>`,
       );
-    }
+    });
     out.push("    </trkseg>");
   }
   out.push("  </trk>", "</gpx>", "");
