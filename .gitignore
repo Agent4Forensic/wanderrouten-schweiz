@@ -31,3 +31,5 @@ playwright-report/
 # swissTLM3D Wanderwege (≈ 200 MB Download, umgewandeltes Netz, Abgleich-Caches): nicht versionieren
 pipeline/cache/tlm/
 pipeline/cache/names/
+# GTFS-Fahrplan (gross, wird von pipeline/stops.py geladen)
+pipeline/cache/gtfs/

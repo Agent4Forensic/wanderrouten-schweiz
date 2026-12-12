@@ -23,6 +23,7 @@ import {
 import { prefetchRoute } from "./tilecache";
 import { ownMode } from "../ownroute/mode";
 import { liftHitAt } from "./lifts";
+import { stopHitAt } from "./stops";
 import { addTacticalLegend, openTrailPopup, trailHitAt } from "./tactical";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
@@ -952,7 +953,7 @@ function wireInteraction(map: MlMap): void {
   });
   map.on("click", (e) => {
     if (ownMode.active) return; // the "Eigene Route" planner owns the map
-    if (liftHitAt(e.point)) return; // a lift opens its own info window (map/lifts.ts)
+    if (liftHitAt(e.point) || stopHitAt(e.point)) return; // own info windows (lifts.ts, stops.ts)
     const f = pick(e.point);
     if (!f) {
       // a trail of the network: its facts (category, kind, surface, gradient, surroundings)

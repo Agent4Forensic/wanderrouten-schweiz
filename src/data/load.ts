@@ -1,5 +1,6 @@
 import type { Place, Route, TrackFeature } from "../types";
 import { isLiftsData, type LiftsData } from "../logic/lifts";
+import { isStopsData, type StopsData } from "../logic/stops";
 import { fromLegacy, isOverviewData, type OverviewData } from "../map/overview";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
@@ -62,4 +63,14 @@ export function loadLifts(): Promise<LiftsData | null> {
     .then((d) => (isLiftsData(d) ? d : null))
     .catch(() => null);
   return liftsP;
+}
+
+let stopsP: Promise<StopsData | null> | null = null;
+
+/** Timetable stops with their lines (pipeline/stops.py), loaded once; null if missing. */
+export function loadStops(): Promise<StopsData | null> {
+  stopsP ??= getJson<unknown>("stops.json")
+    .then((d) => (isStopsData(d) ? d : null))
+    .catch(() => null);
+  return stopsP;
 }

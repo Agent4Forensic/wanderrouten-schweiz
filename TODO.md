@@ -47,7 +47,8 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
     - Empfehlung „Früher starten (z. B. 07:10), um Gewitter ab 14 Uhr am Grat zu vermeiden“ – als Vorschlag mit
     Begründung, nie automatisch.
     - Unsicherheit klar zeigen (Vorhersage ist Schätzung, Stand der Modellrechnung, Bergwetter lokal anders).
-- [ ] **Haltestellen mit Linien auf der Karte** (Wunsch Jan, 2026-12-12): sehen, wo Busse und Bahnen halten und
+- [x] **Haltestellen mit Linien auf der Karte** (DECISIONS Nr. 81: 32'293 Haltestellen, 4'157 Linien aus GTFS 2027,
+      lokal in `data/stops.json`, Abfahrten nur auf Klick; jährlich `python -m pipeline.stops --force`) (Wunsch Jan, 2026-12-12): sehen, wo Busse und Bahnen halten und
       welche Linien genau dort stoppen.
   - Haltestellen (Bus, Tram, Bahn, Schiff, Bergbahn) als ruhige Symbole ab passendem Zoom; Klick zeigt alle
     Linien mit Nummer, Verkehrsmittel, Richtung/Endhalt und Betreiber, dazu „Abfahrten …“ (Cache-First).
@@ -63,6 +64,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
     vorab anzeigen; Browser: Service-Worker/Cache, soweit sinnvoll.
   - Jede Quelle mit Stand und Lizenz; „veraltet“ sichtbar, statt still alte Daten zu zeigen.
 
+  - [x] Haltestellen und Linien liegen lokal (Nr. 81); Gültigkeit im Info-Fenster sichtbar.
 - [x] **Eigene Route planen – einfach und exakt** (DECISIONS Nr. 70)
   - [x] Ziel suchen (Gipfel/Gipfelkreuz, Hütte, Pass, See, Haltestelle, Koordinaten) oder Klick in die Karte
   - [x] „Wege hierher“: bis 6 verschiedene Aufstiege ab Haltestellen, Bergbahnen, Bahnhöfen, Parkplätzen

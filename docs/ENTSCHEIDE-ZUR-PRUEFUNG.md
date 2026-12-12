@@ -84,3 +84,18 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 27. **Wetter (Nr. 80):** **Profil-Band oben im Diagramm** (7 px), Liste im Tagesplaner bei „alles unauffällig“ eingeklappt.
 28. **Wetter (Nr. 80):** **Sonnenaufgang** zusätzlich in der bestehenden Tagesabfrage (`daily=…,sunrise,sunset`): verändert die URL, der
     1-h-Cache lädt einmal neu.
+29. **Haltestellen (Nr. 81):** **Fahrplanjahr 2027 statt 2026** – `pipeline/stops.py` `timetable_year`: heute (12.12.2026) gilt noch 2026 für einen
+    Tag; gewählt wird ab einer Woche vor dem Wechsel das neue Jahr (Wanderungen liegen in der Zukunft).
+    Alternative: streng das am Abrufdatum gültige Jahr.
+30. **Haltestellen (Nr. 81):** **Eine Datei statt Kacheln** – 1,0 MB gzip (Grenze ~3 MB). Alternative: Kacheln je Region (weniger Laden beim
+    ersten Zoom, mehr Code).
+31. **Haltestellen (Nr. 81):** **Richtungen = Headsign der abfahrenden Fahrten, höchstens 6** – Rest als „+n weitere“. Keine Angabe, wie oft
+    oder an welchen Tagen eine Linie fährt (Jahresfahrplan, Tage nicht ausgewertet). Alternative: Fahrten je
+    typischem Werktag/Sommertag zählen (Kalender auswerten).
+32. **Haltestellen (Nr. 81):** **Route ↔ Haltestelle:** Namensgleichheit bis 1,5 km, sonst nächste Haltestelle bis 400 m. Alternative: nur
+    Namensgleichheit (dann bei abweichender OSM-Schreibweise keine Hervorhebung).
+33. **Haltestellen (Nr. 81):** **Kachel-Symbole ersetzt** (`ov-station*`, `tk-stop` werden entfernt, sobald stops.json geladen ist); Seil-/
+    Standseilbahn-Haltestellen als Raute zusätzlich zu den OSM-Stationen von Nr. 75 (beide klickbar, Station geht vor).
+34. **Haltestellen (Nr. 81):** **Zoomstufen:** Bahn/Metro/Schiff ab 10,5, Bus/Tram/Bergbahn ab 13 (wie die bisherigen Bus-Quadrate).
+35. **Haltestellen (Nr. 81):** **Linienmarke:** reine Zahlen bei Zügen mit Kategorie („S 5“, „CC 64“), bei Bus/Tram nur die Nummer; Bergbahnen
+    und Schiffe tragen im Fahrplan interne Nummern (z. B. „GB 2444“, „BAT 3310“) – so gezeigt, nicht verschönert.

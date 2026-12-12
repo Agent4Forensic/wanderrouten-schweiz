@@ -41,9 +41,9 @@ export const OVERLAY_LABEL: Record<OverlayKey, string> = {
 export const OVERLAY_HINT: Record<OverlayKey, string> = {
   trails:
     "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Klick zeigt Belag, Steigung, Umgebung",
-  huts: "Berghütten und Biwaks, Bushaltestellen (ab mittlerem Zoom)",
+  huts: "Berghütten und Biwaks, Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",
   water: "Flüsse, Bäche und Seenamen",
-  rail: "Bahnlinien, Bahnhöfe, Seil- und Standseilbahnen",
+  rail: "Bahnlinien, Bahnhöfe, Schiffstationen, Seil- und Standseilbahnen",
   roads: "Autobahnen, Hauptstrassen und Nebenstrassen (ab mittlerem Zoom)",
   names: "Städte, Dörfer, Gipfel und Pässe mit Höhe",
   slope:
@@ -74,7 +74,8 @@ const NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]];
 /** Layer ids per overlay group (lines below the routes, labels on top). */
 export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   trails: TRAIL_LAYERS,
-  huts: HUT_LAYERS,
+  // timetable stops (map/stops.ts) replace "tk-stop" and "ov-station*" once loaded
+  huts: [...HUT_LAYERS, "pt-stops-minor"],
   slope: ["slope30"],
   luftbild: ["luftbild"],
   water: ["ov-water", "ov-water-label"],
@@ -84,6 +85,7 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
     "ov-rail",
     "ov-station",
     "ov-station-label",
+    "pt-stops-major",
     "lifts-hl",
     "lifts-casing",
     "lifts-line",

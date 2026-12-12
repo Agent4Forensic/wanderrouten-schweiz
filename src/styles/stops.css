@@ -1,0 +1,114 @@
+/* Timetable stops: info window and legend (map/stops.ts, ui/stops.ts). */
+.stop-popup {
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.stop-popup p {
+  margin: 0;
+}
+.stop-popup-kind {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--stone-500);
+}
+.stop-popup-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--stone-900);
+}
+.stop-popup-at {
+  font-size: var(--fs-xs);
+  color: var(--stone-700);
+}
+.stop-popup-warn {
+  margin-top: var(--sp-2) !important;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: #7a3b1f;
+  background: #fbf1e6;
+  border-radius: var(--radius-sm);
+}
+.stop-lines-head {
+  margin-top: var(--sp-2) !important;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--stone-500);
+}
+.stop-lines-list {
+  display: grid;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stop-line {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-2);
+  align-items: start;
+  font-size: var(--fs-xs);
+}
+.stop-chip {
+  min-width: 2.2em;
+  padding: 0 5px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  color: #fff;
+  background: #4b524e;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.stop-chip-rail,
+.stop-chip-metro {
+  background: #3f4542;
+}
+.stop-chip-ship {
+  background: #2c6aa8;
+}
+.stop-chip-aerial,
+.stop-chip-funicular {
+  background: #2f3b48;
+}
+.stop-chip-bus,
+.stop-chip-tram {
+  color: #2b302d;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #4b524e;
+}
+.stop-line-txt {
+  display: grid;
+}
+.stop-line-dir {
+  color: var(--stone-900);
+}
+.stop-line-meta {
+  color: var(--stone-500);
+}
+
+/* legend */
+.legend-pt::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #fff;
+  border: 2px solid #3f4542;
+  border-radius: 50%;
+}
+.legend-pt-ship::before {
+  border-color: #2c6aa8;
+}
+.legend-pt-lift::before {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #2f3b48;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.legend-pt-hl::before {
+  width: 12px;
+  height: 12px;
+  background: rgba(14, 116, 144, 0.12);
+  border: 2.5px solid #0e7490;
+}

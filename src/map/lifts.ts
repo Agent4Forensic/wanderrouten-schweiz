@@ -28,6 +28,7 @@ import { getState, routeById, subscribe } from "../state/store";
 import { ownMode } from "../ownroute/mode";
 import { prefersReducedMotion } from "./createMap";
 import { liftLegendHtml, liftPopupContent } from "../ui/lifts";
+import { stopHitAt } from "./stops";
 
 export const LIFT_ZOOM = { lines: 10, stations: 11.5, pylons: 14, labels: 12, cable3d: 10.5 };
 export const LIFT_COLOR = "#2f3b48";
@@ -316,6 +317,11 @@ export function liftHitAt(pt: maplibregl.Point): boolean {
   return !!mapRef && !ownMode.active && !!hitAt(mapRef, pt);
 }
 
+/** True if a click hits a lift station (it wins over a timetable stop, map/stops.ts). */
+export function liftStationHitAt(pt: maplibregl.Point): boolean {
+  return !!mapRef && !ownMode.active && hitAt(mapRef, pt)?.si != null;
+}
+
 function wire(map: MlMap): void {
   const canvas = map.getCanvas();
   map.on("mousemove", (e: MapMouseEvent) => {
@@ -325,7 +331,8 @@ function wire(map: MlMap): void {
   map.on("click", (e: MapMouseEvent) => {
     if (ownMode.active) return;
     const h = hitAt(map, e.point);
-    if (h) openPopup(h.id, h.si, h.at);
+    // a timetable stop on a lift line opens its own info window (map/stops.ts)
+    if (h && (h.si != null || !stopHitAt(e.point))) openPopup(h.id, h.si, h.at);
   });
 }
 

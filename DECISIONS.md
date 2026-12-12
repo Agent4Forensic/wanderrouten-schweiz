@@ -1100,6 +1100,57 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       **Nicht geprüft:** Karten-Zusatz im Browser (nicht eingehängt), Desktop-App, Sommerlage mit echten Gewittern,
       Treffsicherheit der Schwellen.
 
+81. **Haltestellen mit allen Linien auf der Karte – lokal aus dem Fahrplan** (Wunsch Jan, 2026-12-12: „sehen, wo Busse
+    und Bahnen halten und welche Linien genau dort stoppen“; Teil von „Alles lokal, online nur bei Bedarf“).
+    - **Quelle: offizieller Fahrplan GTFS von opentransportdata.swiss**, Fahrplanjahr 2027 (`timetable-2027-gtfs2020`,
+      Datei `gtfs_fp2027_20261210.zip`, 130 MB, entpackt 2 GB; gültig 13.12.2026–11.12.2027 laut `feed_info.txt`).
+      Nutzungsbedingungen gelesen: dateibasierte Daten frei und ohne Registrierung, Aufbereiten/Publizieren erlaubt,
+      Pflicht „opentransportdata.swiss“ als Bezugsort nennen und regelmässig aktualisieren (DATA_SOURCES).
+      Fahrplanjahr automatisch: ab einer Woche vor dem Fahrplanwechsel (Sonntag nach dem 2. Samstag im Dezember) das
+      kommende Jahr (`--year` überschreibt).
+    - **Pipeline** `python -m pipeline.stops`: GTFS einmal laden (Permalink, Fortschritt alle 25 MB, Zeitlimit 30 min,
+      Cache `pipeline/cache/gtfs/`, nicht im Git), dann ein Durchgang über die ZIP ohne Entpacken, `stop_times.txt`
+      zeilenweise mit dem csv-Modul (18,3 Mio. Zeilen, 1,14 Mio. Fahrten, ≈ 60 s). Je Haltestelle: Elternhaltestelle
+      (`location_type=1`) mit Kanten/Gleisen nur als Anzahl, Haltestellen ohne Eltern einzeln; Name, Lage,
+      Haltestellennummer (Spalte `didok`); Verkehrsmittel aus `route_type` (Grund- und erweiterte HVT-Typen: 1xx
+      Bahn, 7xx Bus, 900 Tram, 1000 Schiff, 1300 Seilbahn, 1400 Standseilbahn, 1303 Aufzug = übrige) und Kategorie
+      (`route_desc`: S, IR, B, GB, PB, SL, BAT, CC …); je Linie Nummer, Betreiber, **Richtungen = `trip_headsign` der
+      Fahrten, die dort abfahren** (Einsteigen erlaubt, nicht letzter Halt; ohne Headsign der letzte Halt der Fahrt),
+      häufigste zuerst, höchstens 6 (Rest als „+n weitere“); Linien, die dort nur enden: „endet hier“. Nur
+      Haltestellen in einem Rahmen um die Schweiz (Grenzorte bleiben, Paris/Hamburg nicht).
+    - **Umfang:** 32'293 Haltestellen (alle mit mindestens einer Linie; Bus 29'214, Bahn 1'996, Tram 618, Seilbahn 570,
+      Schiff 288, Standseilbahn 135, Metro 28, übrige 40), 4'157 Linien, 427 Betreiber, 6'578 Richtungsnamen,
+      70'527 Linien-Halt-Einträge. **Eine Datei** `data/stops.json` 3,5 MB, gzip 1,0 MB – unter der 3-MB-Grenze,
+      daher nicht in Kacheln geteilt; kompakt als Tabellen (Linien, Betreiber, Richtungen über Index). Der Build
+      kopiert sie (`vite.config.ts`). Geladen erst ab Zoom 9,5 oder bei gewählter Route.
+    - **Karte** (`src/map/stops.ts`): ruhige Symbole je Verkehrsmittel – Bahnhof/Metro weisser Kreis mit dunklem
+      Rand (Metro mit Punkt), Schiff mit blauem Rand ab Zoom 10,5 (Ebene „Bahn und Bergbahnen“), Bus kleines
+      Quadrat wie bisher, Tram Quadrat mit Punkt, Seil-/Standseilbahn Raute ab Zoom 13 (Ebene „Hütten und
+      Haltestellen“); Namen ab 12 bzw. 15. **Zusammengeführt:** Sobald die Datei geladen ist, werden die Bahnhofskreise
+      und -namen (`ov-station*`) und die Bushaltestellen-Quadrate (`tk-stop`) der Vektorkacheln entfernt – jede
+      Haltestelle erscheint einmal. Fehlt die Datei, bleiben die Kachel-Symbole.
+    - **Info-Fenster** (Klick; wählt die Route nicht ab): Bahnhof/Haltestelle, Verkehrsmittel, Anzahl Kanten/Gleise,
+      alle Linien nach Verkehrsmittel gruppiert (Nummer als Marke, Richtung/Endhalt, Kategorie, Betreiber),
+      Fahrplanjahr und Gültigkeit, Hinweis „nicht jede Linie fährt täglich oder in jeder Saison“, Quelle
+      opentransportdata.swiss. Vor Beginn oder nach Ende der Gültigkeit ein sichtbarer Hinweis („noch nicht in Kraft“
+      bzw. „abgelaufen – Pipeline neu ausführen“). Knopf „Abfahrten …“: nur auf Klick, Cache-First (Nr. 66, 15 min),
+      direkt über die Haltestellennummer `stationboard?id=…` (ohne Nummer: Suche nach Position ≤ 150 m wie Nr. 75).
+      Liegt eine Haltestelle auf einer Bergbahn-Linie, öffnet der Klick die Haltestelle; eine Bergbahn-Station
+      geht vor.
+    - **Bezug zur Route:** Haltestelle an Start und Ziel (bei Rund-/Hin-und-zurück-Wegen nur Start) petrol umringt,
+      auch weit herausgezoomt: gleicher Name wie `pt_start`/`pt_end` (Schreibweise vereinheitlicht, „Grindelwald,
+      Terminal“ = „Grindelwald Terminal“) bis 1,5 km vom Wegende, sonst die nächste Fahrplan-Haltestelle bis 400 m.
+    - **Legende:** Abschnitt „Haltestellen (Fahrplan 2027, gültig …)“ mit Symbolen, Zoomstufen, Hervorhebung.
+    - **Tests:** pytest `test_stops.py` (kleines GTFS-Fixture als ZIP und Ordner: Eltern/Kanten, Eingänge zählen nicht,
+      Richtungen nur aus Fahrten, Headsign fehlt → letzter Halt, Ein-/Aussteigeverbote, unsortierte Fahrtzeilen,
+      Linie endet hier, ferne Halte weg, Betreiber/Typen, Gültigkeit aus feed_info bzw. calendar, `didok`,
+      Fahrplanjahr, route_type-Gruppen); Vitest `stops.test.ts` (Format, Verkehrsmittel/Priorität, Linien und
+      Richtungen, Linienmarke, Gruppen, Gültigkeit/Zustand, Abfahrten-URL, Umkreis, Start/Ziel nach Name und
+      Nähe, echte Datei). Browser (Chromium, Vite :5175): Route „Höhenweg Schynige Platte – First“ (Start umringt),
+      Interlaken z11, Grindelwald z15, Info-Fenster Bahnhof Grindelwald (CC 64, R61) und Bus „Grindelwald,
+      Rothenegg“ (121), Abfahrten (eine einzige Anfrage, erst auf Klick), Route bleibt gewählt, keine Fehler.
+      **Nicht geprüft:** Desktop-App (Tauri), 3D-Ansicht, Handy, Dunkelmodus, `vite build` (nur Kopierliste ergänzt).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
