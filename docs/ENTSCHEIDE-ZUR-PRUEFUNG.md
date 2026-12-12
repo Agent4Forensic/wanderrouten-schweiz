@@ -53,3 +53,8 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
       müsste neu gebaut werden); weniger Punkte für sehr alte Geräte (Ausdünnen).
     - Bekannt: In Tunneln stammen die Profilhöhen vom Gelände darüber (z. B. Märjelensee) – wie in der App.
       7 Lücken über 500 m in Routen aus mehreren Teilstücken bleiben als gerade Verbindung (so im OSM-Track).
+15. **Öffnungszeiten: eigener Parser statt Bibliothek, Feiertage nur 1.1./25.12.** – DECISIONS Nr. 79,
+    `src/logic/openinghours.ts`.
+    - Nicht auswertbare Angaben erscheinen als Rohtext „nicht ausgewertet“; fehlende als „ungeprüft – beim Betrieb
+      nachfragen“.
+    - Alternativen: `opening_hours.js` (~100 kB, vollständiger); kantonale Feiertage einbauen.

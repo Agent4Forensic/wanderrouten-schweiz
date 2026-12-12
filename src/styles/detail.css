@@ -374,6 +374,7 @@
 }
 .poi-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   border-bottom: 1px solid var(--c-border);
 }
@@ -417,6 +418,37 @@
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
   font-variant-numeric: tabular-nums;
+}
+/* opening hours of huts/restaurants (list, map popup, day plan) */
+.poi-hours {
+  order: 3;
+  flex-basis: 100%;
+  padding: 0 var(--sp-2) var(--sp-2) calc(var(--sp-2) + 18px + var(--sp-2));
+}
+.oh-main,
+.oh-line {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.oh-main {
+  font-weight: 600;
+}
+.oh-main.is-open {
+  color: var(--c-verified);
+}
+.oh-main.is-partial,
+.oh-main.is-unparsed {
+  color: var(--c-computed);
+}
+.oh-main.is-closed {
+  color: var(--c-unverified);
+}
+.oh-line a {
+  color: var(--c-link);
+}
+.poi-popup-hours {
+  margin-top: var(--sp-1);
 }
 .poi-links {
   display: flex;

@@ -334,7 +334,8 @@ def build_route(
 
 TRACK_TOL_M = 3.0  # stored track: Douglas–Peucker 3 m, 5 decimals (~1 m); figures use full res
 POI_TAGS = ("ele", "website", "contact:website", "opening_hours", "wikipedia", "fee", "capacity",
-            "park_ride")
+            "park_ride", "phone", "contact:phone", "opening_hours:kitchen", "seasonal",
+            "check_date:opening_hours")
 
 
 def _round_geom(g: dict, nd: int = 5) -> dict:

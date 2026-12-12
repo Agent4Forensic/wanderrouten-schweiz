@@ -9,6 +9,7 @@ import {
   type Weather,
 } from "../logic/weather";
 import { escapeHtml } from "./format";
+import { setPlannedDay } from "../logic/poihours";
 import { fillTrip, tripHtml } from "./trip";
 
 /**
@@ -65,6 +66,7 @@ export function fillPlanner(
     // without weather the plan still works: today (or tomorrow if it is late), no sunset check
     const d = new Date();
     if (hhmm(d) > LATEST_START) d.setDate(d.getDate() + 1);
+    setPlannedDay(iso(d));
     body.innerHTML = `<p class="muted">${msg}</p>${tripHtml()}`;
     if (t)
       fillTrip(
@@ -117,6 +119,7 @@ function render(
     })
     .join("");
   const d = w.days[sel];
+  if (d) setPlannedDay(d.date);
   const detail = d
     ? `<p class="plan-verdict is-${rateDay(d)}"><strong>${escapeHtml(dayFmt.format(new Date(`${d.date}T12:00:00`)))}: ${RATING_LABEL[rateDay(d)]}</strong> – ${escapeHtml(weatherText(d.code))}, Regen ${d.precipProb ?? "–"} %${d.precipMm != null ? ` (${nf0.format(d.precipMm)} mm)` : ""}, Böen bis ${d.gustKmh != null ? nf0.format(d.gustKmh) : "–"} km/h${d.sunH != null ? `, ${nf0.format(d.sunH)} h Sonne` : ""}.</p>`
     : "";

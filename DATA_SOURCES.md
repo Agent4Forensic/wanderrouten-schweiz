@@ -78,3 +78,15 @@ Abfragen aus der App, alle Cache-First über die lokale Antwort-Ablage (`src/dat
 | OpenStreetMap, Geofabrik-Auszug Schweiz: `aerialway=cable_car/gondola/chair_lift/mixed_lift/funitel`, `railway=funicular`, `railway=rail/narrow_gauge` + `rack=*`, `aerialway=pylon/station`, Bahnhöfe/Halte, Relationen `route=railway/train/funicular/aerialway` | Bergbahnen auf der Karte (2D/3D), Info-Fenster (Name, Betreiber, Stationen, Fahrzeit, Kapazität, Website, `opening_hours`), Bahnen an Start/Ziel einer Route; `pipeline/lifts.py`, DECISIONS Nr. 75 | ODbL 1.0, „© OpenStreetMap-Mitwirkende (ODbL)“ in der Karte; `data/lifts.json` ist eine abgeleitete Datenbank (ODbL) | 2026-12-12, Datenstand 2026-12-11 (gleicher Auszug wie die Routen) |
 | swisstopo `profile.json` (COMB: swissALTI3D, sonst DHM25), `distinct_points` | Stationshöhen, wo OSM kein `ele` hat (937 von 2'073 Stationen), im Info-Fenster als „Höhenmodell swisstopo“ gekennzeichnet | swisstopo OGD, „© swisstopo“ | 2026-12-12, Antwort in `pipeline/cache/http-bulk/` |
 | transport.opendata.ch `/v1/locations`, `/v1/stationboard` | „Abfahrten …“ im Info-Fenster, nur auf Klick: nächste Haltestelle bis 150 m von der Station und ihre nächsten Abfahrten (Cache wie Nr. 66) | Open Data, Quelle genannt | zur Laufzeit |
+
+## Öffnungszeiten von Hütten und Restaurants (Tags an den Routen-POIs)
+
+| Quelle | Verwendung | Lizenz | Abruf |
+|---|---|---|---|
+| OpenStreetMap, Geofabrik-Auszug Schweiz (gleicher Auszug wie die Routen): an POIs `tourism=alpine_hut/wilderness_hut`, `amenity=restaurant/cafe/biergarten` die Tags `opening_hours`, `opening_hours:kitchen`, `seasonal`, `check_date:opening_hours`, `phone`/`contact:phone`, `website`/`contact:website` | „Geöffnet / geschlossen / ungeprüft“ am gewählten Tag (Tagesplaner: zur Pausenzeit) und heute (POI-Liste, Karten-Popup), Saison, Küche, Rückfrage per Telefon/Website; `pipeline/hours.py` (ergänzt nur `tags` der POIs in `data/tracks/*.geojson`, Zuordnung über den OSM-Link `node/…`/`way/…`), Auswertung in `src/logic/openinghours.ts` und `src/logic/poihours.ts`; DECISIONS Nr. 79 | ODbL 1.0, „© OpenStreetMap-Mitwirkende“ | 2026-12-12, Datenstand des Auszugs 2026-12-11 (21:21 UTC); wird im Detail als „Stand des Auszugs“ angezeigt |
+
+Nichts wird geschätzt: fehlt `opening_hours`, steht „Öffnungszeiten ungeprüft – beim Betrieb nachfragen“; ist der Wert
+nicht sicher auswertbar (Kommentare, `+`, Sonnenstand, Wochen-/Jahresangaben, `[n]`, Freitext), wird der Rohtext mit
+„nicht ausgewertet“ gezeigt. Feiertage (`PH`) werden nur für 1. Januar und 25. Dezember angewendet (kantonal
+verschieden); bei Regeln mit `PH` steht „Feiertage nicht berücksichtigt“. OSM-Öffnungszeiten sind freiwillig gepflegt
+und können veraltet sein.

@@ -27,11 +27,12 @@ from .config import OSM_DIR, PBF_FILE
 from .elevation import to_lv95
 from .geo import Coord
 
-POI_VERSION = 4  # bump when the selection changes (cache key); 3: public car parks; 4: waterfalls
+POI_VERSION = 5  # bump when the selection changes (cache key); 3: public car parks; 4: waterfalls; 5: hours tags
 NEAR_TRACK_M = 250.0
 NEAR_END_M = 400.0
 KEEP_TAGS = ("name", "ele", "website", "contact:website", "phone", "opening_hours", "operator",
-             "capacity", "beds", "description", "wikipedia", "wikidata", "natural", "railway",
+             "capacity", "beds", "description", "contact:phone", "opening_hours:kitchen", "seasonal",
+             "check_date:opening_hours", "wikipedia", "wikidata", "natural", "railway",
              "aerialway", "public_transport", "fee", "access", "parking", "park_ride")
 PARKING_PER_END = 2  # nearest public car parks kept at start and at end
 WATERFALL_NEAR_M = 200.0

@@ -30,6 +30,8 @@ import {
   type TripPrefs,
 } from "../logic/trip";
 import { escapeHtml } from "./format";
+import { hoursHtml } from "./pois";
+import { extractDateText, hoursKind, poiHours } from "../logic/poihours";
 import { stopWalk } from "./tripwalk";
 import { findStop, walkBasis, walkMeta, type StopWalk } from "../logic/access";
 import {
@@ -470,7 +472,7 @@ async function computeAndRender(
       at: b.at,
       cls: `is-break is-${b.kind}`,
       title: `${what}: ${esc(poiLabel(b.poi))}`,
-      body: `<span class="tl-meta">${minToHm(b.at)}–${minToHm(b.until)} · ${b.minutes} min · bei km ${nf1.format(b.km)}${b.poi ? (b.poi.name ? ` · ${kindText(b.poi)}` : "") : " (ungefähr Halbzeit)"}</span>`,
+      body: `<span class="tl-meta">${minToHm(b.at)}–${minToHm(b.until)} · ${b.minutes} min · bei km ${nf1.format(b.km)}${b.poi ? (b.poi.name ? ` · ${kindText(b.poi)}` : "") : " (ungefähr Halbzeit)"}</span>${hoursLine(b.poi, day.date, b.at, b.until)}`,
     });
     lastWalk = b.walkMin;
     lastKm = b.km;
@@ -483,7 +485,7 @@ async function computeAndRender(
     cls: "is-end",
     title: `Ziel: ${esc(endName)}`,
     body: plan.foodAtEnd
-      ? `<span class="tl-meta">Einkehr am Ziel: ${esc(poiLabel(plan.foodAtEnd))}</span>`
+      ? `<span class="tl-meta">Einkehr am Ziel: ${esc(poiLabel(plan.foodAtEnd))}</span>${hoursLine(plan.foodAtEnd, day.date, hike.end, null)}`
       : undefined,
   });
 
@@ -615,7 +617,7 @@ async function computeAndRender(
   const ics = `<p class="trip-ics-row"><button type="button" class="btn trip-ics">Als Kalendereintrag (.ics)</button>
     <span class="muted small">Hinfahrt, Wanderung und Rückfahrt mit Abfahrt, Gleis und Umstiegen für Kalender-App oder Handy.</span></p>`;
   const html = `${strat}${sum}${tl}${lightHtml}${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
-    <p class="trip-src">Gehzeit nach Schweizer Formel ohne Pausen. Pausen sind Vorschläge nach Faustregel (Mittag ${BREAK_MIN.lunch} min an Hütte/Restaurant nahe Halbzeit, kurz ${BREAK_MIN.short} min an Aussichtspunkt oder Brunnen) an Orten aus OpenStreetMap; Öffnungszeiten nicht geprüft. ${src}</p>${ics}`;
+    <p class="trip-src">Gehzeit nach Schweizer Formel ohne Pausen. Pausen sind Vorschläge nach Faustregel (Mittag ${BREAK_MIN.lunch} min an Hütte/Restaurant nahe Halbzeit, kurz ${BREAK_MIN.short} min an Aussichtspunkt oder Brunnen) an Orten aus OpenStreetMap; Öffnungszeiten aus OpenStreetMap${extractDateText(t.properties.osm_extract?.timestamp) ? ` (Stand des Auszugs ${extractDateText(t.properties.osm_extract?.timestamp)})` : ""}, für den gewählten Tag ausgewertet; sie können veraltet sein, beim Betrieb nachfragen. ${src}</p>${ics}`;
   return { html, plan: dayPlan };
 }
 
@@ -635,6 +637,12 @@ function accessStep(w: StopWalk, at: number, from: string, to: string, leg: Step
     title: `Fussweg ${esc(from)} → ${esc(to)}`,
     body: `<span class="tl-meta">${walkMeta(w)} · ${esc(walkBasis(w))}</span>`,
   };
+}
+
+/** opening hours of a hut/restaurant for the planned day and break time (nothing for other POIs) */
+function hoursLine(p: Poi | null, date: string, from: number, until: number | null): string {
+  if (!p || !hoursKind(p)) return "";
+  return `<span class="tl-meta tl-hours">${hoursHtml(p, poiHours(p, date, from, until))}</span>`;
 }
 
 function kindText(p: Poi): string {

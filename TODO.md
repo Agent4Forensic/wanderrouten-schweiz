@@ -203,7 +203,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
       „Luftlinie, Schätzung“
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
-- [ ] Öffnungszeiten von Hütten und Restaurants (heute nicht geprüft)
+- [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
+  - [ ] Hütten: nur 13 % haben `opening_hours` (oft Freitext); Hüttenwebsites/SAC als Quelle prüfen; kantonale
+        Feiertage
 - [x] Desktop-App: GPX speichern und „Link öffnen“ im Tauri-Fenster – `tauri-plugin-dialog`/`-opener` aus eigenen
       Rust-Befehlen (Nr. 73); Dialog und Systembrowser noch von Hand prüfen
 - [x] „Aufs Handy“: Tagesplan als Kalendereintrag (.ics) (Nr. 77); offen: Import in Apple/Google Kalender/Outlook

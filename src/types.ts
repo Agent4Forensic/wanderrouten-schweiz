@@ -168,6 +168,8 @@ export interface TrackFeature {
     method: TrackMethod;
     profile: Profile;
     pois: Poi[];
+    /** OSM extract the track and its POIs come from (opening hours = state of this date) */
+    osm_extract?: { url: string; timestamp: string };
     detail: RouteDetail;
     /** full walked line when the drawn `geometry` leaves out repeated pieces (pipeline/display.py) */
     walked_geometry?: TrackFeature["geometry"] | null;

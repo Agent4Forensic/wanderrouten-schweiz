@@ -29,6 +29,7 @@ import {
   TIER_LABEL,
 } from "./labels";
 import { createProfileChart, type ProfileChart, profileSplit, walkedProfile } from "./profile";
+import { setPlannedDay } from "../logic/poihours";
 import { renderPoiSection } from "./pois";
 import { fieldValue, officialText, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
@@ -483,6 +484,7 @@ export function mountDetail(
           if (my !== token) return;
           fillDetail(detailEl, r, t.properties.detail ?? null);
           showProfile(r, t);
+          setPlannedDay(null); // opening hours: today until a day is chosen in "Tag planen"
           const plan = detailEl.querySelector<HTMLElement>(".detail-plan");
           if (plan) fillPlanner(plan, r, t, () => my === token);
           // with the track's POIs: car parks at start/end, car links straight to them
@@ -494,10 +496,14 @@ export function mountDetail(
           }
           const slot = detailEl.querySelector(".detail-pois-slot");
           slot?.replaceWith(
-            renderPoiSection(t.properties.pois ?? [], {
-              onHighlight: highlightPoi,
-              onShow: showPoi,
-            }),
+            renderPoiSection(
+              t.properties.pois ?? [],
+              {
+                onHighlight: highlightPoi,
+                onShow: showPoi,
+              },
+              t.properties.osm_extract?.timestamp ?? null,
+            ),
           );
         })
         .catch(() => {

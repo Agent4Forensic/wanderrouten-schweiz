@@ -1,4 +1,14 @@
 import type { Poi, PoiKind } from "../types";
+import {
+  extractDateText,
+  getPlannedDay,
+  hoursKind,
+  onPlannedDay,
+  phoneOf,
+  poiHours,
+  STALE_HINT,
+  type PoiHours,
+} from "../logic/poihours";
 import { escapeHtml } from "./format";
 import { POI_LABEL } from "./labels";
 import { safeUrl } from "./sources";
@@ -39,6 +49,54 @@ export function poiWebsite(p: Poi): string | null {
   return safeUrl(p.tags.website ?? p.tags["contact:website"]);
 }
 
+/** local date as YYYY-MM-DD */
+export function todayIso(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Opening-hours block of a hut/restaurant: state badge + sentence (+ season, kitchen, note); when
+ * nothing is known, how to ask (website, phone). Text from OSM tags only, escaped.
+ */
+export function hoursHtml(poi: Poi, h: PoiHours, prefix = ""): string {
+  const web = poiWebsite(poi);
+  const tel = phoneOf(poi);
+  const contact =
+    h.state === "unchecked" || h.state === "unparsed"
+      ? [
+          web
+            ? `<a href="${escapeHtml(web)}" target="_blank" rel="noopener noreferrer">Website</a>`
+            : "",
+          tel ? `<a href="${escapeHtml(tel.href)}">${escapeHtml(tel.text)}</a>` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+  const lines = [
+    h.season && h.state !== "unchecked"
+      ? `<span class="oh-line">${escapeHtml(h.season)}</span>`
+      : "",
+    h.kitchen ? `<span class="oh-line">${escapeHtml(h.kitchen)}</span>` : "",
+    h.note ? `<span class="oh-line">${escapeHtml(h.note)}</span>` : "",
+    contact ? `<span class="oh-line">${contact}</span>` : "",
+  ].join("");
+  return `<span class="oh-main is-${h.state}">${prefix ? `${escapeHtml(prefix)} ` : ""}${escapeHtml(h.text)}</span>${lines}`;
+}
+
+/** hours of a hut/restaurant for the POI list: planned day (else today) */
+function listHours(poi: Poi, date: string | null): string {
+  const today = todayIso();
+  const day = date ?? today;
+  const now = new Date();
+  const h = poiHours(poi, day, day === today ? now.getHours() * 60 + now.getMinutes() : null);
+  if (h.state === "unchecked" || h.state === "unparsed") return hoursHtml(poi, h);
+  return hoursHtml(
+    poi,
+    h,
+    date && date !== today ? "Geplanter Tag:" : date ? "Heute (geplant):" : "Heute:",
+  );
+}
+
 /** POIs grouped by kind in POI_ORDER, each group sorted by km; keeps the original index. */
 export function groupPois(pois: Poi[]): { kind: PoiKind; items: { poi: Poi; index: number }[] }[] {
   return POI_ORDER.map((kind) => ({
@@ -67,6 +125,12 @@ export function poiPopupContent(p: Poi): HTMLElement {
   meta.className = "poi-popup-meta";
   meta.textContent = `${poiKmText(p)} · ${poiDistText(p)}`;
   root.append(kind, name, meta);
+  if (hoursKind(p)) {
+    const oh = document.createElement("p");
+    oh.className = "poi-popup-hours";
+    oh.innerHTML = listHours(p, getPlannedDay());
+    root.append(oh);
+  }
   const links = document.createElement("p");
   links.className = "poi-popup-links";
   const osm = safeUrl(p.osm);
@@ -95,7 +159,11 @@ export interface PoiHandlers {
 }
 
 /** "Unterwegs" section: POIs by kind, each entry focusable and linked to the map marker. */
-export function renderPoiSection(pois: Poi[], h: PoiHandlers): HTMLElement {
+export function renderPoiSection(
+  pois: Poi[],
+  h: PoiHandlers,
+  extractTs: string | null = null,
+): HTMLElement {
   const sec = document.createElement("section");
   sec.className = "detail-section pois";
   sec.setAttribute("aria-labelledby", "poi-title");
@@ -103,7 +171,7 @@ export function renderPoiSection(pois: Poi[], h: PoiHandlers): HTMLElement {
   const pin =
     '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg>';
   sec.innerHTML = `<h3 class="section-title" id="poi-title">Unterwegs <span class="count">${pois.length}</span></h3>
-    ${pois.length ? '<p class="section-hint">Auswahl zeigt den Ort auf der Karte. Entfernung = Abstand zum Weg.</p>' : '<p class="section-hint">Keine Hütten, Restaurants oder Haltestellen in der Nähe des Wegs erfasst.</p>'}
+    ${pois.length ? `<p class="section-hint">Auswahl zeigt den Ort auf der Karte. Entfernung = Abstand zum Weg.${pois.some(hoursKind) ? ` Öffnungszeiten: OpenStreetMap${extractDateText(extractTs) ? `, Stand des Auszugs ${extractDateText(extractTs)}` : ""}. ${STALE_HINT} Beim Betrieb nachfragen.` : ""}</p>` : '<p class="section-hint">Keine Hütten, Restaurants oder Haltestellen in der Nähe des Wegs erfasst.</p>'}
     ${groups
       .map(
         (
@@ -119,12 +187,25 @@ export function renderPoiSection(pois: Poi[], h: PoiHandlers): HTMLElement {
               <span class="poi-text"><span class="poi-name">${escapeHtml(poiName(poi))}</span>
               <span class="poi-meta">${escapeHtml(poiKmText(poi))} · ${escapeHtml(poiDistText(poi))}</span></span>
             </button>
+            ${hoursKind(poi) ? `<div class="poi-hours" data-hours="${index}">${listHours(poi, getPlannedDay())}</div>` : ""}
             <span class="poi-links">${osm ? `<a href="${escapeHtml(osm)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(poiName(poi))} auf OpenStreetMap">OSM</a>` : ""}${web ? `<a href="${escapeHtml(web)}" target="_blank" rel="noopener noreferrer" aria-label="Website von ${escapeHtml(poiName(poi))}">Web</a>` : ""}</span>
           </li>`;
         })
         .join("")}</ul>`,
       )
       .join("")}`;
+
+  // the hours follow the day chosen in "Tag planen" (logic/poihours.ts), else today
+  const off = onPlannedDay((date) => {
+    if (!sec.isConnected) {
+      off();
+      return;
+    }
+    for (const el of sec.querySelectorAll<HTMLElement>(".poi-hours")) {
+      const poi = pois[Number(el.dataset.hours)];
+      if (poi) el.innerHTML = listHours(poi, date);
+    }
+  });
 
   const idxOf = (t: EventTarget | null): number | null => {
     const b = (t as HTMLElement | null)?.closest?.<HTMLElement>(".poi-btn");

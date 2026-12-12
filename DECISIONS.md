@@ -908,6 +908,40 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Erschmatt mit ÖV ab Lausanne – ein Fussweg über das Netz (70 m), einer als Luftlinie (350 m); die .ics wird
       geladen (CRLF, ≤ 75 Oktette je Zeile). Import in eine echte Kalender-App steht noch aus.
 
+79. **Öffnungszeiten von Hütten und Restaurants** (Wunsch Jan, 2026-12-12; TODO „Öffnungszeiten von Hütten und Restaurants“).
+    - **Datenbasis (nur echte Daten):** OSM-Tags aus dem lokalen Geofabrik-Auszug (Stand 2026-12-11), an den
+      bestehenden POIs der Routen (Hütten, Restaurants/Cafés/Biergärten), Zuordnung über den OSM-Link des POI
+      (`node/…`/`way/…`). `pipeline/hours.py` ergänzt in `data/tracks/*.geojson` nur `tags`: `opening_hours`,
+      `opening_hours:kitchen`, `seasonal`, `check_date:opening_hours`, `phone`/`contact:phone` (neu; `opening_hours`
+      und `website` waren schon da). Geprüft gegen die Sicherung: Geometrie, `snapped`, Profil und alle anderen Felder
+      byte-gleich in den Werten, 833 Dateien/5'810 POI-Einträge ergänzt. `KEEP_TAGS`/`POI_TAGS` und `POI_VERSION` 5
+      angepasst, damit ein vollständiger Neubau dieselben Tags erzeugt (dann Auszug neu einlesen).
+    - **Eigener Parser** (`src/logic/openinghours.ts`, keine Abhängigkeit; `opening_hours.js` wäre mit ~100 kB und
+      eigener Syntax-Tiefe für den Zweck zu gross): Wochentage (auch über das Wochenende), Zeitspannen,
+      Spannen über Mitternacht und „24:30“, Monats- und Monatstag-Bereiche (auch über den Jahreswechsel), `off`/`closed`/
+      `open`, `24/7`, `PH`, spätere Regeln überschreiben frühere, „,“ startet eine zusätzliche Regel. Alles andere
+      (Kommentare, `+`, `sunrise/sunset`, Wochen, Jahre, `[n]`, `SH`, `unknown`, Freitext, reine Datumsangaben ohne Zeit)
+      → `null`, die App zeigt den Rohtext mit „nicht ausgewertet“. Ein Tag, den keine Regel abdeckt, gilt als
+      geschlossen (OSM-Semantik). Feiertage: nur 1. Januar und 25. Dezember werden als `PH` angewendet, sonst Hinweis
+      „Feiertage nicht berücksichtigt“.
+    - **Anzeige** (`src/logic/poihours.ts`, `src/ui/pois.ts`, `src/ui/trip.ts`): Pausenorte im Tagesplaner (Hütte/Restaurant)
+      und „Einkehr am Ziel“: Zustand für den gewählten Tag zur Pausenzeit (geöffnet / nur teilweise geöffnet / geschlossen,
+      mit Tagesstunden und „ausserhalb der Saison (Jun–Okt)“). POI-Liste und Karten-Popup: gewählter Tag aus „Tag planen“
+      (sonst heute, mit Uhrzeit); die Liste folgt dem Tag, den man im Planer wählt. Saison (aus den Monatsregeln oder
+      `seasonal`), Küche separat. Fehlt der Wert: „Öffnungszeiten ungeprüft – beim Betrieb nachfragen“ mit Website und
+      Telefon (`tel:` nur bei reinen Telefonzeichen). Hinweis „OSM-Öffnungszeiten können veraltet sein“ mit
+      Stand des Auszugs im Abschnitt „Unterwegs“ und unter dem Zeitplan (ersetzt „Öffnungszeiten nicht geprüft“).
+    - **Zahlen (2026-12-12):** 7'982 verschiedene Hütten/Gastro-POIs an den Routen (291 Hütten, 7'691 Restaurants/Cafés);
+      mit `opening_hours`: 3'565 (38 Hütten = 13 %, 3'527 Restaurants = 46 %); davon auswertbar 3'310 (14 von 38 Hütten
+      – Hütten tragen meist Freitext –, 3'296 von 3'527 Restaurants), insgesamt 93 %. 118 mit Küchenzeiten, 25 mit
+      `seasonal`, 3'091 mit Telefon.
+    - **Geprüft:** pytest (`pipeline/tests/test_hours.py`), Vitest (`tests/openinghours.test.ts`, 41 Tests: Parser,
+      Ablehnungsfälle, Mitternacht, Saison, Pausenfenster, Rundung), alle 3'178 echten `opening_hours`-Werte durch den
+      Parser (234 abgelehnt, 0 Fehler), UI im Browser (Playwright, Vite :5176): Hütte „geöffnet 07:00–22:00“,
+      „ausserhalb der Saison“, ungeprüft mit Website/Telefon, Rohtext „nicht ausgewertet“, Pausenzeile im Zeitplan.
+      **Nicht geprüft:** Wahrheitsgehalt der OSM-Angaben; kantonale Feiertage; Kalender-Export (.ics) trägt die Zeile
+      als Text mit.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
