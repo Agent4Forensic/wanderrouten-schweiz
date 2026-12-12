@@ -1,0 +1,96 @@
+/* Design tokens. Primitive → semantic. System fonts only: no external font requests (no tracking). */
+:root {
+  /* primitives */
+  --orange-700: #c2410c;
+  --orange-500: #f97316;
+  --teal-700: #0e7490;
+  --teal-400: #22d3ee;
+  --stone-50: #fafaf7;
+  --stone-100: #f2f2ec;
+  --stone-200: #e4e4dc;
+  --stone-500: #6b6b63;
+  --stone-700: #3f3f3a;
+  --stone-900: #1c1c19;
+  --ink-950: #121412;
+
+  /* SAC scale (track colours, Phase 5). Follows Swiss trail marking: yellow / white-red-white / white-blue-white. */
+  --sac-t1: #d4a000;
+  --sac-t2: #e4572e;
+  --sac-t3: #b3261e;
+  --sac-t4: #2f6fdb;
+  --sac-t5: #1d3f9e;
+  --sac-t6: #4b2a8a;
+
+  /* semantic, light */
+  --c-bg: var(--stone-100);
+  --c-surface: #ffffff;
+  --c-surface-2: var(--stone-50);
+  --c-text: var(--stone-900);
+  --c-text-muted: var(--stone-500);
+  --c-border: var(--stone-200);
+  --c-accent: var(--orange-700);
+  --c-on-accent: #ffffff;
+  --c-link: var(--teal-700);
+  --c-focus: var(--teal-700);
+  --c-verified: #15803d;
+  --c-computed: #a16207;
+  --c-unverified: #b91c1c;
+
+  /* type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+
+  /* space, radius, elevation, motion */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.06);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.14);
+  --tap: 44px;
+  --dur: 180ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: var(--ink-950);
+    --c-surface: #1b1e1b;
+    --c-surface-2: #232723;
+    --c-text: #ecece6;
+    --c-text-muted: #a3a39a;
+    --c-border: #33372f;
+    --c-accent: var(--orange-500);
+    --c-on-accent: #1c1c19;
+    --c-link: var(--teal-400);
+    --c-focus: var(--teal-400);
+    --c-verified: #4ade80;
+    --c-computed: #facc15;
+    --c-unverified: #f87171;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 4px 16px rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

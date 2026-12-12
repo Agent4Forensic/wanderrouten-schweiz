@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Kuratierte Wanderrouten der Schweiz mit echten Routenverläufen, Höhenprofil und Quellenangaben."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Wanderrouten Schweiz</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#route-panel">Zur Routenliste springen</a>
+    <div class="app">
+      <header class="app-header">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="var(--c-accent)" />
+            <path d="M5 24 L13 11 L18 18 L21 14 L27 24 Z" fill="var(--c-on-accent)" />
+          </svg>
+          <h1 class="brand-title">Wanderrouten <span>Schweiz</span></h1>
+        </div>
+      </header>
+      <main class="workspace">
+        <section id="route-panel" class="panel" aria-label="Routen" tabindex="-1">
+          <p class="panel-empty">Routenliste und Filter folgen in Phase&nbsp;4.</p>
+        </section>
+        <section class="map-wrap" aria-label="Karte">
+          <div id="map" role="region" aria-label="Interaktive Karte der Schweiz"></div>
+          <div class="map-controls" role="group" aria-label="Kartenansicht">
+            <div class="seg" role="radiogroup" aria-label="Basiskarte">
+              <button type="button" role="radio" aria-checked="true" data-base="landeskarte">
+                Landeskarte
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-base="luftbild">
+                Luftbild
+              </button>
+            </div>
+            <button type="button" class="toggle" aria-pressed="true" data-toggle="trails">
+              Wanderwege
+            </button>
+            <button type="button" class="toggle" aria-pressed="false" data-toggle="terrain">
+              3D-Relief
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

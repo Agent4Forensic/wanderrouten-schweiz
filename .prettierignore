@@ -1,0 +1,6 @@
+dist
+node_modules
+pipeline
+data
+*.md
+package-lock.json
