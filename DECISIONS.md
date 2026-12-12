@@ -393,6 +393,17 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
 - **«Ähnlich wie …»:** nur eine einfache Regel, ausdrücklich keine Empfehlung. Gleiche Region, gleicher SAC-Grad, Länge ±30 %, noch nicht gelaufen. Ausgangsroute ist die am besten bewertete (ab 4 von 5), sortiert nach App-Score. Kein Saison-Tipp, weil dafür nur eine Schätzung vorliegt.
 - **Dateien:** `src/logic/hikelog.ts`, `src/ui/hikelog.ts`, `src/ui/hikelog-form.ts`, `src/styles/hikelog.css`, `tests/hikelog.test.ts`. Geändert: `types.ts`, `store.ts`, `userio.ts`, `userbar.ts`, `detail.ts` (Abschnitt «Meine Wanderung»), `index.html`, `main.ts`, `tests/userio.test.ts`.
 
+68. **„Aufs Handy“** (Wunsch Jan, 2026-12-12): am Rechner planen, auf dem Handy weiter – ohne Server und Konto.
+    - **Zum Start navigieren**: QR-Code (Handy-Kamera) bzw. Link für Apple Karten oder Google Maps, mit ÖV, Auto oder
+      zu Fuss; Ziel sind die echten Startkoordinaten. Das können Karten-Apps zuverlässig.
+    - **Die Wanderroute**: als GPX für Wander-Apps (SchweizMobil, Komoot, Outdooractive, OsmAnd, Organic Maps) – der
+      genaue Weg. Wo das System Teilen mit Dateien kann (Safari/macOS: AirDrop, Windows: Teilen), direkt ans Handy;
+      sonst Download.
+    - **Google Maps entlang der Route**: nur als aufklappbare „Näherung“ mit Warnhinweis – Links erlauben auf dem
+      Handy höchstens 3 Zwischenpunkte, Google wählt eigene Wege dazwischen. Apple Karten bekommt keine Route, weil
+      Zwischenpunkte per Link nicht gesichert sind (sicherheitsrelevant: lieber kein Weg als ein falscher).
+    - QR-Codes lokal erzeugt (`qrcode-generator`, MIT); Wahl von App und Anreise in `wr.phone.v1`.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

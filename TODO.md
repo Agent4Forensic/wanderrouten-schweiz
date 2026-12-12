@@ -8,8 +8,8 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       swisstopo (swissTLM3D) abgleichen, Anteil „auf signalisiertem Wanderweg“, Zickzack-Routen nur über echte Wege
       neu führen, Ergebnisse lokal zwischenspeichern. Danach: Anzeige in der App, DECISIONS Nr. 64, prüfen, dass
       die Downloads den Server schonen.
-- [ ] **Mein Wanderjahr** (Hilfsagent): gelaufene Routen mit Datum (auch mehrfach), Statistik nach Jahr und
-      Monat, „Wo war ich schon?“, Meilensteine, Export/Import. Danach: prüfen, DECISIONS Nr. 65, committen.
+- [x] **Mein Wanderjahr** (DECISIONS Nr. 65)
+- [x] **Aufs Handy**: QR/Link für Apple Karten und Google Maps, GPX teilen (DECISIONS Nr. 68)
 - [ ] **Flüssiges Nachladen**, Messung offen:
   - [x] 3D-Gelände wurde bei jedem Zoomschritt neu aufgebaut (`setTerrain`); Überhöhung wird jetzt direkt geändert
   - [x] Höhendaten nur bis Zoom 14 (feiner bringt für die Schweiz keine echten Details, nur Downloads)
@@ -17,7 +17,7 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Schriften, Symbole und Kachel-Index ebenfalls aus dem lokalen Speicher
   - [x] Zweiter Besuch: sichtbare Ansicht komplett lokal (gemessen); offen nur das einmalige Hintergrund-Laden
   - [ ] Ruckelfreies Zoomen im echten Browser bestätigen (Jan)
-- [x] **Vegetation beim Nahzoom** (ab Zoom 14 auf „Karte“, DECISIONS Nr. 67)
+- [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
 
 ## Vor dem nächsten Release (v0.6.0)
 
@@ -38,3 +38,8 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       docs/research/taktische-karte.md
 - [ ] Fussweg Haltestelle → Startpunkt im Tagesplaner (heute nicht eingerechnet)
 - [ ] Öffnungszeiten von Hütten und Restaurants (heute nicht geprüft)
+- [ ] Desktop-App: GPX-Download und „Link öffnen“ im Tauri-Fenster prüfen (WebViews ignorieren `download` bzw.
+      neue Fenster) – bei Bedarf Tauri-Plugins `dialog`/`opener` (im Rust-Plan, Phase 1)
+- [ ] „Aufs Handy“: Tagesplan als Kalendereintrag (.ics) mit Abfahrt, Gleis und Rückfahrt
+- [ ] Echte 3D-Vegetation nur mit 3D-Daten prüfen (z. B. swisstopo 3D-Tiles) – 2D-Textur wurde verworfen
+- [ ] Fotorealistische Nahansicht: Luftbild auf dem Gelände bei Nahzoom als Standard? (Entscheid Jan)

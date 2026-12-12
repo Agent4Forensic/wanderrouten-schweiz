@@ -10,6 +10,7 @@ import {
 } from "../state/store";
 import { loadTrack } from "../data/load";
 import { downloadGpx } from "../logic/gpx";
+import { openPhoneDialog } from "./phone";
 import { fitSelection, highlightPoi, showPoi, viewSelectionIn3d } from "../map/layers";
 import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import { seasonCovers } from "../logic/filter";
@@ -42,6 +43,7 @@ const ic = (d: string, extra = "") =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
 const I = {
   back: ic('<path d="M15 18l-6-6 6-6"/>'),
+  phone: ic('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   download: ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
   compare: ic(
     '<rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/>',
@@ -301,7 +303,8 @@ function detailHtml(r: Route): string {
       }
       <div class="detail-profile-slot"></div>
       <div class="detail-actions" role="group" aria-label="Aktionen">
-        ${hasTrack ? `<button type="button" class="btn btn-primary act-gpx">${I.download}GPX herunterladen</button>` : ""}
+        ${hasTrack ? `<button type="button" class="btn btn-primary act-phone">${I.phone}Aufs Handy</button>` : ""}
+        ${hasTrack ? `<button type="button" class="btn act-gpx">${I.download}GPX herunterladen</button>` : ""}
         <button type="button" class="btn act-compare" aria-pressed="false">${I.compare}Zum Vergleich</button>
         ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
         ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
@@ -494,6 +497,13 @@ export function mountDetail(
   function wire(r: Route): void {
     detailEl.querySelector(".detail-back")!.addEventListener("click", () => {
       setState({ selectedId: null });
+    });
+    detailEl.querySelector(".act-phone")?.addEventListener("click", async () => {
+      try {
+        openPhoneDialog(r, await loadTrack(r.id));
+      } catch {
+        showToast("Route konnte nicht geladen werden.");
+      }
     });
     detailEl.querySelector(".act-gpx")?.addEventListener("click", async () => {
       try {

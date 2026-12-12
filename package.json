@@ -15,7 +15,8 @@
     "app:build": "tauri build"
   },
   "dependencies": {
-    "maplibre-gl": "^6.22.0"
+    "maplibre-gl": "^6.22.0",
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
