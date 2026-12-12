@@ -1,5 +1,6 @@
 import type * as maplibregl from "maplibre-gl";
 import { currentBaseKind, isTerrainOn, setBaseKind, setTerrainOn } from "./createMap";
+import { loadMask } from "./mask";
 import { mountDragModes } from "./navigation";
 import {
   DEFAULT_OVERLAYS,
@@ -13,18 +14,19 @@ import {
 
 type MlMap = maplibregl.Map;
 
-/** Map look, 3D and layers, kept in this browser (localStorage "wr.map.v1"). */
+/** Map look, 3D and layers, kept in this browser (localStorage "wr.map.v2"). */
 interface MapPrefs {
   base: BaseKind;
   threeD: boolean;
   overlays: Record<OverlayKey, boolean>;
 }
-const KEY = "wr.map.v1";
-const BASES: BaseKind[] = ["gelaende", "plan", "wanderkarte"];
+// v2: drawn map ("plan") is the new default instead of the aerial image
+const KEY = "wr.map.v2";
+const BASES: BaseKind[] = ["plan", "wanderkarte", "gelaende"];
 const KEYS = Object.keys(DEFAULT_OVERLAYS) as OverlayKey[];
 
 export function loadMapPrefs(): MapPrefs {
-  const def: MapPrefs = { base: "gelaende", threeD: true, overlays: { ...DEFAULT_OVERLAYS } };
+  const def: MapPrefs = { base: "plan", threeD: true, overlays: { ...DEFAULT_OVERLAYS } };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<MapPrefs> | null;
     if (!raw || typeof raw !== "object") return def;
@@ -81,6 +83,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
   );
 
   mountDragModes(map, root);
+  void loadMask(map);
 
   const terrainBtn = root.querySelector<HTMLButtonElement>('[data-toggle="terrain"]')!;
   terrainBtn.addEventListener("click", () => {
@@ -119,6 +122,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
   });
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      e.preventDefault();
       open(false);
       layersBtn.focus();
     }

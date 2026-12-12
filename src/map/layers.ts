@@ -772,9 +772,17 @@ function wireInteraction(map: MlMap): void {
     canvas.style.cursor = "";
     if (getState().hoverId) setState({ hoverId: null });
   });
+  // a click on empty map deselects the route – unless it only closed a POI popup
+  let popupAtPress = false;
+  map.on("mousedown", () => {
+    popupAtPress = !!map.getContainer().querySelector(".maplibregl-popup");
+  });
   map.on("click", (e) => {
     const f = pick(e.point);
-    if (!f) return;
+    if (!f) {
+      if (!popupAtPress && getState().selectedId) setState({ selectedId: null });
+      return;
+    }
     if (f.layer.id === L.pois) {
       openPoiPopup(Number(f.properties.i));
       return;

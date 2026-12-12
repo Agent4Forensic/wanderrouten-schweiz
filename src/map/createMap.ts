@@ -7,6 +7,7 @@ type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
 import { ViewPadControl } from "./navigation";
+import { SHEET } from "./mask";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,9 +92,11 @@ export function createMap(container: HTMLElement): MlMap {
     bounds: SWISS_BOUNDS,
     fitBoundsOptions: { padding: 16 },
     maxBounds: [
-      [4.6, 45.2],
-      [11.8, 48.4],
+      [SHEET[0], SHEET[1]],
+      [SHEET[2], SHEET[3]],
     ],
+    // keep more already loaded tiles (terrain, relief) when zooming back and forth
+    maxTileCacheZoomLevels: 8,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
     maxPitch: 85,
@@ -114,15 +117,16 @@ export function createMap(container: HTMLElement): MlMap {
   return map;
 }
 
-let currentBase: BaseKind = "gelaende";
+let currentBase: BaseKind = "plan";
 let planReady: Promise<boolean> | null = null;
 
 export const currentBaseKind = (): BaseKind => currentBase;
 
 /**
  * Map look:
- * - "gelaende": swisstopo aerial image + soft relief shading (realistic, default)
- * - "plan": swisstopo light base map (vector: landcover, water, contours, relief) – clean overview
+ * - "plan" ("Karte"): swisstopo light base map (vector: landcover, water, contours) with relief
+ *   shading – a drawn, calm map (default)
+ * - "gelaende" ("Luftbild"): swisstopo aerial image + soft relief shading
  * - "wanderkarte": swisstopo national map (Landeskarte) – the classic hiking map
  * Overlays (water, rail, roads, names) are restyled for each look.
  */
@@ -132,7 +136,8 @@ export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
     .querySelectorAll<HTMLElement>("[data-base]")
     .forEach((b) => b.setAttribute("aria-checked", String(b.dataset.base === base)));
   map.setLayoutProperty("luftbild", "visibility", base === "gelaende" ? "visible" : "none");
-  map.setLayoutProperty("relief", "visibility", base === "gelaende" ? "visible" : "none");
+  map.setLayoutProperty("relief", "visibility", base === "wanderkarte" ? "none" : "visible");
+  // on the drawn map a lighter touch: the relief only models the slopes, like a sketch
   map.setLayoutProperty("landeskarte", "visibility", base === "wanderkarte" ? "visible" : "none");
   if (base === "plan") {
     planReady ??= addPlanLayers(map, "wanderwege");
@@ -147,8 +152,12 @@ export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
     }
   }
   if (planReady) setPlanVisible(map, base === "plan");
-  // haze colour where no tiles are drawn (beyond the coverage, towards the horizon in 3D)
-  map.setPaintProperty("bg", "background-color", base === "gelaende" ? "#d9e3ea" : "#eef0ea");
+  map.setPaintProperty("relief", "hillshade-exaggeration", base === "plan" ? 0.18 : 0.25);
+  map.setPaintProperty(
+    "relief",
+    "hillshade-shadow-color",
+    base === "plan" ? "rgba(55, 66, 78, 0.38)" : "rgba(20, 24, 30, 0.45)",
+  );
   styleOverlaysFor(map, base);
   document.dispatchEvent(new CustomEvent("wr:base", { detail: base }));
 }

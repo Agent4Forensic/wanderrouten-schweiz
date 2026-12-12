@@ -595,9 +595,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.profile-toggle {
+.profile-toggle,
+.profile-close {
   border-color: transparent;
   background: transparent;
+}
+.profile-close {
+  margin-left: calc(-1 * var(--sp-2));
   margin-right: calc(-1 * var(--sp-2));
 }
 .profile-toggle .icon {

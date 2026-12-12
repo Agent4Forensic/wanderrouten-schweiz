@@ -332,6 +332,7 @@ export function mountDetail(
       <h2 class="profile-title" id="profile-title">Höhenprofil</h2>
       <p class="profile-sum"></p>
       <button type="button" class="btn btn-icon profile-toggle" aria-expanded="true" aria-controls="profile-body" aria-label="Höhenprofil einklappen">${I.chevron}</button>
+      <button type="button" class="btn btn-icon profile-close" aria-label="Route abwählen" title="Route abwählen (Esc)">${I.close}</button>
     </div>
     <div class="profile-body" id="profile-body">
       <p class="visually-hidden profile-desc"></p>
@@ -345,6 +346,9 @@ export function mountDetail(
     syncDockOpen();
     if (!dockOpen) setState({ profileHoverKm: null });
   });
+  card
+    .querySelector(".profile-close")!
+    .addEventListener("click", () => setState({ selectedId: null }));
   function syncDockOpen(): void {
     cardToggle.setAttribute("aria-expanded", String(dockOpen));
     cardToggle.setAttribute(
@@ -561,9 +565,10 @@ export function mountDetail(
     b.lastChild!.textContent = on ? "Im Vergleich" : "Zum Vergleich";
   }
 
-  detailEl.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
-    if (document.querySelector("dialog[open]")) return;
+  // Esc anywhere deselects the route (not while a dialog, menu or map popup handles it)
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !getState().selectedId) return;
+    if (document.querySelector("dialog[open], .maplibregl-popup")) return;
     e.preventDefault();
     setState({ selectedId: null });
   });

@@ -320,6 +320,20 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
       Haltestelle am Start. 795 statt 768 Routen haben nun ÖV am Start.
     - Weil „ÖV am Start“ in den Auswahlwert eingeht, haben 9 Routen die Top 1'000 neu erreicht, 9 andere sind
       herausgefallen.
+58. **Karte bewegen** (Wunsch Jan, 2026-12-12): Umschalter „Schieben / Drehen“ für die linke Maustaste,
+    Shift + Ziehen macht das jeweils andere, Dreh- und Neige-Knöpfe unter dem Kompass (gedrückt halten =
+    weiterdrehen). Der Zoom-Rahmen per Shift + Ziehen fällt dafür weg.
+59. **Gezeichnete Karte statt Luftbild als Standard** (Wunsch Jan, 2026-12-12).
+    - „Karte“ = swisstopo Basiskarte leicht mit Relief, wirkt wie gezeichnet; Luftbild bleibt als dritte Wahl.
+    - Ausland grau überdeckt (weniger Detail), Schweizer Grenze aus swissBOUNDARIES3D (vereinfacht 40 m,
+      `pipeline/outline.py`). Ausserhalb eines Rechtecks um die Schweiz nur noch Papierfarbe: die Karte wirkt
+      wie ein sauberes Blatt statt abgeschnitten.
+    - Seen werden über Grenze und Luftbild hinweg in einem Stück gezeichnet (Léman, Lago Maggiore).
+    - Strassen und Bahnen dünn und grau statt Signalfarben; die Routen sind die stärkste Farbe.
+    - Laden: Verbindungen zu den Kachel-Servern werden früh geöffnet, mehr Zoomstufen bleiben im Cache.
+    - Kartenwahl neu gespeichert (`wr.map.v2`), damit alle mit der gezeichneten Karte starten.
+60. **Route abwählen**: Knopf × am Höhenprofil, Esc überall, Klick in die leere Karte. Ohne gewählte Route
+    gibt es kein Höhenprofil.
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

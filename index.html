@@ -10,6 +10,10 @@
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>Wanderrouten Schweiz</title>
+    <!-- map tiles: open the connections early so relief and map load sooner -->
+    <link rel="preconnect" href="https://vectortiles.geo.admin.ch" crossorigin />
+    <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
+    <link rel="preconnect" href="https://wmts.geo.admin.ch" crossorigin />
   </head>
   <body>
     <a class="skip-link" href="#route-panel">Zur Routenliste springen</a>
@@ -46,19 +50,10 @@
                 type="button"
                 role="radio"
                 aria-checked="true"
-                data-base="gelaende"
-                title="Luftbild mit Relief – realistisch"
-              >
-                Gelände
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked="false"
                 data-base="plan"
-                title="Ruhige Übersichtskarte mit Höhenlinien"
+                title="Gezeichnete Karte mit Relief – ruhig, Fokus auf den Routen"
               >
-                Plan
+                Karte
               </button>
               <button
                 type="button"
@@ -68,6 +63,15 @@
                 title="Landeskarte von swisstopo"
               >
                 Wanderkarte
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                data-base="gelaende"
+                title="Luftbild mit Relief"
+              >
+                Luftbild
               </button>
             </div>
             <button

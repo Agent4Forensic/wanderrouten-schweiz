@@ -1,4 +1,5 @@
 import type { RasterDEMSourceSpecification, StyleSpecification } from "maplibre-gl";
+import { maskLayers, maskSourceData, PAPER_COLOR } from "./mask";
 import { overlayLayers, SWISS_GLYPHS, SWISSBASE_TILES } from "./overlays";
 
 /** swisstopo WMTS in Web-Mercator (EPSG:3857). Free use under OGD terms, attribution required. */
@@ -69,16 +70,18 @@ export function createStyle(): StyleSpecification {
         url: SWISSBASE_TILES,
         attribution: SWISSTOPO_ATTR,
       },
+      // grey wash abroad, paper outside the map sheet, Swiss border (swissBOUNDARIES3D)
+      mask: { type: "geojson", data: maskSourceData(), attribution: SWISSTOPO_ATTR },
     },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#e9ece6" } },
+      { id: "bg", type: "background", paint: { "background-color": PAPER_COLOR } },
       {
         id: "landeskarte",
         type: "raster",
         source: "landeskarte",
         layout: { visibility: "none" },
       },
-      { id: "luftbild", type: "raster", source: "luftbild" },
+      { id: "luftbild", type: "raster", source: "luftbild", layout: { visibility: "none" } },
       {
         id: "wanderwege",
         type: "raster",
@@ -104,13 +107,14 @@ export function createStyle(): StyleSpecification {
           "hillshade-accent-color": "rgba(20, 24, 30, 0.15)",
         },
       },
+      ...maskLayers(),
       ...overlayLayers(),
     ],
     // alpine sky: deep blue zenith, pale hazy horizon, aerial perspective on distant ranges
     sky: {
       "sky-color": "#5f97cf",
-      "horizon-color": "#dfe9f2",
-      "fog-color": "#d9e3ea",
+      "horizon-color": "#e6edf2",
+      "fog-color": "#e4e8e6",
       "sky-horizon-blend": 0.75,
       "horizon-fog-blend": 0.55,
       "fog-ground-blend": 0.6,

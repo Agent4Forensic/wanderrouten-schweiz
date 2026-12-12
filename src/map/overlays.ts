@@ -78,11 +78,11 @@ const roadWidth = (k: number) => [
   ["exponential", 1.6],
   ["zoom"],
   7,
-  ["match", ["get", "class"], ["motorway", "trunk"], 1.2 * k, "primary", 0.6 * k, 0],
+  ["match", ["get", "class"], ["motorway", "trunk"], 0.7 * k, "primary", 0.35 * k, 0],
   11,
-  ["match", ["get", "class"], ["motorway", "trunk"], 2.6 * k, "primary", 1.8 * k, 0.9 * k],
+  ["match", ["get", "class"], ["motorway", "trunk"], 1.6 * k, "primary", 1.1 * k, 0.6 * k],
   15,
-  ["match", ["get", "class"], ["motorway", "trunk"], 7 * k, "primary", 5 * k, 3.5 * k],
+  ["match", ["get", "class"], ["motorway", "trunk"], 4.5 * k, "primary", 3.2 * k, 2.2 * k],
 ];
 
 /** Vector layers; colours are set per base map by {@link styleOverlaysFor}. */
@@ -155,7 +155,7 @@ export function overlayLayers(): Layer[] {
       minzoom: 8,
       filter: ["all", isRail, notTunnel, ["!=", ["get", "service"], "yard"]],
       paint: {
-        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.2, 12, 4, 16, 7],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.6, 12, 2.8, 16, 5],
       },
     }),
     L({
@@ -166,7 +166,7 @@ export function overlayLayers(): Layer[] {
       minzoom: 8,
       filter: ["all", isRail, notTunnel, ["!=", ["get", "service"], "yard"]],
       paint: {
-        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.1, 12, 2, 16, 3.5],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 12, 1.3, 16, 2.4],
       },
     }),
     L({
@@ -343,25 +343,35 @@ export function styleOverlaysFor(map: MlMap, base: BaseKind): void {
     set(id, "text-color", text);
     set(id, "text-halo-color", halo);
   }
-  set("ov-water-label", "text-color", aerial ? "#cfe8ff" : "#1d5fa8");
-  set("ov-water", "line-color", aerial ? "#5fb4ff" : "#3a86d4");
-  set("ov-water", "line-opacity", aerial ? 0.9 : 0.85);
-  set("ov-road-casing", "line-color", aerial ? "rgba(20, 20, 20, 0.55)" : "#a89f8c");
-  set("ov-road", "line-color", [
-    "match",
-    ["get", "class"],
-    ["motorway", "trunk"],
-    "#f2a93b",
-    "primary",
-    "#f7dd8a",
-    "#ffffff",
-  ]);
-  set("ov-rail-casing", "line-color", aerial ? "rgba(255, 255, 255, 0.9)" : "#ffffff");
-  set("ov-rail", "line-color", aerial ? "#d6262f" : "#2d2d2d");
-  set("ov-rail", "line-dasharray", aerial ? [1, 0] : [3, 3]);
-  set("ov-aerialway", "line-color", aerial ? "#ffffff" : "#3d3d3d");
+  set("ov-water-label", "text-color", aerial ? "#cfe8ff" : "#2c6aa8");
+  set("ov-water", "line-color", aerial ? "#5fb4ff" : "#5d9fd6");
+  set("ov-water", "line-opacity", aerial ? 0.9 : 0.8);
+  // lakes in one piece (also across the border); tone per map
+  set(
+    "lakes",
+    "fill-color",
+    base === "plan" ? "#c4dced" : base === "wanderkarte" ? "#a9d0ee" : "#6f9cbd",
+  );
+  set("lakes", "fill-outline-color", aerial ? "#5d8bab" : "#93bedf");
+  // roads and railways stay in the background: thin, muted, no signal colours (focus = routes)
+  set(
+    "ov-road-casing",
+    "line-color",
+    aerial ? "rgba(20, 20, 20, 0.3)" : "rgba(120, 112, 98, 0.35)",
+  );
+  set("ov-road", "line-color", aerial ? "rgba(255, 255, 255, 0.55)" : "#fbfaf6");
+  set("ov-road", "line-opacity", aerial ? 1 : 0.9);
+  set(
+    "ov-rail-casing",
+    "line-color",
+    aerial ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.8)",
+  );
+  set("ov-rail", "line-color", aerial ? "rgba(255, 255, 255, 0.75)" : "#7d817e");
+  set("ov-rail", "line-dasharray", aerial ? [1, 0] : [3, 2]);
+  set("ov-aerialway", "line-color", aerial ? "rgba(255, 255, 255, 0.75)" : "#8a8e8b");
   set("ov-station", "circle-color", "#ffffff");
-  set("ov-station", "circle-stroke-color", aerial ? "#d6262f" : "#2d2d2d");
+  set("ov-station", "circle-stroke-color", aerial ? "#6b6b6b" : "#7d817e");
+  set("ov-station-label", "text-color", aerial ? "#ffffff" : "#5c615e");
   set("ov-peak", "circle-color", aerial ? "#ffffff" : "#3b3b3b");
 }
 
@@ -401,6 +411,7 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
     }
     for (const l of style.layers) {
       if (l.type === "symbol" || l.type === "background") continue;
+      if (l.id.startsWith("boundary")) continue;
       const paint = (l as { paint?: Record<string, unknown> }).paint ?? {};
       if (Object.keys(paint).some((k) => k.includes("pattern"))) continue;
       const layer = {
@@ -410,6 +421,13 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
         layout: { ...((l as { layout?: object }).layout ?? {}), visibility: "none" },
       } as Layer;
       map.addLayer(layer, beforeId);
+      if (layer.type === "line" && /public_transport|aerialway/.test(l.id)) {
+        // railways: grey instead of signal red, routes stay the strongest colour
+        map.setPaintProperty(layer.id, "line-color", "#9a9e9b");
+        map.setPaintProperty(layer.id, "line-opacity", 0.7);
+      } else if (layer.type === "line" && /road|l1_|l2_/.test(l.id)) {
+        map.setPaintProperty(layer.id, "line-opacity", 0.55);
+      }
     }
     return true;
   } catch {
