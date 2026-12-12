@@ -60,14 +60,12 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       wählen (oben starten und bergab laufen, wenn das entspannter ist, z. B. mit Bergbahn hinauf). Parkplätze an
       Start und Ziel (OSM), echte Fahrplan- und Fahrzeiten; Empfehlung mit Begründung (weniger Aufstieg, kürzere
       Gesamtzeit, letzte Verbindung zurück).
-- [ ] **Routen sauber zeichnen** (Agent startet, sobald ein Rechenplatz frei ist). Gemessen 2026-12-12:
-  - Die Übersichtslinien (`data/tracks-overview.geojson`) sind stark vereinfacht: bei 991 von 998 Routen
-    Einzelstücke über 300 m, bis 2,6 km – das sind die geraden Kanten beim Reinzoomen.
-  - 101 Routen liegen zu über 80 % auf anderen Katalogrouten (Etappe und Gesamtroute, Relation und geroutete
-    Variante, z. B. Hardergrat / Brienzergratweg); leicht versetzt gezeichnet wirkt das doppelt.
-  - Lösung: Übersicht in Zoomstufen (grob für weit draussen, fein ab Zoom ~10); gemeinsam genutzte Wegstücke nur
-    einmal zeichnen, auf das offizielle Wegnetz (swissTLM3D) eingerastet; Klick auf ein Stück zeigt alle Routen
-    darauf; die gewählte Route bleibt hervorgehoben von A nach B.
+- [x] **Routen sauber zeichnen** (2026-12-12, DECISIONS Nr. 72): Übersicht in zwei Zoomstufen (grob bis z10, fein
+      ab z10), auf swissTLM3D eingerastet. Gemeinsame Wegstücke einmal gezeichnet (8'514 Stücke, davon 1'672 von
+      mehreren Routen genutzt). Klick auf ein gemeinsames Stück listet die Routen. Die gewählte Route liegt obenauf
+      von A nach B. Die Vereinfachung erzeugt keine geraden Stücke über 300 m mehr. Es bleiben gerade swissTLM3D-Wege
+      und 47 OSM-Stücke in ungeprüften Abschnitten.
+  - [ ] Im echten Browser bzw. in der Desktop-App durchklicken: Hover, Klickliste, Touch, Filter.
 
 ## Eine Karte, realistisch und taktisch (Vision Jan, 2026-12-12)
 
@@ -104,12 +102,11 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     Bergstation, Höhen, Fahrzeit falls bekannt, Website und Fahrplan.
   - Quellen: OSM-Tags, Haltestellenliste und Fahrplan (opentransportdata.swiss, transport.opendata.ch).
   - Saison- und Betriebszeiten nur anzeigen, wenn die Quelle sie liefert, sonst „ungeprüft“.
-- [ ] **Routen exakt auf die Wege der Karte legen** (Parser für alle hinterlegten Routen)
-  - Jede Route wird an die Weg-Geometrie der Karte gebunden: swissTLM3D-Wanderwege und die Wege der swisstopo-
-    Vektorkacheln. Die Linie liegt dann genau auf dem gezeichneten Pfad statt daneben.
-  - Die Darstellung folgt der Wegart: Pfad gestrichelt, Fahrweg durchgezogen, Wegkategorie farblich.
-  - Abschnitte ohne passenden Weg werden markiert, nie geraten.
-  - Hängt zusammen mit „Routen sauber zeichnen“; Ergebnis lokal speichern, nur einmal rechnen.
+- [x] **Routen exakt auf die Wege der Karte legen** (2026-12-12, DECISIONS Nr. 72): `python -m pipeline.snap`.
+      998 Routen eingerastet, 95,9 % der km zugeordnet, Rest grau gepunktet „ungeprüft“. Darstellung nach
+      Wegkategorie: Wanderweg durchgezogen, Berg- und Alpinwanderweg gestrichelt.
+  - [ ] Offen: „Pfad gestrichelt, Fahrweg durchgezogen“ braucht die Wegart (swissTLM3D `objektart`). Sie ist nicht
+        im Graph; dafür muss das Kachelformat erweitert werden (betrifft „Eigene Route“).
 - [ ] **Zoomen ohne Ruckeln, mit Rust wo es hilft**
   - Messen, wo es hakt: Bildaufbau im WebView, Kacheln laden oder dekodieren, Gelände.
   - Rust: Kacheln lokal aus MBTiles/PMTiles in Mikrosekunden liefern, Höhen- und Vektorkacheln vorab bauen

@@ -1,4 +1,5 @@
 import type { Place, Route, TrackFeature } from "../types";
+import { fromLegacy, isOverviewData, type OverviewData } from "../map/overview";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
 const BASE = "./data/";
@@ -13,10 +14,32 @@ export const loadRoutes = () => getJson<Route[]>("routes.json");
 
 export const loadPlaces = () => getJson<Place[]>("places.json");
 
-export const loadOverview = () =>
-  getJson<GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, { id: string }>>(
-    "tracks-overview.geojson",
+/**
+ * Overview lines snapped onto the hiking network (pipeline/snap.py): coarse first (zoomed out),
+ * the fine file later from zoom 10. Without them (snap step not run) the old per-route overview.
+ */
+export async function loadOverview(): Promise<OverviewData> {
+  try {
+    const d = await getJson<unknown>("overview-coarse.geojson");
+    if (isOverviewData(d)) return d;
+  } catch {
+    // fall through to the old file
+  }
+  return fromLegacy(
+    await getJson<
+      GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, { id: string }>
+    >("tracks-overview.geojson"),
   );
+}
+
+export async function loadOverviewFine(): Promise<OverviewData | null> {
+  try {
+    const d = await getJson<unknown>("overview-fine.geojson");
+    return isOverviewData(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
 
 const trackCache = new Map<string, Promise<TrackFeature>>();
 

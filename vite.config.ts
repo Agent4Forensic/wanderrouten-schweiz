@@ -13,7 +13,14 @@ function copyData(): Plugin {
     closeBundle() {
       const out = resolve(import.meta.dirname, "dist/data");
       mkdirSync(resolve(out, "tracks"), { recursive: true });
-      for (const f of ["routes.json", "tracks-overview.geojson", "places.json"]) {
+      const files = [
+        "routes.json",
+        "tracks-overview.geojson",
+        "overview-coarse.geojson",
+        "overview-fine.geojson",
+        "places.json",
+      ];
+      for (const f of files) {
         const src = resolve(import.meta.dirname, "data", f);
         if (existsSync(src)) cpSync(src, resolve(out, f));
       }

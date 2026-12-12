@@ -7,7 +7,19 @@ import type {
   MapGeoJSONFeature,
 } from "maplibre-gl";
 import { getState, routeById, setState, subscribe, type State } from "../state/store";
-import { loadTrack } from "../data/load";
+import { loadOverviewFine, loadTrack } from "../data/load";
+import {
+  CAT_COLOR,
+  CAT_DASH,
+  CAT_LABEL,
+  hiddenPieces,
+  indexOverview,
+  routesOnPiece,
+  selectedLines,
+  type OverviewData,
+  type OverviewIndex,
+  type PieceCat,
+} from "./overview";
 import { prefetchRoute } from "./tilecache";
 import { ownMode } from "../ownroute/mode";
 import { hourMarks } from "../logic/hikingtime";
@@ -25,10 +37,6 @@ import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
 import type { Profile, Route, Sac, TrackFeature } from "../types";
 
-type Overview = GeoJSON.FeatureCollection<
-  GeoJSON.LineString | GeoJSON.MultiLineString,
-  { id: string }
->;
 type FC = GeoJSON.FeatureCollection;
 
 export const OSM_ATTRIBUTION =
@@ -49,11 +57,13 @@ const OUTER_RING: [number, number][] = [
   [0, 40],
 ];
 
-/** Zoom plan for ~1'000 routes (see DECISIONS): clusters ≤ z8, single starts from z9, lines from z8. */
+/** Zoom plan for ~1'000 routes (see DECISIONS): clusters ≤ z8, single starts from z9, lines from z8;
+ * the overview switches from the coarse to the fine (snapped) geometry from z10. */
 export const ZOOM = {
   clusterMax: 8,
   linesFrom: 8,
   startsTo: 13,
+  fineFrom: 10,
 } as const;
 
 /** Our layers, bottom → top. The selected route and its POIs are always drawn on top. */
@@ -69,6 +79,7 @@ const L = {
   hoverStart: "hover-start",
   selCasing: "sel-casing",
   selLine: "sel-line",
+  selDashed: "sel-line-dashed",
   pois: "sel-pois",
   cursor: "profile-cursor",
 } as const;
@@ -83,8 +94,16 @@ let popup: maplibregl.Popup | null = null;
 let markers: maplibregl.Marker[] = [];
 let placeMarker: maplibregl.Marker | null = null;
 let selToken = 0;
-/** ids currently hidden by the filters (feature-state "h" on the line source) */
-let hidden = new Set<string>();
+/** overview pieces (shared stretches of path) and the routes on them */
+let ovIx: OverviewIndex | null = null;
+/** route ids shown by the filters */
+let visibleIds = new Set<string>();
+/** overview pieces hidden by the filters (feature-state "h" on the line source) */
+let hidden = new Set<number>();
+/** piece under the mouse (feature-state "hover"), and the pieces of the hovered route */
+let hoverPiece: number | null = null;
+let hoverRoutePieces: number[] = [];
+let piecePopup: maplibregl.Popup | null = null;
 
 const sacColor = (s: Sac | null): string => (s ? SAC_COLOR[s] : SAC_UNKNOWN_COLOR);
 
@@ -124,13 +143,37 @@ const zoomWidthHover = (
   hoverCase(z15 + on, z15 + off),
 ];
 
-/** Line opacity: 0 for filtered-out routes, dimmed when another route is selected. */
+/** Line opacity: 0 for pieces without a visible route, dimmed while a route is selected (the
+ * selected route is drawn on top in full). */
 const lineOpacity = (selId: string | null, base: number): ExpressionSpecification => [
   "case",
   ["boolean", ["feature-state", "h"], false],
   0,
-  selId ? ["case", ["==", ["get", "id"], selId], base, base * 0.18] : base,
+  selId ? base * 0.18 : base,
 ];
+
+const catColor = [
+  "match",
+  ["get", "c"],
+  0,
+  CAT_COLOR[0],
+  1,
+  CAT_COLOR[1],
+  2,
+  CAT_COLOR[2],
+  CAT_COLOR[-1],
+] as ExpressionSpecification;
+
+/** data-driven dash: Bergwanderweg/Alpinwanderweg dashed like the map, unchecked stretches dotted */
+const catDash = [
+  "match",
+  ["get", "c"],
+  1,
+  ["literal", CAT_DASH[1]],
+  2,
+  ["literal", CAT_DASH[2]],
+  ["literal", CAT_DASH[-1]],
+] as unknown as ExpressionSpecification;
 
 /** Start points of the visible routes (clustered source; rebuilt on filter change). */
 function startsFC(routes: Route[]): FC {
@@ -180,23 +223,11 @@ function clusterImage(map: MlMap, id: string): void {
     );
 }
 
-export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTMLElement): void {
+export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: HTMLElement): void {
   mapRef = map;
-  const routes = getState().routes;
-  const byId = new Map(routes.map((r) => [r.id, r]));
-  // colour + routed flag as properties: no giant match expression for thousands of routes
-  const lines: FC = {
-    type: "FeatureCollection",
-    features: overview.features
-      .filter((f) => byId.has(f.properties.id))
-      .map((f) => {
-        const r = byId.get(f.properties.id)!;
-        return {
-          ...f,
-          properties: { id: r.id, c: sacColor(r.sac), m: r.track_method === "routed" ? 1 : 0 },
-        };
-      }),
-  };
+  ovIx = indexOverview(overview);
+  // one feature per stretch of path (shared by several routes: drawn once), category as property
+  const lines: FC = { type: "FeatureCollection", features: overview.features };
 
   map.setMissingStyleImageResolver((id) => {
     if (id.startsWith("cl-")) clusterImage(map, id);
@@ -206,8 +237,8 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
   map.addSource("routes", {
     type: "geojson",
     data: lines,
-    promoteId: "id",
-    attribution: OSM_ATTRIBUTION,
+    promoteId: "i",
+    attribution: `${OSM_ATTRIBUTION} · Wegnetz © swisstopo (swissTLM3D)`,
   });
   map.addSource("route-starts", {
     type: "geojson",
@@ -254,6 +285,8 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
       "line-width": zoomWidthHover(BASE_W, 5, 3),
     },
   });
+  // Wanderweg solid; Bergwanderweg / Alpinwanderweg dashed, unchecked stretches dotted
+  // (layer ids kept: the "Eigene Route" planner hides them by id)
   for (const [id, dashed] of [
     [L.line, false],
     [L.dashed, true],
@@ -263,13 +296,13 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
       type: "line",
       source: "routes",
       minzoom: ZOOM.linesFrom,
-      filter: ["==", ["get", "m"], dashed ? 1 : 0],
+      filter: dashed ? ["!=", ["get", "c"], 0] : ["==", ["get", "c"], 0],
       layout: lineLayout,
       paint: {
-        "line-color": ["get", "c"],
+        "line-color": catColor,
         "line-width": zoomWidthHover(BASE_W, 2, 0),
         "line-opacity": lineOpacity(null, 1),
-        ...(dashed ? { "line-dasharray": [1.6, 1.2] } : {}),
+        ...(dashed ? { "line-dasharray": catDash } : {}),
       },
     });
   }
@@ -336,12 +369,26 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     layout: lineLayout,
     paint: { "line-color": CASING, "line-width": zoomWidth(7, 9, 11), "line-opacity": 0.95 },
   });
+  // selected route A → B on the paths of the map: colour and dash by swissTLM3D category
   map.addLayer({
     id: L.selLine,
     type: "line",
     source: "sel-track",
+    filter: ["==", ["get", "c"], 0],
     layout: lineLayout,
-    paint: { "line-color": SAC_UNKNOWN_COLOR, "line-width": zoomWidth(4, 5, 7) },
+    paint: { "line-color": catColor, "line-width": zoomWidth(4, 5, 7) },
+  });
+  map.addLayer({
+    id: L.selDashed,
+    type: "line",
+    source: "sel-track",
+    filter: ["!=", ["get", "c"], 0],
+    layout: lineLayout,
+    paint: {
+      "line-color": catColor,
+      "line-width": zoomWidth(4, 5, 7),
+      "line-dasharray": catDash,
+    },
   });
   const poiMatch = [
     "match",
@@ -442,9 +489,8 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     const key = visible.length + ":" + visible.map((r) => r.id).join("|");
     if (key === visKey) return;
     visKey = key;
-    const show = new Set(visible.map((r) => r.id));
-    const nextHidden = new Set<string>();
-    for (const r of s.routes) if (!show.has(r.id)) nextHidden.add(r.id);
+    visibleIds = new Set(visible.map((r) => r.id));
+    const nextHidden = ovIx ? hiddenPieces(ovIx, visibleIds) : new Set<number>();
     for (const id of hidden)
       if (!nextHidden.has(id)) map.setFeatureState({ source: "routes", id }, { h: false });
     for (const id of nextHidden)
@@ -452,12 +498,16 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     hidden = nextHidden;
     src("route-starts")?.setData(startsFC(visible));
   };
-  const applyHover = (id: string | null, prev: string | null) => {
-    if (prev) map.setFeatureState({ source: "routes", id: prev }, { hover: false });
-    if (id) map.setFeatureState({ source: "routes", id }, { hover: true });
+  const applyHover = (id: string | null) => {
+    for (const p of hoverRoutePieces)
+      if (p !== hoverPiece) map.setFeatureState({ source: "routes", id: p }, { hover: false });
+    const ri = id != null ? ovIx?.routeIndex.get(id) : undefined;
+    hoverRoutePieces = ri != null ? (ovIx?.piecesOfRoute[ri] ?? []) : [];
+    for (const p of hoverRoutePieces)
+      map.setFeatureState({ source: "routes", id: p }, { hover: true });
     const r = id ? routeById(id) : undefined;
     src("hover-start")?.setData(
-      r?.start && !hidden.has(r.id)
+      r?.start && visibleIds.has(r.id)
         ? {
             type: "FeatureCollection",
             features: [
@@ -474,6 +524,7 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
   const applySelectionDim = (id: string | null) => {
     map.setPaintProperty(L.line, "line-opacity", lineOpacity(id, 1));
     map.setPaintProperty(L.dashed, "line-opacity", lineOpacity(id, 1));
+    piecePopup?.remove();
     map.setPaintProperty(L.casing, "line-opacity", lineOpacity(id, 0.8));
     map.setPaintProperty(L.starts, "circle-opacity", id ? 0.25 : 1);
     map.setPaintProperty(L.starts, "circle-stroke-opacity", id ? 0.25 : 1);
@@ -482,9 +533,25 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     map.setPaintProperty(L.clusters, "text-opacity", id ? 0.35 : 1);
   };
 
+  // fine geometry from zoom 10: loaded once, then used at every zoom (MapLibre simplifies per tile)
+  let fineAsked = false;
+  const loadFine = () => {
+    if (fineAsked || map.getZoom() < ZOOM.fineFrom) return;
+    fineAsked = true;
+    void loadOverviewFine().then((fine) => {
+      if (!fine || !ovIx || fine.features.length !== ovIx.data.features.length) return;
+      ovIx = indexOverview(fine);
+      src("routes")?.setData({ type: "FeatureCollection", features: fine.features });
+      // feature-state survives setData; set it again in case the source was re-created
+      for (const id of hidden) map.setFeatureState({ source: "routes", id }, { h: true });
+    });
+  };
+  map.on("zoomend", loadFine);
+  loadFine();
+
   const s0 = getState();
   applyFilter(s0);
-  applyHover(s0.hoverId, null);
+  applyHover(s0.hoverId);
   applySelectionDim(s0.selectedId);
   applyStartArea(s0, false);
   void select(s0.selectedId);
@@ -502,7 +569,7 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     }
     if (s.filters.start !== prev.filters.start || s.filters.radiusKm !== prev.filters.radiusKm)
       applyStartArea(s, true);
-    if (s.hoverId !== prev.hoverId) applyHover(s.hoverId, prev.hoverId);
+    if (s.hoverId !== prev.hoverId) applyHover(s.hoverId);
     if (s.selectedId !== prev.selectedId) {
       applySelectionDim(s.selectedId);
       void select(s.selectedId);
@@ -643,13 +710,7 @@ async function select(id: string | null): Promise<void> {
   selTrack = track;
   selProfile = track.properties.profile ? walkedProfile(track.properties.profile, route) : null;
   selBounds = trackBounds(track);
-  map.setPaintProperty(L.selLine, "line-color", sacColor(route.sac));
-  map.setPaintProperty(
-    L.selLine,
-    "line-dasharray",
-    route.track_method === "routed" ? [1.6, 1.2] : undefined,
-  );
-  src("sel-track")?.setData({ type: "FeatureCollection", features: [track as GeoJSON.Feature] });
+  src("sel-track")?.setData(selectedLines(track));
   src("sel-pois")?.setData({
     type: "FeatureCollection",
     features: (track.properties.pois ?? []).map((p, i) => ({
@@ -847,18 +908,37 @@ function wireInteraction(map: MlMap): void {
     const layers = [L.pois, L.clusters, L.starts, L.hit].filter((l) => map.getLayer(l));
     return map
       .queryRenderedFeatures(pt, { layers })
-      .find((f) => !(f.layer.id === L.hit && hidden.has(String(f.properties.id))));
+      .find((f) => !(f.layer.id === L.hit && hidden.has(Number(f.properties.i))));
+  };
+  /** visible routes on an overview piece (catalogue order) */
+  const pieceRoutes = (f: MapGeoJSONFeature): string[] =>
+    ovIx ? routesOnPiece(ovIx, Number(f.properties.g), visibleIds) : [];
+  const setHoverPiece = (i: number | null) => {
+    if (i === hoverPiece) return;
+    if (hoverPiece != null && !hoverRoutePieces.includes(hoverPiece))
+      map.setFeatureState({ source: "routes", id: hoverPiece }, { hover: false });
+    hoverPiece = i;
+    if (i != null) map.setFeatureState({ source: "routes", id: i }, { hover: true });
   };
   map.on("mousemove", (e) => {
     if (ownMode.active) return; // the "Eigene Route" planner owns the map
     const f = pick(e.point);
     canvas.style.cursor = f ? "pointer" : "";
-    const id =
-      f && f.layer.id !== L.pois && f.layer.id !== L.clusters ? String(f.properties.id) : null;
+    let id: string | null = null;
+    if (f?.layer.id === L.hit) {
+      // a stretch used by one route highlights that route; a shared one only itself
+      const ids = pieceRoutes(f);
+      id = ids.length === 1 ? ids[0] : null;
+      setHoverPiece(ids.length > 1 ? Number(f.properties.i) : null);
+    } else {
+      setHoverPiece(null);
+      if (f && f.layer.id === L.starts) id = String(f.properties.id);
+    }
     if (id !== getState().hoverId) setState({ hoverId: id });
   });
   map.on("mouseout", () => {
     canvas.style.cursor = "";
+    setHoverPiece(null);
     if (getState().hoverId) setState({ hoverId: null });
   });
   // a click on empty map deselects the route – unless it only closed a POI popup
@@ -889,13 +969,74 @@ function wireInteraction(map: MlMap): void {
       });
       return;
     }
+    if (f.layer.id === L.hit) {
+      const ids = pieceRoutes(f);
+      if (ids.length > 1) {
+        openPiecePopup(e.lngLat, Number(f.properties.c) as PieceCat, ids);
+        return;
+      }
+      if (ids.length === 1 && ids[0] !== getState().selectedId) setState({ selectedId: ids[0] });
+      return;
+    }
     const id = String(f.properties.id);
     if (id !== getState().selectedId) setState({ selectedId: id });
   });
 }
 
-const LINE_SVG = (dash: boolean) =>
-  `<svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4"${dash ? ' stroke-dasharray="6 4"' : ""}/></svg>`;
+/** Shared stretch of path: list the routes on it; choosing one selects it. */
+function openPiecePopup(at: maplibregl.LngLat, cat: PieceCat, ids: string[]): void {
+  const map = mapRef;
+  if (!map) return;
+  piecePopup?.remove();
+  const box = document.createElement("div");
+  box.className = "piece-popup";
+  const head = document.createElement("p");
+  head.className = "piece-popup-head";
+  head.textContent = `${ids.length} Routen auf diesem Wegstück`;
+  const kind = document.createElement("p");
+  kind.className = "piece-popup-kind";
+  kind.textContent = CAT_LABEL[cat];
+  const list = document.createElement("ul");
+  list.className = "piece-popup-list";
+  for (const id of ids) {
+    const r = routeById(id);
+    if (!r) continue;
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const name = document.createElement("span");
+    name.className = "piece-popup-name";
+    name.textContent = r.name;
+    const meta = document.createElement("span");
+    meta.className = "piece-popup-meta";
+    meta.textContent = [
+      r.distance_km != null ? `${r.distance_km.toFixed(1).replace(".", ",")} km` : null,
+      r.sac,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    btn.append(name, meta);
+    btn.addEventListener("click", () => {
+      piecePopup?.remove();
+      setState({ selectedId: id });
+    });
+    li.append(btn);
+    list.append(li);
+  }
+  box.append(head, kind, list);
+  piecePopup = new maplibregl.Popup({ maxWidth: "300px", offset: 8, focusAfterOpen: true })
+    .setLngLat(at)
+    .setDOMContent(box)
+    .addTo(map);
+  piecePopup
+    .getElement()
+    .querySelector(".maplibregl-popup-close-button")
+    ?.setAttribute("aria-label", "Liste schliessen");
+}
+
+/** legend sample: dash pattern in line widths (stroke-width 3), like the map layer */
+const LINE_SVG = (dash: number[] | null, color: string) =>
+  `<svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:${color}"${dash ? ` stroke-dasharray="${dash.map((v) => Math.max(0.1, v * 3)).join(" ")}"` : ""}/></svg>`;
 
 function renderLegend(el: HTMLElement): void {
   // collapsed by default on every screen: the map is the main view
@@ -907,7 +1048,7 @@ function renderLegend(el: HTMLElement): void {
       <svg class="icon legend-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <div class="legend-body" id="legend-body"${small ? " hidden" : ""}>
-      <p class="legend-head" id="legend-sac">SAC-Wanderskala</p>
+      <p class="legend-head" id="legend-sac">SAC-Wanderskala (Startpunkte)</p>
       <ul class="legend-list" aria-labelledby="legend-sac">
         ${sacs
           .map(
@@ -917,10 +1058,11 @@ function renderLegend(el: HTMLElement): void {
           .join("")}
         <li><span class="legend-swatch" style="background:${SAC_UNKNOWN_COLOR}"></span>ohne Angabe</li>
       </ul>
-      <p class="legend-head" id="legend-style">Verlauf (ab Zoom ${ZOOM.linesFrom})</p>
+      <p class="legend-head" id="legend-style">Verlauf (ab Zoom ${ZOOM.linesFrom}, Wegnetz swissTLM3D)</p>
       <ul class="legend-list legend-styles" aria-labelledby="legend-style">
-        <li>${LINE_SVG(false)}OSM-Wanderroute</li>
-        <li>${LINE_SVG(true)}geroutet</li>
+        ${([0, 1, 2, -1] as PieceCat[])
+          .map((c) => `<li>${LINE_SVG(CAT_DASH[c], CAT_COLOR[c])}${CAT_LABEL[c]}</li>`)
+          .join("")}
       </ul>
       <p class="legend-head" id="legend-starts">Startpunkte</p>
       <ul class="legend-list legend-styles" aria-labelledby="legend-starts">

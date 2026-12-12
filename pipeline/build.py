@@ -14,7 +14,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-from . import catalog, osm_extract, scenery, trail_network
+from . import catalog, osm_extract, scenery, snap, trail_network
 from . import routes as routes_mod
 from .assemble import member_way_ids
 from .cantons import canton_at, region_for
@@ -349,6 +349,11 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     disp_stats = routes_mod.write_outputs(routes, feats, aerial)
     print(f"  Anzeige-Geometrie: {disp_stats}")
     cat_stats.update({f"anzeige_{k}": v for k, v in disp_stats.items()})
+    print("  Einrasten auf das Wanderwegnetz (swissTLM3D-Graph, DECISIONS Nr. 72)")
+    snap_stats = snap.run()
+    for k in ("snapped", "full", "matched_share_km", "share_median"):
+        if k in snap_stats:
+            cat_stats[f"eingerastet_{k}"] = snap_stats[k]
     for tag in scenery.TAGS:
         cat_stats[f"landschaft_{tag}"] = sum(1 for r in routes if tag in (r.get("scenery") or []))
     write_places(pois_all)

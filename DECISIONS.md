@@ -597,6 +597,80 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       (z. B. Seilbahn Kronberg). Jetzt nur noch Verbindungen des gewählten Tages; kommt keine rechtzeitig an, die
       erste des Tages mit Hinweis.
 
+72. **Routen auf das Wanderwegnetz eingerastet, gemeinsame Wegstücke einmal gezeichnet** (Wunsch Jan,
+    2026-12-12: „Routen einfach von A nach B, keine doppelten Linien, keine geraden Verbindungslinien“; „Parser,
+    der alle Routen auf die Wege der Karte legt – gestrichelte Wege werden gestrichelte Routen“).
+    - **Grundsatz (sicherheitsrelevant):** Gezeichnet wird nur, was im offiziellen Netz liegt oder im Track
+      steht. Keine Luftlinien über Lücken, keine erfundenen Umwege. Was sich nicht zuordnen lässt, bleibt in
+      der Originalgeometrie und ist markiert (grau gepunktet, „nicht dem Wanderwegnetz zugeordnet – ungeprüft“).
+      Distanz, Gehzeit, Profil und POIs kommen weiter aus dem begangenen Track (Nr. 62). Nur die Zeichnung ändert
+      sich.
+    - **Graph wiederverwendet:** `pipeline/snap.py` (`python -m pipeline.snap`, ≈ 30 s) liest die Kacheln von
+      Nr. 70 (`data/trailgraph/t/*.bin.gz`, swissTLM3D Stand 2026-07-28). Kein zweiter Graph.
+    - **Map-Matching entlang des Graphen (HMM/Viterbi), nicht Punkt-zum-nächsten-Weg:**
+      - Der begangene Track (`walked_geometry`, sonst `geometry`) wird abgetastet: jeder Stützpunkt und alle
+        ≤ 15 m dazwischen.
+      - Kandidaten: der nächste Punkt jeder Kante im Umkreis von 20 m.
+      - Kosten: Abstand zum Track (σ 8 m) und Unterschied zwischen Netzdistanz (begrenzter Dijkstra) und
+        Trackdistanz (β 10 m).
+      - Ein Übergang, der im Netz länger ist als 1,5 × Trackdistanz + 30 m, ist verboten. Die Kette bricht dann
+        ab, statt einen Umweg zu erfinden.
+      - Zugeordnete Stücke unter 45 m zählen nicht (Querungen eines Wegs).
+      - Lücken bis 60 m werden nur überbrückt, wenn der Netzweg höchstens 1,3 × + 20 m so lang ist wie der Track.
+      - Positionen ≤ 0,5 m an einem Knoten gelten als Knoten (keine Splitter zwischen Routen).
+    - **Je Route** (`data/tracks/<id>.geojson`, Eigenschaft `snapped`):
+      - Anteil zugeordnet, km je Kategorie, km Kletterpartie, km ungeprüft;
+      - die Linien zum Zeichnen, in Gehrichtung. Jedes Netzstück kommt nur einmal vor (Intervalle je Kante
+        zusammengeführt wie in Nr. 70). Hin und zurück auf demselben Weg ist also eine Linie.
+    - **Übersicht** (`data/overview-coarse.geojson` bis Zoom 10, `data/overview-fine.geojson` ab Zoom 10, einmal
+      nachgeladen):
+      - Jedes von Routen genutzte Netzstück ist ein Feature, geteilt dort, wo sich die Menge der Routen ändert.
+        Gleiche Stücke werden über Knoten verkettet, an denen nur sie enden.
+      - `g` verweist auf die Routengruppe (`groups` → `routes`).
+      - Grob: Douglas–Peucker 20 m, nie ein neues Teilstück über 280 m. Fein: Graphgeometrie (3 m).
+      - Filter blenden ein Stück erst aus, wenn keine seiner Routen sichtbar ist.
+      - Klick auf ein gemeinsames Stück öffnet die Liste „n Routen auf diesem Wegstück“; ein Klick dort wählt die
+        Route. Ein Stück mit nur einer Route wählt diese direkt.
+    - **Darstellung wie die Karte:**
+      - Wanderweg gelb, durchgezogen;
+      - Bergwanderweg rot, gestrichelt (auf weissem Rand: rot-weiss);
+      - Alpinwanderweg blau, gestrichelt;
+      - ungeprüft grau, gepunktet.
+      - Die gewählte Route liegt obenauf von A nach B, mit denselben Farben und Strichen.
+      - Die Linienfarbe nach SAC und die Strichelung für „geroutet“ entfallen. SAC bleibt bei den Startpunkten und
+        in der Legende („SAC-Wanderskala (Startpunkte)“).
+      - Die Ebenen-IDs bleiben gleich (`routes-line`, `routes-line-routed`, `routes-hit`): Der Planer „Eigene
+        Route“ blendet sie über diese IDs aus.
+    - **Ergebnis (2026-12-12, 998 Routen):**
+      - 998 Routen mit zugeordneten Abschnitten, 238 vollständig;
+      - 12'265 von 12'789 km zugeordnet (95,9 %), Median je Route 98,7 %, 873 Routen ≥ 90 %;
+      - 524 km bleiben ungeprüft, z. B. Hardergrat 7,4 km (der Grat ist in swissTLM3D kein Wanderweg, wie Nr. 64);
+      - Kontrolle: Die eingerastete Linie weicht höchstens 31 m vom Track ab (Median der Routen-Maxima ≈ 17 m).
+    - **Übersicht:**
+      - 8'514 Wegstücke statt 998 Routenlinien, davon 1'672 von mehreren Routen genutzt (831 Gruppen);
+      - grob 2,6 MB (gzip 0,6 MB), fein 6,3 MB (gzip 1,6 MB); bisher 1,3 MB;
+      - Tracks 32 → 38 MB.
+    - **Gerade Stücke über 300 m:**
+      - Bisher hatten 991 von 998 Routen solche Stücke, alle aus der Vereinfachung.
+      - Neu erzeugt die Vereinfachung keine mehr.
+      - Es bleiben gerade Linien, die schon in swissTLM3D gerade sind (452 Teilstücke in der Übersicht, 215
+        Routen, z. B. Strassen im Talboden; auf 3 m genau).
+      - Dazu kommen 47 Teilstücke aus dem OSM-Track in ungeprüften Abschnitten (30 Routen). Sie sind grau gepunktet
+        und nicht verändert.
+    - **Cache:** `pipeline/cache/tlm/snap_results.json.gz`, Schlüssel = Track + Graphversion + `SNAP_ALGO`. Der
+      Build (`pipeline/build.py`) ruft den Schritt nach `write_outputs` auf.
+    - **Grenzen:**
+      - Ein nicht signalisierter Pfad, der höchstens 20 m neben einem swissTLM3D-Weg parallel läuft, wird auf diesen
+        gelegt. Der Track wird dann mit der Kategorie dieses Wegs gezeichnet.
+      - Die Wegart (Pfad/Fahrweg) ist nicht im Graph. Gestrichelt wird nach Wegkategorie, nicht nach Wegbreite.
+      - Kletterpartien sind markiert (`k`), aber nicht eigens gezeichnet.
+    - **Tests:**
+      - pytest `test_snap.py`: Versatz → auf dem Weg, Kategorien, Lücke behält Originalpunkte, kein Umweg,
+        Querung zählt nicht, hin und zurück einmal, gemeinsame Stücke einmal mit Routenliste, Verkettung,
+        Vereinfachung ohne lange Stücke, ausserhalb des Netzes unverändert, Cache, echte Übersicht.
+      - Vitest `overview.test.ts`: Index, Ausblenden erst ohne sichtbare Route, Routen je Stück, altes Format,
+        gewählte Route aus `snapped`, Rückfall, Strichmuster, echte Daten.
+
 73. **Desktop-Lücken aus dem Planer geschlossen** (Wunsch Jan, 2026-12-12; ergänzt Nr. 69 und 70).
     - **Eigene Routen in `user.db`:** Migration 2 legt `own_route(id, pos, name, created, data, updated_at)`
       an; `data` ist das JSON-Objekt aus `src/state/ownroutes.ts` (der Planer bestimmt die Form, Rust prüft

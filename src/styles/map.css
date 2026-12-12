@@ -114,3 +114,52 @@
     margin-bottom: 34px;
   }
 }
+
+/* shared stretch of path on the overview: list of the routes on it */
+.piece-popup p {
+  margin: 0;
+}
+.piece-popup-head {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--c-text);
+}
+.piece-popup-kind {
+  margin-bottom: 6px !important;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.piece-popup-list {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.piece-popup-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: inherit;
+  color: var(--c-text);
+}
+.piece-popup-list button:hover,
+.piece-popup-list button:focus-visible {
+  background: var(--c-surface-2);
+}
+.piece-popup-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.piece-popup-meta {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
