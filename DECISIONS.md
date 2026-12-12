@@ -240,6 +240,14 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - „Route in 3D ansehen“ blickt vom Tal zum Berg (vom tiefsten zum höchsten Punkt des Profils). Lange Grat-
       oder Talrouten zeigt die Kamera von der Seite. Das Zentrum wird auf Geländehöhe angehoben.
     - Ohne Bewegung bei `prefers-reduced-motion`.
+49. **Realistischeres 3D** (Wunsch Jan, 2026-12-12: „ich erkenne einen Berg, der sieht realistisch aus“).
+    - Beim Einschalten von 3D wechselt die Karte automatisch aufs swisstopo-Luftbild. Die Landeskarten-
+      Beschriftung würde auf den Hängen verzerrt. Beim Ausschalten kommt die vorherige Karte zurück.
+    - Weiche, mehrseitig beleuchtete Schattierung über dem Luftbild, damit Grate und Rinnen plastisch wirken.
+    - Höhenmodell bis Zoom 15 statt 13: beim Hineinzoomen lädt das Relief feiner nach.
+    - Überhöhung 1,15 statt 1,4, also nahe an den echten Proportionen; Neigung 65° (bis 85° möglich).
+    - Alpiner Himmel mit Dunst zum Horizont; ferne Ketten verblassen.
+    - Namen (swissNAMES3D) nur im flachen Luftbild, in 3D nicht (gestreckt).
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

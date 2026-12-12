@@ -12,8 +12,9 @@ export const prefersReducedMotion = (): boolean =>
 /** Zoom range: country overview (≈ z7) down to the native detail of the Landeskarte (z18). */
 export const MIN_ZOOM = 5.5;
 export const MAX_ZOOM = 18.5;
-export const PITCH_3D = 60;
-export const EXAGGERATION_3D = 1.4;
+export const PITCH_3D = 65;
+/** close to reality: a light boost only, so mountains keep their true proportions */
+export const EXAGGERATION_3D = 1.15;
 
 /** "Schweiz zeigen": back to the full country view (keeps pitch 0 in 2D). */
 class HomeControl implements maplibregl.IControl {
@@ -53,7 +54,7 @@ export function createMap(container: HTMLElement): MlMap {
     ],
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
-    maxPitch: 75,
+    maxPitch: 85,
     attributionControl: { compact: false },
     cooperativeGestures: false,
     // scroll/pinch, double-click and keyboard (+/−, arrows) zoom are on by default; keep them
@@ -69,9 +70,18 @@ export function createMap(container: HTMLElement): MlMap {
   return map;
 }
 
+let currentBase: BaseLayer = "landeskarte";
+/** base chosen by the user before 3D switched to the aerial image automatically */
+let baseBefore3d: BaseLayer | null = null;
+
 export function setBaseLayer(map: MlMap, base: BaseLayer): void {
+  currentBase = base;
   map.setLayoutProperty("landeskarte", "visibility", base === "landeskarte" ? "visible" : "none");
   map.setLayoutProperty("luftbild", "visibility", base === "luftbild" ? "visible" : "none");
+  syncNames(map);
+  document
+    .querySelectorAll<HTMLElement>("[data-base]")
+    .forEach((b) => b.setAttribute("aria-checked", String(b.dataset.base === base)));
 }
 
 export function setTrailsVisible(map: MlMap, visible: boolean): void {
@@ -83,6 +93,15 @@ export function setHillshade(map: MlMap, on: boolean): void {
 }
 
 export const isTerrainOn = (map: MlMap): boolean => !!map.getTerrain();
+
+/**
+ * Names overlay only on the flat aerial image: the Landeskarte has its own lettering, and in 3D
+ * any raster lettering is draped over the slopes and gets stretched.
+ */
+function syncNames(map: MlMap): void {
+  const show = currentBase === "luftbild" && !isTerrainOn(map);
+  map.setLayoutProperty("namen", "visibility", show ? "visible" : "none");
+}
 
 let rotateHintShown = false;
 
@@ -96,6 +115,13 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
   document.querySelector('[data-toggle="terrain"]')?.setAttribute("aria-pressed", String(on));
   if (on) {
     map.setTerrain({ source: "terrain", exaggeration: EXAGGERATION_3D });
+    // realistic look: aerial image + soft shading (the map lettering would be stretched on slopes)
+    if (currentBase !== "luftbild") {
+      baseBefore3d = currentBase;
+      setBaseLayer(map, "luftbild");
+    }
+    map.setLayoutProperty("relief3d", "visibility", "visible");
+    syncNames(map);
     if (moveCamera)
       map.easeTo({
         pitch: PITCH_3D,
@@ -113,6 +139,10 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
     }
   } else {
     map.setTerrain(null);
+    map.setLayoutProperty("relief3d", "visibility", "none");
+    if (baseBefore3d) setBaseLayer(map, baseBefore3d);
+    baseBefore3d = null;
+    syncNames(map);
     map.easeTo({ pitch: 0, bearing: 0, duration });
   }
 }

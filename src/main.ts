@@ -30,11 +30,8 @@ const $ = <T extends HTMLElement>(id: string) => {
 const map = createMap($("map"));
 
 map.on("load", () => {
-  document.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((btn, _i, all) => {
-    btn.addEventListener("click", () => {
-      setBaseLayer(map, btn.dataset.base as BaseLayer);
-      all.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
-    });
+  document.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((btn) => {
+    btn.addEventListener("click", () => setBaseLayer(map, btn.dataset.base as BaseLayer));
   });
   document.querySelectorAll<HTMLButtonElement>("[data-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {

@@ -9,7 +9,13 @@ import { getState, routeById, setState, subscribe, type State } from "../state/s
 import { loadTrack } from "../data/load";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
-import { EXAGGERATION_3D, isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
+import {
+  EXAGGERATION_3D,
+  PITCH_3D,
+  isTerrainOn,
+  prefersReducedMotion,
+  setTerrainOn,
+} from "./createMap";
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
@@ -683,7 +689,7 @@ export function viewSelectionIn3d(): void {
   map.easeTo({
     center,
     zoom,
-    pitch: 60,
+    pitch: PITCH_3D,
     bearing,
     elevation,
     duration: prefersReducedMotion() ? 0 : 1200,

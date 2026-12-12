@@ -56,11 +56,21 @@ export function createStyle(): StyleSpecification {
         maxzoom: 18,
         attribution: SWISSTOPO_ATTR,
       },
-      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles". z13 is enough for the
-      // 3D mesh (≈ 15 m/px) and keeps loading and software rendering acceptable; MapLibre over-zooms.
-      terrain: dem(13),
-      // separate source for the 2D hillshade (MapLibre advises against sharing it with terrain)
-      hillshade: dem(12),
+      // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles", native up to z15
+      // (≈ 3–5 m/px grid; real accuracy depends on Mapzen's source data): zooming in loads finer meshes.
+      terrain: dem(15),
+      // separate source for the hillshade layers (MapLibre advises against sharing it with terrain)
+      hillshade: dem(14),
+      // swissNAMES3D place, summit and lake names as a transparent overlay for the aerial image
+      namen: {
+        type: "raster",
+        tiles: [`${WMTS}/ch.swisstopo.swissnames3d/default/current/3857/{z}/{x}/{y}.png`],
+        tileSize: 256,
+        bounds: SWISSTOPO_COVERAGE,
+        minzoom: 8,
+        maxzoom: 18,
+        attribution: SWISSTOPO_ATTR,
+      },
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#e9ece6" } },
@@ -82,6 +92,29 @@ export function createStyle(): StyleSpecification {
           "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.3, 10, 0.55, 13, 0.8],
         },
       },
+      // 3D: soft multidirectional shading on top of the aerial image – ridges and gullies read
+      // like a model instead of a flat photo (shown automatically in 3D, see setTerrainOn)
+      {
+        id: "relief3d",
+        type: "hillshade",
+        source: "hillshade",
+        layout: { visibility: "none" },
+        paint: {
+          "hillshade-method": "multidirectional",
+          "hillshade-exaggeration": 0.25,
+          "hillshade-shadow-color": "rgba(20, 24, 30, 0.45)",
+          "hillshade-highlight-color": "rgba(255, 250, 240, 0.12)",
+          "hillshade-accent-color": "rgba(20, 24, 30, 0.15)",
+        },
+      },
+      {
+        id: "namen",
+        type: "raster",
+        source: "namen",
+        minzoom: 8,
+        layout: { visibility: "none" },
+        paint: { "raster-opacity": 0.9 },
+      },
       // subtle 2D relief shading (toggle "Schattierung"); mainly useful on the aerial image
       {
         id: "hillshade",
@@ -97,14 +130,15 @@ export function createStyle(): StyleSpecification {
       },
     ],
     // horizon and haze for the 3D view (only visible when the map is tilted)
+    // alpine sky: deep blue zenith, pale hazy horizon, aerial perspective on distant ranges
     sky: {
-      "sky-color": "#a9c8e6",
-      "horizon-color": "#e7eef3",
-      "fog-color": "#eef1ec",
-      "sky-horizon-blend": 0.6,
-      "horizon-fog-blend": 0.7,
-      "fog-ground-blend": 0.85,
-      "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 12, 0.3],
+      "sky-color": "#5f97cf",
+      "horizon-color": "#dfe9f2",
+      "fog-color": "#d9e3ea",
+      "sky-horizon-blend": 0.75,
+      "horizon-fog-blend": 0.55,
+      "fog-ground-blend": 0.6,
+      "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 6, 1, 10, 0.6, 14, 0.2],
     },
   };
 }
