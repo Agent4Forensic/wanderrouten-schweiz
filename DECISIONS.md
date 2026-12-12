@@ -908,6 +908,88 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Erschmatt mit ÖV ab Lausanne – ein Fussweg über das Netz (70 m), einer als Luftlinie (350 m); die .ics wird
       geladen (CRLF, ≤ 75 Oktette je Zeile). Import in eine echte Kalender-App steht noch aus.
 
+78. **Eine taktische Karte statt drei Kartenarten** (Wunsch Jan, 2026-12-12: „nur noch eine Karte, ruhig, klar,
+    taktisch“; Zusatz „Wanderwege auf der taktischen Karte eindeutig lesbar“).
+    - **Entscheid:** Der Umschalter Karte / Wanderkarte / Luftbild ist weg. Es gibt eine Karte: Papier,
+      Reliefschattierung, die Flächen und Linien der swisstopo-Basiskarte „leicht“ (Wald, Felsschraffur, Geröll,
+      Höhenlinien, Gebäude) und darüber eigene Vektor-Ebenen. Die Landeskarte als Rasterbild und das
+      Raster-Wanderwegnetz (`ch.swisstopo.swisstlm3d-wanderwege`, WMTS) werden nicht mehr geladen. Ersetzt die
+      Kartenwahl aus Nr. 53 und Nr. 59.
+    - **Quellen nur Vektordaten:** alles aus `ch.swisstopo.base.vt` und `ch.swisstopo.relief.vt` (Daten aus
+      swissTLM3D/swissNAMES3D). Nichts aus dem Luftbild oder der Wanderkarte abgeleitet.
+      - **Wanderwegnetz** aus `transportation`, Attribut `sac_scale`: `hiking` = Wanderweg, `mountain_hiking` =
+        Bergwanderweg, `alpine_hiking` = Alpinwanderweg. Geprüft gegen die swissTLM3D-Wanderwege von Nr. 70
+        (Kachel z12 Berner Oberland: 1'024 von 1'029 Stücken gleiche Kategorie, die übrigen an Verzweigungen).
+      - **Wegart** aus `class`: Strasse (minor, tertiary … ) hohle Linie, Fahrweg (`track`) durchgezogen, Fussweg/
+        Pfad (`path`, `footway`, `steps`, `mask_terrain`) gestrichelt, Wegspur (`trail`, `via_ferrata`) gepunktet.
+        Farbe = Kategorie (gedämpftes Gelb/Rot/Blau), dünn (0,8–3 px), ab Zoom 11. Die Routen (Nr. 72) bleiben
+        dick mit weissem Rand obenauf, die Bergbahnen (Nr. 75) auch.
+      - **Belag** aus `surface` (`paved` → Hartbelag, `unpaved` → Naturbelag, fehlt → „ungeprüft“), Brücke/Tunnel/
+        Furt aus `brunnel`, Treppe aus `subclass`, „über Fels/Geröll“ aus `mask_rock_*`/`mask_scree_*`.
+      - **Hütten** (`poi` alpine_hut, wilderness_hut) als Hüttensymbol ab Zoom 10, Name ab 12,5;
+        **Bushaltestellen** (`poi` bus_stop/tram_stop) als kleines Quadrat ab 13, Name ab 15; Bahnhöfe wie bisher;
+        **Pässe** (`mountain_peak` saddle, nur mit Namen) als „)(“ ab 12, Name und Höhe ab 13.
+      - **Gipfel:** Der bisherige Filter kannte nur `peak`; die Kacheln nennen grosse Gipfel `main_peak`/
+        `alpine_peak` (Eiger, Mönch fehlten). Jetzt alle Gipfelklassen ausser `saddle`.
+      - **Fels** = Schraffur `hachure` (etwas kräftiger als im Stil), **Geröll** = Punktmuster `scree` (dafür wird
+        das Sprite der Basiskarte geladen), **Gletscher** = eigene helle Fläche mit blauem Rand auf allen
+        Zoomstufen (der Stil blendet sie ab Zoom 14 aus), **Höhenlinien** 100 m schon ab Zoom 11 (Stil ab 13).
+      - Bäche heller als Flüsse, damit sie nicht mit den Wegen konkurrieren.
+    - **Klick auf einen Weg** (ab Zoom 12, wenn keine Route/Bahn getroffen): Kategorie, Wegart, Belag, Bauwerk,
+      Umgebung, Steigung, Abschnitt.
+      - Umgebung nur aus den Kartenflächen an der Stelle (Wald, Fels, Geröll, Gletscher, Gewässer,
+        Feuchtgebiet). Sonst „kein Wald, Fels, Geröll oder Gletscher in den Kartendaten“ – nie „Wiese“ geraten.
+      - Steigung aus den 3D-Linien des swissTLM3D-Wanderwegnetzes (`data/trailgraph`, Höhen aus swissALTI3D, Nr.
+        70): nächste Kante ≤ 12 m, Höhendifferenz über 50 m um den Klickpunkt, in Prozent mit eigenen Klassen
+        (unter 5 % flach, 5–15 % mässig steil, 15–25 % steil, 25–40 % sehr steil, ab 40 % extrem steil),
+        als Schätzung gekennzeichnet. Dazu Länge, Auf- und Abstieg bis zur nächsten Verzweigung. Kein Graph-Weg in
+        der Nähe → „ungeprüft“.
+      - Ein Klick auf einen Weg wählt eine gewählte Route nicht ab (wie bei Bahnen); Esc und × bleiben.
+    - **Ebenen** neu gruppiert: „Auf der Karte“ (Wanderwegnetz, Hütten und Haltestellen, Flüsse und Seen, Bahn und
+      Bergbahnen, Hauptstrassen, Orte/Gipfel/Pässe – alle an), „Taktik“ (Hangneigung über 30°, aus), „Prüfen“
+      (Luftbild, aus). Gespeichert in `wr.map.v3` (aus `wr.map.v2` wird nur 3D übernommen, damit das Wegnetz bei
+      allen an ist).
+    - **Hangneigung über 30°:** swisstopo `ch.swisstopo.hangneigung-ueber_30` (aus swissALTI3D, 10 m, Stand
+      01.01.2026) über den Kachel-Speicher (WMTS-Host ist im Desktop schon freigegeben), Deckkraft 0,5–0,6 unter
+      Wegen und Routen. Fünf Klassen laut Legendenbild (30–35°, 35–40°, 40–45°, 45–50°, über 50°) in der Legende,
+      sobald die Ebene an ist, mit „Geländehinweis, keine Lawinenbeurteilung“. Die amtliche Ableitung statt eigener
+      Rechnung aus den AWS-Terrain-Kacheln: diese sind gröber (Mapzen, ≈ 30 m Quelle) und die Neigung daraus wäre
+      ungenauer.
+    - **Luftbild nur als Prüfoption:** behalten, weil sich damit Wege und Flächen der Vektordaten vor Ort
+      abgleichen lassen (Fehler in swissTLM3D finden). Standardmässig aus, nicht gespeichert, unter „Prüfen“,
+      liegt unter Wegen und Routen. Daraus wird nichts abgeleitet. Nicht mehr vorgeladen (wie die Landeskarte).
+    - **Legende:** neuer Abschnitt „Wanderwegnetz“ (drei Farben, vier Linienarten, Klick-Hinweis) und „Gelände und
+      Orte“ (Hütte, Haltestelle, Pass, Fels, Geröll, Gletscher), Hangneigungsklassen nur bei aktiver Ebene. Die
+      Legende scrollt, wenn sie höher als die Karte wird.
+    - **Nicht umgesetzt (Recherchestand, siehe DATA_SOURCES „Geprüft, noch nicht eingebunden“):**
+      - SLF-Lawinenbulletin: offen nutzbar (CC BY 4.0, CORS offen, GeoJSON mit 149 Warnregionen, ≈ 2,3 MB). In der
+        Desktop-App fehlt `aws.slf.ch` in den freigegebenen Hosts (`crates/wr-net`, Rust-Build nötig).
+      - Sperrungen/Umleitungen Wanderwege (ASTRA): nur WMS, Attribute per `identify` als JSON (CORS offen). Host
+        im Desktop nicht freigegeben; der Kachel-Speicher hat keine kurze Gültigkeit, täglich geänderte
+        Sperrungen würden veraltet gezeigt. Braucht Abruf über `apicache` mit kurzer Gültigkeit (≤ 1 Tag) und
+        „Keine Sperrung gemeldet, Stand …“ statt „frei“.
+      - Wegweiser-Standorte: in keiner offenen Bundes-Vektorquelle gefunden (nicht in `base.vt`, nicht im
+        swissTLM3D-Wanderweg-Datensatz) → nicht gezeigt.
+      - Steigung je Wegstück als Kartenfarbe und Wegart/Belag im Planer „Eigene Route“: braucht die Graph-
+        Erweiterung (siehe Entwurf unten).
+    - **Tests:** Vitest `tactical.test.ts` (Kategorie aus `sac_scale`, Wegart/Belag/Bauwerk nur aus Attributen,
+      „ungeprüft“ ohne Attribut, Steigung über 50 m auf einer 3D-Linie, Ränder, zu kurze Linien, Klassen, Umgebung
+      ohne „Wiese“, Stil gültig nach MapLibre-Style-Spec, keine Raster-Kartenarten mehr, jede Ebene des Umschalters
+      existiert, Legende).
+    - **Geprüft im Browser** (Chromium, Port 5175, Screenshots 2D/3D, Zoom 8/11/14/16, Alpen/Mittelland/Hochalpin,
+      gewählte Route, Klick-Info, Hangneigung mit Legende): siehe Bericht. **Nicht geprüft:** Desktop-App (Tauri),
+      Dunkelmodus, Handy-Ansicht.
+
+    - **Entwurf (offen): Steigung und Wegart im Graph**
+      - `pipeline/trailgraph.py`: je Kante zusätzlich Wegart (swissTLM3D `objektart`: Strasse/Fahrweg/Weg/Wegspur), Belag
+        (`belagsart`, falls im Datensatz; sonst aus `base.vt` nicht übertragbar → „ungeprüft“) und maximale Steigung je
+        50-m-Fenster (aus den Z-Werten, schon vorhanden). Attributbyte hat noch 5 freie Bits: 2 Bit Wegart, 1 Bit Belag
+        bekannt/hart, Steigungsklasse in einem neuen Varint (Formatversion 2, Decoder liest Version 1 weiter).
+      - Karte: optional „Steigung der Wege“ als Färbung der Netzlinien in 5 Klassen (eigene GeoJSON-Ebene aus den
+        Graph-Kacheln der Ansicht, nur ab Zoom 13).
+      - Planer „Eigene Route“: Optionen „Fahrwege meiden“ / „Hartbelag meiden“, Steigungsprofil je Abschnitt. Danach kann
+        auch Nr. 72 „Pfad gestrichelt, Fahrweg durchgezogen“ für die Routen umsetzen.
+
 79. **Öffnungszeiten von Hütten und Restaurants** (Wunsch Jan, 2026-12-12; TODO „Öffnungszeiten von Hütten und Restaurants“).
     - **Datenbasis (nur echte Daten):** OSM-Tags aus dem lokalen Geofabrik-Auszug (Stand 2026-12-11), an den
       bestehenden POIs der Routen (Hütten, Restaurants/Cafés/Biergärten), Zuordnung über den OSM-Link des POI

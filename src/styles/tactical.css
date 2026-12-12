@@ -1,0 +1,100 @@
+/* Tactical map: trail info window and legend section (map/tactical.ts). */
+.trail-popup p {
+  margin: 0;
+}
+.trail-popup-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--stone-900);
+}
+.trail-popup-sw {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+.trail-popup-sw.cat-0 {
+  background: #b0841a;
+}
+.trail-popup-sw.cat-1 {
+  background: #b4473d;
+}
+.trail-popup-sw.cat-2 {
+  background: #3d61ad;
+}
+
+/* the legend grew: keep it inside the map */
+.legend-body {
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.legend-note {
+  color: var(--c-text-muted);
+  font-style: italic;
+}
+.legend-sym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  flex: none;
+}
+.legend-hut::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: #7a3b1f;
+  clip-path: polygon(50% 0, 100% 45%, 88% 45%, 88% 100%, 12% 100%, 12% 45%, 0 45%);
+}
+.legend-stop::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: #fff;
+  border: 1.5px solid #4b524e;
+}
+.legend-pass {
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #3d3a34;
+}
+.legend-tactical .legend-area {
+  width: 28px;
+  height: 12px;
+  flex: none;
+  border-radius: 2px;
+}
+.legend-rock {
+  background: repeating-linear-gradient(-60deg, #f2f1ec 0 2px, #6b6b6b 2px 3px);
+}
+.legend-scree {
+  background-color: #f2f1ec;
+  background-image: radial-gradient(#6b6b6b 0.7px, transparent 0.9px);
+  background-size: 4px 4px;
+}
+.legend-glacier {
+  background: #e9f3f9;
+  border: 1px solid #8dbbd8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .trail-popup-kind {
+    color: var(--c-text);
+  }
+}
+
+/* layers popover: three groups now – keep it on screen */
+.layers-panel {
+  /* ends above the legend button */
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.layers-title:not(:first-child) {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-border);
+}

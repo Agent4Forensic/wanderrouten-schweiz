@@ -1,5 +1,15 @@
 import { cachedJson, DAY } from "../data/apicache";
 import type * as maplibregl from "maplibre-gl";
+import {
+  HUT_LAYERS,
+  PASS_LAYERS,
+  RELIEF_SRC,
+  TACTICAL_LABELS,
+  tacticalAreaLayers,
+  tacticalSymbolLayers,
+  TRAIL_LAYERS,
+  trailLayers,
+} from "./tactical";
 type MlMap = maplibregl.Map;
 type Layer = maplibregl.LayerSpecification;
 
@@ -16,28 +26,43 @@ export const SWISS_GLYPHS = "https://vectortiles.geo.admin.ch/fonts/{fontstack}/
 export const PLAN_STYLE_URL =
   "https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json";
 
-export type OverlayKey = "water" | "rail" | "roads" | "names" | "trails";
+export type OverlayKey =
+  "trails" | "huts" | "water" | "rail" | "roads" | "names" | "slope" | "luftbild";
 export const OVERLAY_LABEL: Record<OverlayKey, string> = {
+  trails: "Wanderwegnetz",
+  huts: "Hütten und Haltestellen",
   water: "Flüsse und Seen",
   rail: "Bahn und Bergbahnen",
   roads: "Hauptstrassen",
-  names: "Orte und Gipfel",
-  trails: "Wanderwegnetz",
+  names: "Orte, Gipfel und Pässe",
+  slope: "Hangneigung über 30°",
+  luftbild: "Luftbild (nur zum Abgleich)",
 };
 export const OVERLAY_HINT: Record<OverlayKey, string> = {
+  trails:
+    "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Klick zeigt Belag, Steigung, Umgebung",
+  huts: "Berghütten und Biwaks, Bushaltestellen (ab mittlerem Zoom)",
   water: "Flüsse, Bäche und Seenamen",
   rail: "Bahnlinien, Bahnhöfe, Seil- und Standseilbahnen",
   roads: "Autobahnen, Hauptstrassen und Nebenstrassen (ab mittlerem Zoom)",
-  names: "Städte, Dörfer und Gipfel mit Höhe",
-  trails: "Signalisierte Wanderwege von swisstopo (gelb, rot-weiss, blau-weiss)",
+  names: "Städte, Dörfer, Gipfel und Pässe mit Höhe",
+  slope:
+    "swisstopo, aus dem Höhenmodell swissALTI3D (10 m): 30–35°, 35–40°, 40–45°, 45–50°, über 50°. Geländehinweis, keine Lawinenbeurteilung",
+  luftbild:
+    "swisstopo SWISSIMAGE unter den Wegen, um die Karte mit dem Gelände zu vergleichen. Wird nicht gespeichert",
 };
 export const DEFAULT_OVERLAYS: Record<OverlayKey, boolean> = {
+  trails: true,
+  huts: true,
   water: true,
   rail: true,
   roads: true,
   names: true,
-  trails: false,
+  slope: false,
+  luftbild: false,
 };
+/** toggles that are not kept between visits (check options) */
+export const TRANSIENT_OVERLAYS: OverlayKey[] = ["luftbild"];
 
 const SRC = "swissbase";
 const FONT_REG = ["Frutiger Neue Regular"];
@@ -47,7 +72,11 @@ const FONT_ITALIC = ["Frutiger Neue Italic"];
 const NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]];
 
 /** Layer ids per overlay group (lines below the routes, labels on top). */
-export const OVERLAY_LAYERS: Record<Exclude<OverlayKey, "trails">, string[]> = {
+export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
+  trails: TRAIL_LAYERS,
+  huts: HUT_LAYERS,
+  slope: ["slope30"],
+  luftbild: ["luftbild"],
   water: ["ov-water", "ov-water-label"],
   // mountain transport from OSM (map/lifts.ts) replaces the flat "ov-aerialway" of the base tiles
   rail: [
@@ -66,7 +95,7 @@ export const OVERLAY_LAYERS: Record<Exclude<OverlayKey, "trails">, string[]> = {
     "lifts-hit",
   ],
   roads: ["ov-road-casing", "ov-road"],
-  names: ["ov-place-city", "ov-place-town", "ov-peak", "ov-peak-label"],
+  names: ["ov-place-city", "ov-place-town", "ov-peak", "ov-peak-label", ...PASS_LAYERS],
 };
 export const LABEL_LAYER_IDS = [
   "ov-water-label",
@@ -79,6 +108,14 @@ export const LABEL_LAYER_IDS = [
 ];
 
 const notTunnel = ["!=", ["get", "brunnel"], "tunnel"];
+/** summits in the base tiles: main_peak, alpine_peak, peak, main_hill … (not "saddle" = pass) */
+const PEAK = [
+  "match",
+  ["get", "class"],
+  ["main_peak", "alpine_peak", "peak", "main_hill", "hill", "volcano"],
+  true,
+  false,
+];
 const isRail = ["match", ["get", "class"], ["rail", "transit"], true, false];
 const isAerial = [
   "match",
@@ -106,6 +143,7 @@ export function overlayLayers(): Layer[] {
   // the expression arrays are valid MapLibre expressions; the cast keeps the literals readable
   const L = (l: unknown) => l as Layer;
   return [
+    ...tacticalAreaLayers(),
     L({
       id: "ov-water",
       type: "line",
@@ -197,6 +235,7 @@ export function overlayLayers(): Layer[] {
         "line-dasharray": [3, 1.5],
       },
     }),
+    ...trailLayers(),
     L({
       id: "ov-water-label",
       type: "symbol",
@@ -250,11 +289,7 @@ export function overlayLayers(): Layer[] {
       source: SRC,
       "source-layer": "mountain_peak",
       minzoom: 9,
-      filter: [
-        "all",
-        ["match", ["get", "class"], ["peak", "volcano"], true, false],
-        ["any", ["==", ["get", "rank"], 1], [">=", ["zoom"], 11.5]],
-      ],
+      filter: ["all", PEAK, ["any", ["==", ["get", "rank"], 1], [">=", ["zoom"], 11.5]]],
       paint: {
         "circle-radius": 2.5,
         "circle-pitch-alignment": "viewport",
@@ -266,11 +301,7 @@ export function overlayLayers(): Layer[] {
       source: SRC,
       "source-layer": "mountain_peak",
       minzoom: 9,
-      filter: [
-        "all",
-        ["match", ["get", "class"], ["peak", "volcano"], true, false],
-        ["any", ["==", ["get", "rank"], 1], [">=", ["zoom"], 11.5]],
-      ],
+      filter: ["all", PEAK, ["any", ["==", ["get", "rank"], 1], [">=", ["zoom"], 11.5]]],
       layout: {
         "text-field": [
           "format",
@@ -290,6 +321,7 @@ export function overlayLayers(): Layer[] {
       },
       paint: { "text-halo-width": 1.4 },
     }),
+    ...tacticalSymbolLayers(),
     L({
       id: "ov-place-town",
       type: "symbol",
@@ -341,62 +373,40 @@ export function overlayLayers(): Layer[] {
   ];
 }
 
-export type BaseKind = "gelaende" | "plan" | "wanderkarte";
-
 /**
- * Colours of the overlays for the chosen base: on the aerial image light labels with a dark halo
- * and luminous lines, on the light maps dark labels with a white halo.
+ * Colours of the overlays on the one tactical map: dark labels with a white halo, thin muted roads
+ * and railways (the routes are the strongest colour).
  */
-export function styleOverlaysFor(map: MlMap, base: BaseKind): void {
-  const aerial = base === "gelaende";
+export function styleOverlays(map: MlMap): void {
   const set = (id: string, prop: Parameters<MlMap["setPaintProperty"]>[1], v: unknown) => {
     if (map.getLayer(id)) map.setPaintProperty(id, prop, v as never);
   };
-  const text = aerial ? "#ffffff" : "#1f2a24";
-  const halo = aerial ? "rgba(15, 22, 18, 0.85)" : "rgba(255, 255, 255, 0.92)";
   for (const id of LABEL_LAYER_IDS) {
     if (map.getLayer(id)?.type !== "symbol") continue;
-    set(id, "text-color", text);
-    set(id, "text-halo-color", halo);
+    set(id, "text-color", "#1f2a24");
+    set(id, "text-halo-color", "rgba(255, 255, 255, 0.92)");
   }
-  set("ov-water-label", "text-color", aerial ? "#cfe8ff" : "#2c6aa8");
-  set("ov-water", "line-color", aerial ? "#5fb4ff" : "#5d9fd6");
-  set("ov-water", "line-opacity", aerial ? 0.9 : 0.8);
-  // lakes in one piece (also across the border); tone per map
-  set(
-    "lakes",
-    "fill-color",
-    base === "plan" ? "#c4dced" : base === "wanderkarte" ? "#a9d0ee" : "#6f9cbd",
-  );
-  set("lakes", "fill-outline-color", aerial ? "#5d8bab" : "#93bedf");
-  // roads and railways stay in the background: thin, muted, no signal colours (focus = routes)
-  set(
-    "ov-road-casing",
-    "line-color",
-    aerial ? "rgba(20, 20, 20, 0.3)" : "rgba(120, 112, 98, 0.35)",
-  );
-  set("ov-road", "line-color", aerial ? "rgba(255, 255, 255, 0.55)" : "#fbfaf6");
-  set("ov-road", "line-opacity", aerial ? 1 : 0.9);
-  set(
-    "ov-rail-casing",
-    "line-color",
-    aerial ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.8)",
-  );
-  set("ov-rail", "line-color", aerial ? "rgba(255, 255, 255, 0.75)" : "#7d817e");
-  set("ov-rail", "line-dasharray", aerial ? [1, 0] : [3, 2]);
-  set("ov-aerialway", "line-color", aerial ? "rgba(255, 255, 255, 0.75)" : "#8a8e8b");
+  set("ov-water-label", "text-color", "#2c6aa8");
+  // rivers clear, streams lighter: they must not compete with the hiking network
+  set("ov-water", "line-color", ["match", ["get", "class"], "stream", "#8fbfe3", "#5d9fd6"]);
+  set("ov-water", "line-opacity", ["match", ["get", "class"], "stream", 0.75, 0.85]);
+  // lakes in one piece (also across the border)
+  set("lakes", "fill-color", "#c4dced");
+  set("lakes", "fill-outline-color", "#93bedf");
+  set("ov-road-casing", "line-color", "rgba(120, 112, 98, 0.35)");
+  set("ov-road", "line-color", "#fbfaf6");
+  set("ov-road", "line-opacity", 0.9);
+  set("ov-rail-casing", "line-color", "rgba(255, 255, 255, 0.8)");
+  set("ov-rail", "line-color", "#7d817e");
+  set("ov-rail", "line-dasharray", [3, 2]);
+  set("ov-aerialway", "line-color", "#8a8e8b");
   set("ov-station", "circle-color", "#ffffff");
-  set("ov-station", "circle-stroke-color", aerial ? "#6b6b6b" : "#7d817e");
-  set("ov-station-label", "text-color", aerial ? "#ffffff" : "#5c615e");
-  set("ov-peak", "circle-color", aerial ? "#ffffff" : "#3b3b3b");
+  set("ov-station", "circle-stroke-color", "#7d817e");
+  set("ov-station-label", "text-color", "#5c615e");
+  set("ov-peak", "circle-color", "#3b3b3b");
 }
 
 export function setOverlayVisible(map: MlMap, key: OverlayKey, on: boolean): void {
-  if (key === "trails") {
-    if (map.getLayer("wanderwege"))
-      map.setLayoutProperty("wanderwege", "visibility", on ? "visible" : "none");
-    return;
-  }
   for (const id of OVERLAY_LAYERS[key])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }
@@ -407,13 +417,18 @@ export function setOverlayVisible(map: MlMap, key: OverlayKey, on: boolean): voi
  */
 export function raiseLabels(map: MlMap, beforeId = "route-starts"): void {
   const before = map.getLayer(beforeId) ? beforeId : undefined;
-  for (const id of LABEL_LAYER_IDS) if (map.getLayer(id)) map.moveLayer(id, before);
+  for (const id of [...TACTICAL_LABELS, ...LABEL_LAYER_IDS])
+    if (map.getLayer(id)) map.moveLayer(id, before);
 }
 
+/** pattern images the light base map uses (scree dots, vineyards, wetland) need its sprite */
+const PATTERN_LAYERS = /^(scree_|pattern_landcover)/;
+
 /**
- * "Plan": add the fills and lines of swisstopo's light base map (landcover, water, relief shading,
- * contours, roads, buildings) below everything else. Symbol and pattern layers are skipped: our own
- * labels are used, so no sprite is needed. Resolves false when the style cannot be loaded.
+ * Base of the tactical map: the fills and lines of swisstopo's light base map (landcover, water,
+ * relief shading, rock hachures, scree, contours, roads, buildings) below everything else. Symbol
+ * layers are skipped (own labels); its sprite is loaded for the scree and landcover patterns.
+ * Resolves false when the style cannot be loaded.
  */
 export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boolean> {
   try {
@@ -421,21 +436,27 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
     const style = (
       await cachedJson<maplibregl.StyleSpecification>(PLAN_STYLE_URL, { ttlMs: 7 * DAY })
     ).data;
-    const rename = (s: string) => (s === "base_v1.0.0" ? SRC : `plan-${s}`);
+    const rename = (s: string) =>
+      s === "base_v1.0.0" ? SRC : s === "relief_v1.0.0" ? RELIEF_SRC : `plan-${s}`;
     for (const [name, src] of Object.entries(style.sources)) {
-      if (name === "base_v1.0.0" || map.getSource(rename(name))) continue;
+      if (map.getSource(rename(name))) continue;
       map.addSource(rename(name), src);
     }
+    const sprite = typeof style.sprite === "string" ? style.sprite : null;
+    if (sprite) map.setSprite(sprite);
     for (const l of style.layers) {
       if (l.type === "symbol" || l.type === "background") continue;
       if (l.id.startsWith("boundary")) continue;
       const paint = (l as { paint?: Record<string, unknown> }).paint ?? {};
-      if (Object.keys(paint).some((k) => k.includes("pattern"))) continue;
+      if (
+        Object.keys(paint).some((k) => k.includes("pattern")) &&
+        !(sprite && PATTERN_LAYERS.test(l.id))
+      )
+        continue;
       const layer = {
         ...l,
         id: `plan-${l.id}`,
         source: rename((l as { source: string }).source),
-        layout: { ...((l as { layout?: object }).layout ?? {}), visibility: "none" },
       } as Layer;
       map.addLayer(layer, beforeId);
       if (layer.type === "line" && /public_transport|aerialway/.test(l.id)) {
@@ -446,14 +467,23 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
         map.setPaintProperty(layer.id, "line-opacity", 0.55);
       }
     }
+    // rock hachures a touch stronger: rock is tactical information
+    if (map.getLayer("plan-hachure"))
+      map.setPaintProperty("plan-hachure", "fill-opacity", [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        9,
+        0,
+        11,
+        0.28,
+        14,
+        0.3,
+        16,
+        0.2,
+      ]);
     return true;
   } catch {
     return false;
   }
-}
-
-export function setPlanVisible(map: MlMap, on: boolean): void {
-  for (const l of map.getStyle().layers)
-    if (l.id.startsWith("plan-"))
-      map.setLayoutProperty(l.id, "visibility", on ? "visible" : "none");
 }

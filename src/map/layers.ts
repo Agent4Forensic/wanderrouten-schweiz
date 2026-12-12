@@ -23,6 +23,7 @@ import {
 import { prefetchRoute } from "./tilecache";
 import { ownMode } from "../ownroute/mode";
 import { liftHitAt } from "./lifts";
+import { addTacticalLegend, openTrailPopup, trailHitAt } from "./tactical";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
@@ -483,6 +484,7 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
 
   wireInteraction(map);
   renderLegend(legendEl);
+  addTacticalLegend(legendEl);
 
   // state → map: feature-state for the lines (no re-tiling), setData for the clustered starts
   let visKey = "";
@@ -953,6 +955,12 @@ function wireInteraction(map: MlMap): void {
     if (liftHitAt(e.point)) return; // a lift opens its own info window (map/lifts.ts)
     const f = pick(e.point);
     if (!f) {
+      // a trail of the network: its facts (category, kind, surface, gradient, surroundings)
+      const t = trailHitAt(map, e.point);
+      if (t) {
+        openTrailPopup(map, t, e.lngLat);
+        return;
+      }
       if (!popupAtPress && getState().selectedId) setState({ selectedId: null });
       return;
     }

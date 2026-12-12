@@ -58,3 +58,11 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     - Nicht auswertbare Angaben erscheinen als Rohtext „nicht ausgewertet“; fehlende als „ungeprüft – beim Betrieb
       nachfragen“.
     - Alternativen: `opening_hours.js` (~100 kB, vollständiger); kantonale Feiertage einbauen.
+16. **Taktische Karte: Luftbild als versteckte Prüfoption behalten** – DECISIONS Nr. 78, `src/map/overlays.ts`.
+    - Unter „Ebenen“ > „Prüfen“, standardmässig aus, nicht gespeichert, nicht vorgeladen.
+    - Alternative: Luftbild ganz entfernen.
+17. **Hangneigung über 30° als amtliche swisstopo-Rasterebene** (standardmässig aus) – DECISIONS Nr. 78.
+    - Alternative: selbst aus Höhendaten rechnen (mehr Aufwand, gleiche Quelle).
+18. **SLF-Lawinenbulletin und Sperrungen noch nicht eingebunden** – DECISIONS Nr. 78; Quellen geprüft, für die
+    Desktop-App fehlen Host-Freigaben (Rust) bzw. kurze Cache-Gültigkeit. Offen in TODO.
+19. **Kartenvorlieben neu (`wr.map.v3`), nur die 3D-Wahl übernommen** – damit das Wegnetz bei allen sichtbar ist.

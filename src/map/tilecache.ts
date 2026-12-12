@@ -23,11 +23,6 @@ export const DEM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/
 const VT = (name: string) =>
   `https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.${name}.vt/v1.0.0/{z}/{x}/{y}.pbf`;
 export const BASE_VT_URL = VT("base");
-const WMTS = (layer: string, ext: string) =>
-  `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
-/** the other map looks, loaded ahead at overview zooms so switching is instant */
-const LUFTBILD_URL = WMTS("ch.swisstopo.swissimage", "jpeg");
-const LANDESKARTE_URL = WMTS("ch.swisstopo.pixelkarte-farbe", "jpeg");
 export const RELIEF_VT_URL = VT("relief");
 
 /** the vectortiles0…4 mirrors serve the same tiles: one cache entry for all of them */
@@ -214,8 +209,7 @@ export function startPrefetch(map: MlMap): void {
   prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
   prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
   prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 11), 2);
-  prefetch(tileUrls(LANDESKARTE_URL, CH_BBOX, 6, 9), 2);
-  prefetch(tileUrls(LUFTBILD_URL, CH_BBOX, 6, 9), 2);
+  // one map only (Nr. 78): no raster map looks loaded ahead; aerial image and slope on demand
   map.on("moveend", () => {
     const z = Math.round(map.getZoom());
     const b = map.getBounds();

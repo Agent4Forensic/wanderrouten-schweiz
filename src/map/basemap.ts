@@ -10,8 +10,6 @@ const SWISSTOPO_ATTR =
 /** Area served by swisstopo WMTS; tiles outside answer HTTP 400, so never request them. */
 const SWISSTOPO_COVERAGE: [number, number, number, number] = [5.14, 45.4, 11.48, 48.23];
 
-export type { BaseKind } from "./overlays";
-
 /** Switzerland incl. a small margin, [W, S, E, N]. */
 export const SWISS_BOUNDS: [number, number, number, number] = [5.7, 45.7, 10.7, 47.95];
 
@@ -32,16 +30,6 @@ export function createStyle(): StyleSpecification {
     version: 8,
     glyphs: SWISS_GLYPHS,
     sources: {
-      landeskarte: {
-        type: "raster",
-        tiles: [`${WMTS}/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg`],
-        tileSize: 256,
-        bounds: SWISSTOPO_COVERAGE,
-        minzoom: 0,
-        // native up to z18 (1:10'000 detail); above, MapLibre over-zooms the z18 tiles
-        maxzoom: 18,
-        attribution: SWISSTOPO_ATTR,
-      },
       luftbild: {
         type: "raster",
         tiles: [`${WMTS}/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg`],
@@ -50,13 +38,15 @@ export function createStyle(): StyleSpecification {
         maxzoom: 20,
         attribution: SWISSTOPO_ATTR,
       },
-      wanderwege: {
+      // "Hangneigung über 30°" (swisstopo, derived from swissALTI3D at 10 m); optional layer
+      hangneigung: {
         type: "raster",
-        tiles: [`${WMTS}/ch.swisstopo.swisstlm3d-wanderwege/default/current/3857/{z}/{x}/{y}.png`],
+        tiles: [`${WMTS}/ch.swisstopo.hangneigung-ueber_30/default/current/3857/{z}/{x}/{y}.png`],
         tileSize: 256,
         bounds: SWISSTOPO_COVERAGE,
-        minzoom: 7,
-        maxzoom: 18,
+        minzoom: 6,
+        // 10 m data: z15 tiles are fine enough, closer MapLibre over-zooms them
+        maxzoom: 15,
         attribution: SWISSTOPO_ATTR,
       },
       // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles", native up to z15; used to z14 (finer levels add no real detail for Switzerland, only downloads)
@@ -76,43 +66,34 @@ export function createStyle(): StyleSpecification {
     layers: [
       { id: "bg", type: "background", paint: { "background-color": PAPER_COLOR } },
       {
-        id: "landeskarte",
-        type: "raster",
-        source: "landeskarte",
-        layout: { visibility: "none" },
-        // switching looks: tiles appear at once instead of fading in
-        paint: { "raster-fade-duration": 0 },
-      },
-      {
         id: "luftbild",
         type: "raster",
         source: "luftbild",
         layout: { visibility: "none" },
         paint: { "raster-fade-duration": 0 },
       },
-      {
-        id: "wanderwege",
-        type: "raster",
-        source: "wanderwege",
-        minzoom: 7,
-        // off by default: its red/yellow lines compete with the route colours (layer "Wanderwegnetz")
-        layout: { visibility: "none" },
-        paint: {
-          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.3, 10, 0.55, 13, 0.8],
-        },
-      },
-      // soft multidirectional shading on the aerial image – ridges and gullies read like a model
-      // instead of a flat photo (view "Gelände", 2D and 3D)
+      // soft multidirectional shading: ridges and gullies read like a model (2D and 3D)
       {
         id: "relief",
         type: "hillshade",
         source: "hillshade",
         paint: {
           "hillshade-method": "multidirectional",
-          "hillshade-exaggeration": 0.25,
-          "hillshade-shadow-color": "rgba(20, 24, 30, 0.45)",
+          // stronger far out (mountains read as mountains), finer close up
+          "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 9, 0.38, 12, 0.2],
+          "hillshade-shadow-color": "rgba(55, 66, 78, 0.38)",
           "hillshade-highlight-color": "rgba(255, 250, 240, 0.12)",
           "hillshade-accent-color": "rgba(20, 24, 30, 0.15)",
+        },
+      },
+      {
+        id: "slope30",
+        type: "raster",
+        source: "hangneigung",
+        layout: { visibility: "none" },
+        paint: {
+          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 13, 0.6],
+          "raster-fade-duration": 0,
         },
       },
       ...maskLayers(),

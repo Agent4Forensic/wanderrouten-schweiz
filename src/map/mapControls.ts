@@ -1,5 +1,5 @@
 import type * as maplibregl from "maplibre-gl";
-import { currentBaseKind, isTerrainOn, setBaseKind, setTerrainOn } from "./createMap";
+import { applyMapLook, isTerrainOn, setTerrainOn } from "./createMap";
 import { loadMask } from "./mask";
 import {
   DEFAULT_OVERLAYS,
@@ -7,35 +7,45 @@ import {
   OVERLAY_LABEL,
   raiseLabels,
   setOverlayVisible,
-  type BaseKind,
+  TRANSIENT_OVERLAYS,
   type OverlayKey,
 } from "./overlays";
+import { setSlopeLegend } from "./tactical";
 
 type MlMap = maplibregl.Map;
 
-/** Map look, 3D and layers, kept in this browser (localStorage "wr.map.v2"). */
+/** 3D and layers, kept in this browser (localStorage "wr.map.v3"). */
 interface MapPrefs {
-  base: BaseKind;
   threeD: boolean;
   overlays: Record<OverlayKey, boolean>;
 }
-// v2: drawn map ("plan") is the new default instead of the aerial image
-const KEY = "wr.map.v2";
-const BASES: BaseKind[] = ["plan", "wanderkarte", "gelaende"];
+// v3: one tactical map (no map look any more); the hiking network is on by default
+const KEY = "wr.map.v3";
 const KEYS = Object.keys(DEFAULT_OVERLAYS) as OverlayKey[];
+/** layer toggles in the panel: map content first, then the tactical and check layers */
+const GROUPS: { title: string; keys: OverlayKey[] }[] = [
+  { title: "Auf der Karte", keys: ["trails", "huts", "water", "rail", "roads", "names"] },
+  { title: "Taktik", keys: ["slope"] },
+  { title: "Prüfen", keys: ["luftbild"] },
+];
 
 export function loadMapPrefs(): MapPrefs {
-  const def: MapPrefs = { base: "plan", threeD: true, overlays: { ...DEFAULT_OVERLAYS } };
+  const def: MapPrefs = { threeD: true, overlays: { ...DEFAULT_OVERLAYS } };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<MapPrefs> | null;
-    if (!raw || typeof raw !== "object") return def;
+    if (!raw || typeof raw !== "object") {
+      // earlier version: keep only the 3D choice (its layer set had the network off)
+      const old = JSON.parse(
+        localStorage.getItem("wr.map.v2") ?? "null",
+      ) as Partial<MapPrefs> | null;
+      if (typeof old?.threeD === "boolean") def.threeD = old.threeD;
+      return def;
+    }
     const ov = { ...DEFAULT_OVERLAYS };
-    for (const k of KEYS) if (typeof raw.overlays?.[k] === "boolean") ov[k] = raw.overlays[k];
-    return {
-      base: BASES.includes(raw.base as BaseKind) ? (raw.base as BaseKind) : def.base,
-      threeD: typeof raw.threeD === "boolean" ? raw.threeD : def.threeD,
-      overlays: ov,
-    };
+    for (const k of KEYS)
+      if (typeof raw.overlays?.[k] === "boolean" && !TRANSIENT_OVERLAYS.includes(k))
+        ov[k] = raw.overlays[k];
+    return { threeD: typeof raw.threeD === "boolean" ? raw.threeD : def.threeD, overlays: ov };
   } catch {
     return def;
   }
@@ -43,43 +53,20 @@ export function loadMapPrefs(): MapPrefs {
 
 function saveMapPrefs(p: MapPrefs): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    const overlays = { ...p.overlays };
+    for (const k of TRANSIENT_OVERLAYS) delete (overlays as Partial<typeof overlays>)[k];
+    localStorage.setItem(KEY, JSON.stringify({ threeD: p.threeD, overlays }));
   } catch {
     /* storage full or blocked: settings just are not kept */
   }
 }
 
 /**
- * Wires the map toolbar (look, 3D, layers popover). Call on map "load", before the route layers
- * are attached; `afterRoutes` raises the labels above the route layers.
+ * Wires the map toolbar (3D, layers popover). Call on map "load", before the route layers are
+ * attached; `afterRoutes` raises the labels above the route layers.
  */
 export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: () => void } {
   const prefs = loadMapPrefs();
-
-  root.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      prefs.base = btn.dataset.base as BaseKind;
-      saveMapPrefs(prefs);
-      void setBaseKind(map, prefs.base);
-    }),
-  );
-  // roving arrow keys inside the radio group
-  const radios = [...root.querySelectorAll<HTMLButtonElement>("[data-base]")];
-  radios.forEach((btn, i) =>
-    btn.addEventListener("keydown", (e) => {
-      const d =
-        e.key === "ArrowRight" || e.key === "ArrowDown"
-          ? 1
-          : e.key === "ArrowLeft" || e.key === "ArrowUp"
-            ? -1
-            : 0;
-      if (!d) return;
-      e.preventDefault();
-      const next = radios[(i + d + radios.length) % radios.length];
-      next.focus();
-      next.click();
-    }),
-  );
 
   void loadMask(map);
 
@@ -93,11 +80,15 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
   // layers popover
   const layersBtn = root.querySelector<HTMLButtonElement>(".layers-btn")!;
   const panel = root.querySelector<HTMLElement>("#layers-panel")!;
-  panel.innerHTML = `<p class="layers-title" id="layers-title">Auf der Karte</p>
-    ${KEYS.map(
-      (k) => `<label class="layers-item"><input type="checkbox" data-overlay="${k}" />
+  panel.innerHTML = GROUPS.map(
+    (g, i) => `<p class="layers-title"${i ? "" : ' id="layers-title"'}>${g.title}</p>
+    ${g.keys
+      .map(
+        (k) => `<label class="layers-item"><input type="checkbox" data-overlay="${k}" />
         <span><span class="layers-name">${OVERLAY_LABEL[k]}</span><span class="layers-hint">${OVERLAY_HINT[k]}</span></span></label>`,
-    ).join("")}`;
+      )
+      .join("")}`,
+  ).join("");
   panel.setAttribute("aria-labelledby", "layers-title");
   const boxes = [...panel.querySelectorAll<HTMLInputElement>("[data-overlay]")];
   boxes.forEach((b) => {
@@ -107,6 +98,7 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       prefs.overlays[k] = b.checked;
       saveMapPrefs(prefs);
       setOverlayVisible(map, k, b.checked);
+      if (k === "slope") setSlopeLegend(b.checked);
     });
   });
   const open = (on: boolean) => {
@@ -131,7 +123,8 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
 
   // initial state
   for (const k of KEYS) setOverlayVisible(map, k, prefs.overlays[k]);
-  void setBaseKind(map, prefs.base);
+  setSlopeLegend(prefs.overlays.slope);
+  void applyMapLook(map);
   if (prefs.threeD) {
     setTerrainOn(map, true, false);
     map.jumpTo({ pitch: 30, bearing: 0 });
@@ -139,5 +132,3 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
 
   return { afterRoutes: () => raiseLabels(map) };
 }
-
-export { currentBaseKind };

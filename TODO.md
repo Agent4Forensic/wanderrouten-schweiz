@@ -101,15 +101,13 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 Ziel: nur noch **eine** Karte. Sie bildet die Schweiz in 3D so realistisch wie möglich nach, **ohne
 Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung. Grundlage für weitere Zwecke.
 
-- [ ] **Eine taktische Karte statt drei Kartenarten**
-  - Die wichtigen Inhalte der Wanderkarte übernehmen, aber ruhig gestaltet: Wegkategorien (Wanderweg,
-    Bergwanderweg, Alpinwanderweg), Hütten, Wegweiser-Standorte, Fels, Geröll, Gletscher, Gewässer, Höhenlinien,
-    Gipfel, Pässe, Haltestellen.
-  - Quellen sind Vektordaten (swissTLM3D, swisstopo-Vektorkacheln, swissNAMES3D). Die Wanderkarte als Rasterbild
-    wird nicht nachgezeichnet. Das Luftbild dient höchstens zur Prüfung; daraus Wege abzuleiten wäre geraten.
-  - Danach den Umschalter Karte / Wanderkarte / Luftbild entfernen.
-  - Die Taktik-Ebenen aus `docs/research/taktische-karte.md` übernehmen: Hangneigung über 30°, SLF-Lawinenbulletin,
-    Sperrungen.
+- [x] **Eine taktische Karte statt drei Kartenarten** (2026-12-12, DECISIONS Nr. 78): Umschalter weg; Wanderwegnetz,
+      Hütten, Haltestellen, Pässe, Gipfel, Fels, Geröll, Gletscher, Gewässer, Höhenlinien aus swisstopo-Vektorkacheln;
+      Luftbild nur noch als Prüfoption unter „Ebenen“; Ebene „Hangneigung über 30°“ (swisstopo).
+  - [ ] Offen: SLF-Lawinenbulletin (Quelle offen nutzbar; Desktop-Host `aws.slf.ch` in `crates/wr-net` freigeben,
+        eigene Anzeige mit Gültigkeit und Volltext-Link).
+  - [ ] Offen: Sperrungen/Umleitungen (ASTRA, nur WMS/identify; Desktop-Host und kurze Gültigkeit nötig).
+  - [ ] Offen: Wegweiser-Standorte – keine offene Vektorquelle gefunden.
 - [ ] **Wanderwege auf der taktischen Karte eindeutig lesbar** (Wunsch Jan, 2026-12-12) – für alle Wege, nicht
       nur Katalogrouten, und als Grundlage für die Routenplanung:
   - Wegkategorie (Wanderweg / Bergwanderweg / Alpinwanderweg) wie Nr. 72, Wegart (Pfad, Fahrweg, Strasse)
@@ -124,6 +122,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     (km je Kategorie, Steigung, Untergrund, Anteil Wald), optional Vorlieben (z. B. „wenig Asphalt“).
   - Braucht die Wegart/Untergrund-Felder im Wegnetz-Graph (siehe offener Punkt zu `objektart` bei Nr. 72).
   - Intuitiv: Legende mit wenigen, klaren Zeichen; nicht alles gleichzeitig – Detail erst bei Zoom/Klick.
+  - Stand (Nr. 78): Kategorie als Farbe, Wegart als Linienart, Belag/Bauwerk/Umgebung/Steigung per Klick umgesetzt.
+  - [ ] Offen: Steigung je Wegstück als Kartenfarbe; Wegart/Belag/Steigung im Planer „Eigene Route“
+        (Graph-Erweiterung, Entwurf in Nr. 78).
 - [ ] **Fotorealistische Berge und Landschaft ohne Luftbild**
   - Gelände: prozedurale Einfärbung aus echten Daten statt Foto. Höhenmodell, Hangneigung, Ausrichtung und
     Bodenbedeckung (Wald, Wiese, Fels, Geröll, Gletscher, Wasser) mit Texturen, Licht und Schatten nach

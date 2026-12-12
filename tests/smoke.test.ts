@@ -4,10 +4,13 @@ import { createStyle, SWISS_BOUNDS } from "../src/map/basemap";
 describe("basemap style", () => {
   it("uses swisstopo WMTS in EPSG:3857 with attribution", () => {
     const style = createStyle();
-    const src = style.sources.landeskarte as { tiles: string[]; attribution: string };
-    expect(src.tiles[0]).toContain("wmts.geo.admin.ch");
-    expect(src.tiles[0]).toContain("/3857/");
-    expect(src.attribution).toContain("swisstopo");
+    // one tactical map (Nr. 78): WMTS only for the check image and the slope layer
+    for (const id of ["luftbild", "hangneigung"]) {
+      const src = style.sources[id] as { tiles: string[]; attribution: string };
+      expect(src.tiles[0]).toContain("wmts.geo.admin.ch");
+      expect(src.tiles[0]).toContain("/3857/");
+      expect(src.attribution).toContain("swisstopo");
+    }
   });
   it("bounds cover Bern", () => {
     const [w, s, e, n] = SWISS_BOUNDS;

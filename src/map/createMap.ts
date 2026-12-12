@@ -5,7 +5,8 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
-import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
+import { addPlanLayers, styleOverlays } from "./overlays";
+import { addTacticalImages } from "./tactical";
 import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 
@@ -159,6 +160,12 @@ export function createMap(container: HTMLElement): MlMap {
     // 3D: allow more zoom levels side by side, so distant mountains keep their detail
     map.setSourceTileLodParams(5, 4, "terrain");
   });
+  // hut, stop and pass symbols: drawn here, available before the first tiles are laid out
+  try {
+    addTacticalImages(map);
+  } catch {
+    /* style not ready yet: applyMapLook adds them on load */
+  }
   map.addControl(new CompassControl(), "top-right");
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
@@ -182,56 +189,27 @@ function setExaggeration(map: MlMap, ex: number): void {
   map.setTerrain({ source: "terrain", exaggeration: ex });
 }
 
-let currentBase: BaseKind = "plan";
-let planReady: Promise<boolean> | null = null;
-
-export const currentBaseKind = (): BaseKind => currentBase;
+let lookReady: Promise<boolean> | null = null;
 
 /**
- * Map look:
- * - "plan" ("Karte"): swisstopo light base map (vector: landcover, water, contours) with relief
- *   shading – a drawn, calm map (default)
- * - "gelaende" ("Luftbild"): swisstopo aerial image + soft relief shading
- * - "wanderkarte": swisstopo national map (Landeskarte) – the classic hiking map
- * Overlays (water, rail, roads, names) are restyled for each look.
+ * The one tactical map (DECISIONS Nr. 78): paper, relief shading, the fills and lines of swisstopo's
+ * light base map (landcover, rock, scree, contours) and the own vector content (hiking network,
+ * huts, stops, passes, water, rail, names). No raster map, no aerial image by default.
  */
-export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
-  currentBase = base;
-  document
-    .querySelectorAll<HTMLElement>("[data-base]")
-    .forEach((b) => b.setAttribute("aria-checked", String(b.dataset.base === base)));
-  map.setLayoutProperty("luftbild", "visibility", base === "gelaende" ? "visible" : "none");
-  map.setLayoutProperty("relief", "visibility", base === "wanderkarte" ? "none" : "visible");
-  // on the drawn map a lighter touch: the relief only models the slopes, like a sketch
-  map.setLayoutProperty("landeskarte", "visibility", base === "wanderkarte" ? "visible" : "none");
-  if (base === "plan") {
-    planReady ??= addPlanLayers(map, "wanderwege");
-    const ok = await planReady;
-    if (currentBase !== "plan") return;
-    if (!ok) {
-      document.dispatchEvent(
-        new CustomEvent("wr:hint", { detail: "Plan-Karte nicht erreichbar – zeige Landeskarte." }),
-      );
-      planReady = null;
-      return setBaseKind(map, "wanderkarte");
-    }
+export async function applyMapLook(map: MlMap): Promise<void> {
+  addTacticalImages(map);
+  lookReady ??= addPlanLayers(map, "luftbild");
+  const ok = await lookReady;
+  if (!ok) {
+    lookReady = null;
+    document.dispatchEvent(
+      new CustomEvent("wr:hint", {
+        detail:
+          "Grundkarte (Wald, Fels, Höhenlinien) nicht erreichbar – Wege und Namen bleiben sichtbar.",
+      }),
+    );
   }
-  if (planReady) setPlanVisible(map, base === "plan");
-  // stronger shading far out (mountains read as mountains), finer close up
-  map.setPaintProperty(
-    "relief",
-    "hillshade-exaggeration",
-    base === "plan"
-      ? ["interpolate", ["linear"], ["zoom"], 6, 0.6, 9, 0.38, 12, 0.2]
-      : ["interpolate", ["linear"], ["zoom"], 6, 0.5, 9, 0.35, 12, 0.25],
-  );
-  map.setPaintProperty(
-    "relief",
-    "hillshade-shadow-color",
-    base === "plan" ? "rgba(55, 66, 78, 0.38)" : "rgba(20, 24, 30, 0.45)",
-  );
-  styleOverlaysFor(map, base);
-  document.dispatchEvent(new CustomEvent("wr:base", { detail: base }));
+  styleOverlays(map);
 }
 
 export const isTerrainOn = (map: MlMap): boolean => !!map.getTerrain();
