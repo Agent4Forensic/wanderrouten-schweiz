@@ -125,6 +125,49 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     `high_point_m`, `low_point_m`, `sac_share`, `poi_counts`, `links`, `checks`. `sac`, `start`, `end` sind bei
     offenen Routen oder fehlender OSM-Angabe `null`.
 
+## Phase 4/5 (2026-12-12)
+
+29. **Frontend in zwei parallelen Arbeitspaketen (Subagenten)** mit festen Dateigrenzen und vorab
+    festgelegtem Vertrag (`src/types.ts`, `src/state/store.ts`, Stub-Signaturen):
+    A) Filter, Liste, Vergleich, Nutzerdaten, Logik (Filter/Sort/LV95/GPX/Import-Export) mit Tests;
+    B) Karten-Layer, Detailansicht, Höhenprofil, POIs, Quellenpanel. Integration und Review macht der
+    koordinierende Agent.
+30. **Zustand:** ein kleiner eigener Store (`subscribe`/`setState`), Persistenz von Filtern, Sortierung und
+    Nutzerdaten im `localStorage` mit try/catch. Nutzerdaten: Bewertung 1–5, „erledigt am“, „will ich noch“,
+    Merkliste, Notiz. Export/Import als JSON.
+31. **Saison- und Familienfilter** bleiben sichtbar, sind aber ehrlich beschriftet: Ohne Daten blendet der
+    Monatsfilter nichts aus, und „familientauglich“ ist deaktiviert mit Hinweis (Nr. 24).
+32. **Startorte für die Luftlinie** (9 Städte): Siedlungspunkt laut swisstopo-Suche (`src/logic/cities.ts`).
+33. **Daten im Build:** Ein Vite-Plugin kopiert `data/` nach `dist/data/`. Das Frontend lädt relativ (`./data/…`),
+    damit funktionieren Dev-Server, statisches Hosting und die Desktop-App gleich.
+
+## Phase 6 (optional) – nicht umgesetzt
+
+34. **Offline-Basiskarte nicht gebaut.** Gründe: Eine Vektor-Basiskarte der Schweiz als PMTiles (Protomaps/
+    OpenMapTiles-Schema) bis Zoom 15 umfasst mehrere hundert MB. Sie würde die Desktop-App entsprechend
+    vergrössern und braucht zusätzlich eigene Glyphen, Sprites und einen eigenen Stil. Optisch wäre sie nicht
+    die gewohnte swisstopo-Landeskarte. swisstopo bietet einen Vektor-Basiskartendienst an, aber kein offizielles
+    Offline-Paket in der passenden Form. Möglicher Weg: `pmtiles extract` aus einem Protomaps-Build mit der
+    Schweizer BBox, MapLibre-Protokoll `pmtiles://`, lokaler Stil, Wanderwege aus dem vorhandenen OSM-Auszug als
+    eigene Vektorschicht, Umschalter „Offline-Karte“. Ohne Netz funktionieren schon heute Liste, Filter, Detail,
+    Profil, GPX und Vergleich; es fehlen nur die Kacheln.
+
+## Phase 7 (2026-12-12)
+
+35. **Desktop-App mit Tauri 2.13** (`src-tauri/`), ohne eigene Rust-Befehle und Plugins, IPC nur mit
+    `core:default`. Strikte CSP: Skripte nur aus der App, Bilder und Verbindungen nur zu swisstopo-WMTS und dem
+    Geländemodell (s3.amazonaws.com), Worker aus `blob:`/`self`.
+    Bundles: macOS `.dmg`/`.app` (Universal-Build, macOS ≥ 11), Windows NSIS `.exe` + `.msi`
+    (WebView2-Bootstrapper). Kennung `ch.wanderrouten.app`.
+36. **Builds über GitHub Actions** (`release.yml`, tauri-action) auf `macos-latest` und `windows-latest`, ausgelöst
+    durch einen Tag `v*`. Daneben `ci.yml` für Lint, Tests und Build (Web und Pipeline offline).
+    Lokal auf Linux nur `cargo check`; macOS/Windows-Bundles lassen sich unter Linux nicht bauen.
+37. **Unsigniert** (Annahme Nr. 11). Die Anleitung für Gatekeeper und SmartScreen steht im README und im
+    Release-Text.
+38. **GitHub-Repository privat** (`wanderrouten-schweiz` im Konto des angemeldeten `gh`-Nutzers). Annahme: Jan
+    hat Name und Sichtbarkeit nicht vorgegeben, privat ist die vorsichtige Wahl und lässt sich jederzeit auf
+    öffentlich umstellen. Gepusht wird erst beim Meilenstein (Release), gemäss globaler Regel.
+
 ## Phasenplan (ergänzt)
 
 | Phase | Inhalt |
@@ -142,4 +185,3 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 - **Hohtürli** (Kandersteg – Griesalp) offen: Das Routing ergibt einen Umweg von 33 km, das Wegnetz ist im Auszug
   offenbar unterbrochen. Lösungsweg: Ursache im OSM-Netz suchen oder eine passende Relation pinnen.
 - **Geroutete Routen (20)** brauchen eine Sichtprüfung auf der Karte (ab Phase 5 in der App möglich).
-- GitHub-Repository (Name, öffentlich/privat) für das Release in Phase 7.

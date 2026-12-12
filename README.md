@@ -1,54 +1,102 @@
 # Wanderrouten Schweiz
 
-Lokale Web-App mit kuratierten Wanderrouten der Schweiz auf einer 2D/3D-Karte (swisstopo).
-Alle Kennzahlen stammen aus nachvollziehbaren Quellen oder sind daraus berechnet; siehe `DATA_SOURCES.md`.
+Lokale Web- und Desktop-App mit kuratierten Wanderrouten der Schweiz auf der swisstopo-Landeskarte (2D/3D):
+echte Routenverläufe, Höhenprofil, Gehzeit, Hütten und Restaurants am Weg, Filter, Vergleich, GPX-Export,
+eigene Bewertungen und eine Liste „erledigt / will ich noch“. Alle Kennzahlen stammen aus nachvollziehbaren
+Quellen oder sind daraus berechnet. Jede Route zeigt ihre Quellen und ihren Prüfstatus.
 
-Stand: **Phase 3** (Karte, Datenpipeline mit Tracks, Höhenprofil, Gehzeit, POIs). Phasenplan und Entscheidungen: `DECISIONS.md`.
+- Datenquellen und Lizenzen: [`DATA_SOURCES.md`](DATA_SOURCES.md)
+- Entscheidungen und Annahmen: [`DECISIONS.md`](DECISIONS.md)
+- Datenqualität je Route: [`pipeline/report.md`](pipeline/report.md)
 
-## Voraussetzungen
+Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser bzw. in der App (`localStorage`)
+und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
+Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
 
-- Node.js ≥ 20 (getestet mit 24), npm
-- Python ≥ 3.11 (für die Datenpipeline ab Phase 2)
+## Desktop-App (macOS und Windows)
 
-## Frontend
+Installationsdateien liegen unter **Releases** des GitHub-Repositorys:
+
+| System | Datei | Hinweis |
+|---|---|---|
+| macOS 11+ (Apple Silicon und Intel) | `Wanderrouten Schweiz_<version>_universal.dmg` | App in „Programme“ ziehen |
+| Windows 10/11 (x64) | `…_x64-setup.exe` (NSIS) oder `…_x64_en-US.msi` | Die WebView2-Laufzeit wird bei Bedarf nachinstalliert |
+
+Die Apps sind **nicht signiert**:
+
+- **macOS:** Beim ersten Start Rechtsklick auf die App → *Öffnen* → *Öffnen*. Oder *Systemeinstellungen →
+  Datenschutz & Sicherheit → Trotzdem öffnen*.
+- **Windows:** Bei der SmartScreen-Meldung *Weitere Informationen* → *Trotzdem ausführen*.
+
+Eine Internetverbindung ist für die Kartenkacheln nötig. Routendaten, Profile und POIs sind in der App enthalten.
+
+### Desktop-App selbst bauen
+
+Voraussetzungen: Node.js ≥ 20, Rust (stable, ≥ 1.92) und die Tauri-Voraussetzungen des Systems
+(<https://v2.tauri.app/start/prerequisites/>).
 
 ```bash
-npm install
+npm ci
+npm run app:dev     # App-Fenster mit Hot Reload
+npm run app:build   # Installer unter src-tauri/target/release/bundle/
+```
+
+Ein Release für beide Systeme baut GitHub Actions, sobald ein Tag `v*` gepusht wird
+(`.github/workflows/release.yml`; macOS als Universal-Build, Windows x64).
+
+## Web-App lokal
+
+```bash
+npm ci
 npm run dev        # http://localhost:5173
-npm run build      # statischer Build nach dist/
+npm run build      # statischer Build nach dist/ (inkl. data/)
 npm run preview    # Build lokal ausliefern
 npm test           # Vitest
 npm run lint       # ESLint + Prettier
 ```
 
-Der Build verwendet relative Pfade (`base: "./"`) und kann von jedem statischen Webserver ausgeliefert werden.
-Hinweis: Direktes Öffnen von `dist/index.html` per `file://` blockieren Browser wegen der Web-Worker der Karte;
-dafür `npm run preview` oder z. B. `python3 -m http.server -d dist` nutzen.
+`dist/` läuft auf jedem statischen Webserver und ist damit fürs spätere Hosten bereit. Öffnet man
+`dist/index.html` direkt per `file://`, blockiert der Browser Web-Worker und `fetch`. Dafür
+`npm run preview` oder `python3 -m http.server -d dist` nutzen.
 
 ## Datenpipeline
+
+Erzeugt `data/routes.json`, `data/tracks/*.geojson`, `data/tracks-overview.geojson` und `pipeline/report.md`.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pipeline.fetch_osm  # einmalig: OSM-Auszug Schweiz (553 MB, MD5-geprüft)
-.venv/bin/python -m pipeline.build      # → data/routes.json, data/tracks/*.geojson, pipeline/report.md
-.venv/bin/python -m pipeline.build --only eiger-trail lavaux   # einzelne Routen
+.venv/bin/python -m pipeline.fetch_osm  # einmalig: OSM-Auszug Schweiz (≈ 550 MB, MD5-geprüft)
+.venv/bin/python -m pipeline.build      # alles neu erzeugen
+.venv/bin/python -m pipeline.build --only eiger-trail lavaux   # nur Tracks/Report einzelner Routen
 WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Cache, ohne Netz
-.venv/bin/pytest                        # Pipeline-Tests (offline, mit Fixtures)
+.venv/bin/pytest                        # Pipeline-Tests (offline)
 .venv/bin/ruff check pipeline
 ```
 
-- Routenliste: `pipeline/seed_routes.yaml` (nur Suchhinweise, Syntax im Dateikopf).
-- Ergebnis und offene Fälle: `pipeline/report.md`.
-- Der erste Lauf liest den OSM-Auszug zweimal (ca. 1–2 Minuten, bis 2 GB RAM). Danach läuft er aus dem Cache in
-  `pipeline/cache/` und braucht etwa 10 Sekunden.
-
-## Desktop-App für Mac und Windows (Phase 7)
-
-Geplant: Tauri-2-App, gebaut per GitHub Actions, Download als `.dmg` (macOS) bzw. `.msi`/`.exe` (Windows)
-unter *Releases*. Die Apps sind zunächst unsigniert: Unter macOS beim ersten Start Rechtsklick → *Öffnen*,
-unter Windows bei SmartScreen *Weitere Informationen → Trotzdem ausführen*.
+- **Routenliste:** `pipeline/seed_routes.yaml`. Sie enthält nur Suchhinweise, die Syntax steht im Dateikopf.
+  Neue Route: Eintrag ergänzen, Pipeline laufen lassen, `pipeline/report.md` prüfen.
+- **Ablauf:** swisstopo-Ortssuche → OSM-Wanderrelation (oder Routing im Wegnetz) → swisstopo-Höhenprofil →
+  Auf-/Abstieg, Gehzeit (SchweizMobil-Formel), POIs → Schema-Prüfung (`data/routes.schema.json`).
+- **Cache:** Antworten der APIs liegen in `pipeline/cache/http/` (versioniert), OSM-Zwischenstände in
+  `pipeline/cache/osm/` (nicht versioniert). Der erste Lauf liest den OSM-Auszug mehrfach (ca. 3 Minuten, bis
+  2 GB RAM), danach dauert ein Lauf etwa 15 Sekunden.
 
 ## Offline-Modus (Phase 6, optional)
 
-Noch nicht umgesetzt.
+Nicht umgesetzt; Begründung und möglicher Weg in `DECISIONS.md`. Ohne Netz zeigt die App Routen, Profile und
+Details, aber keine Kartenkacheln.
+
+## Projektstruktur
+
+```
+src/                Frontend (TypeScript, MapLibre GL)
+  map/              Karte, Basiskarten, Routen-Layer
+  ui/               Filter, Liste, Detail, Profil, Vergleich, Nutzerdaten
+  logic/            reine Logik (Filter, Sortierung, LV95, GPX, Import/Export) – mit Tests
+  state/            zentraler Zustand + localStorage
+data/               Pipeline-Ausgabe (versioniert)
+pipeline/           Python-Datenpipeline + Tests
+src-tauri/          Desktop-App (Tauri 2)
+tests/              Vitest
+```
