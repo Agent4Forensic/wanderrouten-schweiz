@@ -13,11 +13,12 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-from . import catalog, osm_extract
+from . import catalog, osm_extract, scenery
 from . import routes as routes_mod
 from .assemble import member_way_ids
 from .cantons import canton_at, region_for
 from .config import PBF_FILE, REPORT, TRACKS
+from .display import AerialWay
 from .geo import Coord, bbox, dist_m, line_length_m
 from .geocode import Place, resolve_together
 from .http_cache import OfflineCacheMiss
@@ -123,7 +124,7 @@ def _rel_meta(rel: dict | None, tags: dict[str, str] | None) -> dict:
 
 
 def run_catalog(checksum: str, extract_ts: str, skip_ids: set[int], grid: PoiGrid,
-                limit: int | None = None) -> tuple[list[dict], dict[str, dict], dict[str, int]]:
+                limit: int | None = None, scen: scenery.SceneryIndex | None = None) -> tuple[list[dict], dict[str, dict], dict[str, int]]:
     print("[6/6] Katalog: SchweizMobil- und OSM-Wanderrouten")
     rels, ways = catalog.load(checksum)
     items, stats = catalog.select(rels, ways, skip_ids)
@@ -164,14 +165,17 @@ def run_catalog(checksum: str, extract_ts: str, skip_ids: set[int], grid: PoiGri
         # region from the canton most of the route lies in (start may be just across the border)
         step = max(1, len(coords) // 15)
         hits = [(c, p) for p in coords[::step] if (c := canton_at(p))]
-        major = max({c for c, _ in hits}, key=[c for c, _ in hits].count) if hits else None
+        # most frequent canton; ties → the one reached first along the track (deterministic: a max
+        # over a set depended on PYTHONHASHSEED and flipped regions between runs)
+        seq = [c for c, _ in hits]
+        major = max(dict.fromkeys(seq), key=lambda c: (seq.count(c), -seq.index(c))) if hits else None
         anchor = next((p for c, p in hits if c == major), start)
         seed = Seed(id=rid, name=catalog.display_name(tags), region=region_for(major, anchor),
                     start="", end="", osm_name="", type_hint="one-way", sac_hint="T1")
         meta = {"tier": it.tier, **_rel_meta(rel, tags),
                 "start_name": tags.get("from") or None, "end_name": tags.get("to") or None}
         try:
-            r = routes_mod.build_route(seed, feature, grid.near(coords), extract_ts, meta)
+            r = routes_mod.build_route(seed, feature, grid.near(coords), extract_ts, meta, scen)
         except OfflineCacheMiss:
             stats["offline_uebersprungen"] = stats.get("offline_uebersprungen", 0) + 1
             continue
@@ -288,13 +292,19 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
 
     print("[5/5] Höhenprofile, Gehzeit, POIs → data/routes.json")
     routes, feats = [], {}
-    track_feats = {o.seed.id: routes_mod.load_track(o.seed.id) for o in outcomes}
+    # open routes: no track written in this run – never reuse a stale (display) file
+    track_feats = {o.seed.id: routes_mod.load_track(o.seed.id) if o.status != "open" else None
+                   for o in outcomes}
     if only:
         write_report(outcomes, extract_ts, checksum)
         print("--only: routes.json bleibt unverändert (nur Tracks und Report)")
         return outcomes
     pois_all = cached_pois(checksum, CH_BOX)
     grid = PoiGrid(pois_all)
+    scen_data = scenery.cached_scenery(checksum)
+    scen = scenery.SceneryIndex(scen_data["areas"])
+    aerial = {w["id"]: AerialWay(w["id"], w["kind"], w["name"], [tuple(c) for c in w["coords"]])
+              for w in scen_data["lifts"]}
     for o in outcomes:
         f = track_feats[o.seed.id]
         coords_o = [tuple(c) for c in (f["geometry"]["coordinates"] if f and f["geometry"]["type"] ==
@@ -304,7 +314,7 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
                 **_rel_meta(o.relation, (rels.get(o.relation["id"]).tags
                                          if o.relation and o.relation["id"] in rels else None))}
         r = routes_mod.build_route(o.seed, f, grid.near(coords_o) if coords_o else [], extract_ts,
-                                   meta)
+                                   meta, scen)
         o.route = r
         routes.append(r)
         if f is not None:
@@ -312,7 +322,8 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     cat_stats: dict[str, int] = {}
     if with_catalog:
         skip = {o.relation["id"] for o in outcomes if o.relation}
-        c_routes, c_feats, cat_stats = run_catalog(checksum, extract_ts, skip, grid, catalog_limit)
+        c_routes, c_feats, cat_stats = run_catalog(checksum, extract_ts, skip, grid, catalog_limit,
+                                                   scen)
         routes += c_routes
         feats.update(c_feats)
     routes, sel = catalog.select_top(routes)
@@ -320,7 +331,11 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     feats = {k: v for k, v in feats.items() if k in keep}
     cat_stats.update({f"top_{k}": v for k, v in sel.items()})
     print(f"  Auswahl: {sel}")
-    routes_mod.write_outputs(routes, feats)
+    disp_stats = routes_mod.write_outputs(routes, feats, aerial)
+    print(f"  Anzeige-Geometrie: {disp_stats}")
+    cat_stats.update({f"anzeige_{k}": v for k, v in disp_stats.items()})
+    for tag in scenery.TAGS:
+        cat_stats[f"landschaft_{tag}"] = sum(1 for r in routes if tag in (r.get("scenery") or []))
     write_places(pois_all)
     write_report(outcomes, extract_ts, checksum, cat_stats, routes)
     print(f"fertig in {time.time() - t0:.0f}s → {REPORT.relative_to(REPORT.parent.parent)}")

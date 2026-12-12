@@ -334,6 +334,55 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Kartenwahl neu gespeichert (`wr.map.v2`), damit alle mit der gezeichneten Karte starten.
 60. **Route abwählen**: Knopf × am Höhenprofil, Esc überall, Klick in die leere Karte. Ohne gewählte Route
     gibt es kein Höhenprofil.
+61. **Landschafts-Highlights je Route (`scenery`)**
+
+Neues Feld `scenery` in `routes.json`: sortierte Liste aus `"glacier"`, `"lake"`, `"panorama"`,
+`"summit"`, `"waterfall"` (leer, wenn nichts zutrifft; `null` nur ohne Track). Grundlage ist
+ausschliesslich der OSM-Auszug (Geofabrik), keine Bewertungen oder Fotos. Regeln (pipeline/scenery.py):
+
+- **See** (`lake`): Ufer eines Gewässers `natural=water` (ohne `water=river|canal|stream|basin|…`)
+  mit mindestens 5 ha Fläche liegt höchstens 300 m vom Track entfernt. Flächen werden mit pyosmium
+  zusammengesetzt (geschlossene Wege und Multipolygone); die Ufer werden alle 40 m abgetastet.
+- **Gletscher** (`glacier`): Rand eines `natural=glacier` mit mindestens 10 ha liegt höchstens
+  1,5 km vom Track entfernt („in Sicht“, nicht „betreten“). Kleinere Firnflecken zählen nicht.
+  Der Rand wird alle 100 m abgetastet.
+- **Wasserfall** (`waterfall`): Knoten `waterway=waterfall` höchstens 200 m vom Track. Wasserfälle
+  erscheinen auch als POI `waterfall` (höchstens 5 je Route, benannte zuerst).
+- **Gipfel** (`summit`): benannter `natural=peak` höchstens 150 m vom Track (die Route berührt
+  einen Gipfel).
+- **Panorama** (`panorama`): Faustregel, keine Sichtbarkeitsberechnung: mindestens 2 benannte
+  Aussichtspunkte/Gipfel höchstens 250 m vom Track, oder mindestens 1 davon und höchster Punkt
+  ≥ 2000 m ü. M.
+
+Die Abstände sind Schätzungen aus Randpunkten (Fehler ≤ halbe Abtastweite). Ein Track, der mitten
+über einen sehr grossen Gletscher führt (> 1,5 km vom Rand), würde nicht erkannt. Gefundene Seen-
+und Gletschernamen stehen zusätzlich im Detailtext „Highlights“. Quelle je Route:
+`detail.sources[field=scenery]`. Die Auswahl der Top-1000 (Score) bleibt unverändert; `scenery`
+fliesst nicht in den Score ein.
+
+62. **Anzeige-Geometrie: jedes Wegstück nur einmal gezeichnet**
+
+Distanz, Auf-/Abstieg, Gehzeit, Höhenprofil und POI-km werden weiterhin aus dem vollständigen,
+begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.geojson` und
+`data/tracks-overview.geojson` lässt doppelte Stücke weg (pipeline/display.py):
+
+- Der Track wird alle 5 m verdichtet. Ein Punkt gilt als Wiederholung, wenn ein früher gezeichneter
+  Punkt höchstens 20 m entfernt liegt, parallel oder gegenläufig verläuft (Winkel ≤ ~45°) und
+  entlang des Wegs mehr als 120 m zurückliegt (zwischen getrennten Teilstücken 40 m). Nur
+  zusammenhängende Wiederholungen ab 100 m werden weggelassen (Spitzkehren, Kreuzungen bleiben).
+- Hin-und-zurück-Routen (`type: "out-and-back"`) speichern ohnehin nur den Hinweg; neu sind Start
+  A und Umkehrpunkt B ausgewiesen. Geschlossene Tracks, die zu ≥ 40 % auf demselben Weg zurückführen
+  (geroutete „Rundwege“ wie Murgseen), zeigen nur den Hinweg und B dort, wo die Wiederholung beginnt.
+- Seilbahnen, Gondeln, Sessellifte und Standseilbahnen, die Mitglied der OSM-Relation sind, werden
+  aus der Linie geschnitten und separat als `aerial_segments` geliefert (gestrichelt, einmal).
+  Das Routing nutzt nur `highway=*`-Wege und fährt nie Bahn; im aktuellen Auszug enthalten nur
+  3 Wanderrelationen der Schweiz Bahn-Wege, keine davon in den Top-1000 (Feld überall leer).
+- Die begangene Linie bleibt als `walked_geometry` (nur wenn sie von der Anzeige abweicht) für
+  GPX-Export und Navigation erhalten.
+
+Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
+29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
+
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

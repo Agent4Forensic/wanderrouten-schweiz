@@ -101,7 +101,8 @@
         "pt_start",
         "pt_end",
         "status_note",
-        "score"
+        "score",
+        "scenery"
       ],
       "properties": {
         "id": {
@@ -411,6 +412,27 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
+        },
+        "scenery": {
+          "description": "Landschafts-Highlights aus OSM (pipeline/scenery.py, DECISIONS.md 61); null ohne Track",
+          "oneOf": [
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "glacier",
+                  "lake",
+                  "panorama",
+                  "summit",
+                  "waterfall"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

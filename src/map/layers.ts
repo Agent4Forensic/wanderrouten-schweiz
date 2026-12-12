@@ -674,7 +674,9 @@ async function select(id: string | null): Promise<void> {
   const last: [number, number] | null =
     n > 0 ? [prof.lon[n], prof.lat[n]] : route.end && [route.end.lon, route.end.lat];
   if (first) markers.push(pinMarker(first, "start", `Start: ${route.start?.name ?? "Start"}`));
-  if (last && route.type !== "loop")
+  const turn = track.properties.display?.turnaround;
+  if (turn) markers.push(pinMarker(turn, "end", "Umkehrpunkt (B): hier auf gleichem Weg zurück"));
+  else if (last && route.type !== "loop")
     markers.push(pinMarker(last, "end", `Ziel: ${route.end?.name ?? "Ziel"}`));
   markers.forEach((m) => m.addTo(map));
   // wait a frame so the profile dock is laid out before measuring the padding

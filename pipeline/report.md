@@ -1736,6 +1736,12 @@ Gehzeit nach der SchweizMobil-Formel, gerundet wie auf Wegweisern (pipeline/dura
 
 Auswahlregeln: pipeline/catalog.py (Kopfkommentar). Zähler der Auswahl:
 
+- anzeige_dedupliziert: 49
+- anzeige_mit_bahn: 0
+- anzeige_punkte_nachher: 292958
+- anzeige_punkte_vorher: 295324
+- anzeige_tracks: 998
+- anzeige_umkehrpunkt: 29
 - aufgenommen_osm: 1145
 - aufgenommen_schweizmobil: 565
 - ausserhalb_schweiz: 48
@@ -1744,12 +1750,17 @@ Auswahlregeln: pipeline/catalog.py (Kopfkommentar). Zähler der Auswahl:
 - kandidat_osm: 8455
 - kandidat_schweizmobil: 684
 - laenge_ausserhalb: 6989
+- landschaft_glacier: 103
+- landschaft_lake: 262
+- landschaft_panorama: 471
+- landschaft_summit: 327
+- landschaft_waterfall: 218
 - luecken: 296
 - ohne_geometrie: 19
 - top_ausgewaehlt: 1000
 - top_kandidaten: 1844
-- top_score_min: 18.0
+- top_score_min: 17.0
 
 Routen in routes.json nach Stufe: empfohlen: 134, osm: 322, schweizmobil: 544
 
-Nach Region: Basel: 25, Berner Oberland: 67, Freiburg: 25, Genferseegebiet: 39, Graubünden: 183, Jura: 28, Mittelland: 71, Ostschweiz: 119, Tessin: 127, Wallis: 175, Zentralschweiz: 107, Zürich: 34
+Nach Region: Basel: 25, Berner Oberland: 67, Freiburg: 25, Genferseegebiet: 38, Graubünden: 182, Jura: 27, Mittelland: 73, Ostschweiz: 120, Tessin: 127, Wallis: 175, Zentralschweiz: 107, Zürich: 34

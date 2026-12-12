@@ -13,7 +13,8 @@ import math
 import re
 from pathlib import Path
 
-from . import duration, links
+from . import display, duration, links
+from . import scenery as scenery_mod
 from . import season as season_mod
 from .config import DATA, TRACKS
 from .elevation import THRESHOLD_M, Profile, fetch_profile, smooth
@@ -154,10 +155,12 @@ def _nearest_pt(pois: list[dict], km: float, also_km: float | None = None) -> st
 
 
 def build_route(
-    seed: Seed, feature: dict | None, pois_all: list, extract_ts: str, meta: dict | None = None
+    seed: Seed, feature: dict | None, pois_all: list, extract_ts: str, meta: dict | None = None,
+    scenery_idx: scenery_mod.SceneryIndex | None = None,
 ) -> dict:
     """One routes.json entry (summary) – the detail fields go to the track file (props.detail).
-    feature None → open route (unverified, no figures)."""
+    feature None → open route (unverified, no figures). scenery_idx None → lakes/glaciers are not
+    checked (tests); the POI-based scenery tags are still set."""
     meta = {**SUMMARY_DEFAULTS, **(meta or {})}
     if feature is None:
         return {
@@ -167,7 +170,7 @@ def build_route(
             "season": None, "family_friendly": None,
             "track": None, "verification": "unverified",
             "track_method": "none", "osm_relation": None, "high_point_m": None,
-            "low_point_m": None, "poi_counts": {},
+            "low_point_m": None, "poi_counts": {}, "scenery": None,
             **meta,
             "status_note": "Kein Routenverlauf gefunden – siehe pipeline/report.md.",
         }
@@ -259,6 +262,15 @@ def build_route(
         hl.append("Hütten: " + ", ".join(dict.fromkeys(names)))
     if counts.get("food"):
         hl.append(f"{counts['food']} Restaurant(s)/Café(s) am Weg")
+    near = scenery_idx.near(coords) if scenery_idx is not None else None
+    scenery = scenery_mod.scenery_tags(near, pois, hi)
+    if lakes := scenery_mod.names(near, "lake"):
+        hl.append("Seen: " + ", ".join(lakes))
+    if glaciers := scenery_mod.names(near, "glacier"):
+        hl.append("Gletscher in Sicht: " + ", ".join(glaciers))
+    sources.append({"field": "scenery", "url": "pipeline/scenery.py", "retrieved": extract_ts[:10],
+                    "note": scenery_mod.RULE_NOTE if near is not None
+                    else "nur Wasserfall/Gipfel/Panorama geprüft (ohne Seen-/Gletscherdaten)"})
     notes = []
     stations = [p["name"] for p in pois if p["kind"] in ("station", "stop") and p["name"]]
     if stations:
@@ -297,6 +309,7 @@ def build_route(
         "low_point_m": round(lo),
         "sac_share": props.get("sac_osm_share", {}),
         "poi_counts": counts,
+        "scenery": scenery,
         "links": links.route_links(seed, coords, rel),
         "checks": checks,
         **{k: v for k, v in meta.items() if k not in ("start_name", "end_name")},
@@ -343,9 +356,44 @@ def _compact_props(props: dict) -> dict:
 OVERVIEW_TOL_M = 25.0
 
 
-def write_outputs(routes: list[dict], features: dict[str, dict]) -> None:
-    """routes.json (summaries, all tiers), one track file per route (geometry + props incl.
-    profile, pois, detail) and the simplified overview lines for the map."""
+def _geom(segs: list) -> dict:
+    return ({"type": "LineString", "coordinates": segs[0]} if len(segs) == 1
+            else {"type": "MultiLineString", "coordinates": segs})
+
+
+def display_props(segs: list[list[Coord]], route_type: str | None, props: dict,
+                  aerial: dict[int, display.AerialWay] | None) -> tuple[list, dict]:
+    """Display geometry (each piece of way once, lifts cut out) and the track properties that
+    describe it. Figures and profile stay those of the walked track."""
+    ways = [aerial[w] for w in dict.fromkeys(props.get("osm_way_ids") or []) if aerial and w in aerial]
+    disp = display.display_geometry(segs, route_type, ways)
+    full = _round_geom(_geom(segs))
+    shown = _round_geom(_geom(disp.segments)) if disp.changed else full
+    def npts(g: dict) -> int:
+        return (len(g["coordinates"]) if g["type"] == "LineString"
+                else sum(len(s) for s in g["coordinates"]))
+    info = {
+        "deduplicated": disp.repeat_m > 0,
+        "repeat_km": round(disp.repeat_m / 1000, 2),
+        "points_walked": npts(full),
+        "points_display": npts(shown),
+        "start": [round(segs[0][0][0], 5), round(segs[0][0][1], 5)],
+        "turnaround": ([round(disp.turnaround[0], 5), round(disp.turnaround[1], 5)]
+                       if disp.turnaround else None),
+        "note": disp.note,
+    }
+    return disp.segments if disp.changed else segs, {
+        "display": info,
+        "aerial_segments": disp.aerial,
+        # the walked line (GPX, navigation) when it differs from the drawn geometry
+        "walked_geometry": full if disp.changed else None,
+    }
+
+
+def write_outputs(routes: list[dict], features: dict[str, dict],
+                  aerial: dict[int, display.AerialWay] | None = None) -> dict[str, int]:
+    """routes.json (summaries, all tiers), one track file per route (display geometry + props incl.
+    profile, pois, detail) and the simplified overview lines for the map. Returns display stats."""
     import jsonschema
 
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
@@ -358,19 +406,30 @@ def write_outputs(routes: list[dict], features: dict[str, dict]) -> None:
     for old in TRACKS.glob("*.geojson"):
         if old.name not in wanted:
             old.unlink()
+    types = {r["id"]: r.get("type") for r in routes}
+    stats = {"tracks": 0, "dedupliziert": 0, "mit_bahn": 0, "punkte_vorher": 0, "punkte_nachher": 0,
+             "umkehrpunkt": 0}
     overview = []
     for rid, f in features.items():
         g = f["geometry"]
-        segs = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-        simp = [[[round(x, 5), round(y, 5)] for x, y, *_ in
-                 simplify([tuple(c[:2]) for c in s], OVERVIEW_TOL_M)] for s in segs]
-        overview.append({
-            "type": "Feature",
-            "properties": {"id": rid},
-            "geometry": ({"type": "LineString", "coordinates": simp[0]} if len(simp) == 1
-                         else {"type": "MultiLineString", "coordinates": simp}),
-        })
-        out = {**f, "geometry": _round_geom(g), "properties": _compact_props(f["properties"])}
+        segs = [[tuple(c[:2]) for c in s]
+                for s in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"])]
+        shown, extra = display_props(segs, types.get(rid), f["properties"], aerial)
+        info = extra["display"]
+        stats["tracks"] += 1
+        stats["dedupliziert"] += info["deduplicated"]
+        stats["mit_bahn"] += bool(extra["aerial_segments"])
+        stats["umkehrpunkt"] += info["turnaround"] is not None
+        stats["punkte_vorher"] += info["points_walked"]
+        stats["punkte_nachher"] += info["points_display"]
+        simp = [[[round(x, 5), round(y, 5)] for x, y, *_ in simplify(s, OVERVIEW_TOL_M)]
+                for s in shown]
+        # lifts stay part of the outline (thin overview line; dashed only in the detail view)
+        simp += [a["coordinates"] for a in extra["aerial_segments"]]
+        simp = [s for s in simp if len(s) >= 2]
+        overview.append({"type": "Feature", "properties": {"id": rid}, "geometry": _geom(simp)})
+        props = {**_compact_props(f["properties"]), **extra}
+        out = {**f, "geometry": _round_geom(_geom(shown)), "properties": props}
         (TRACKS / f"{rid}.geojson").write_text(
             json.dumps({"type": "FeatureCollection", "features": [out]}, ensure_ascii=False,
                        separators=(",", ":")),
@@ -380,6 +439,7 @@ def write_outputs(routes: list[dict], features: dict[str, dict]) -> None:
         json.dumps({"type": "FeatureCollection", "features": overview}, separators=(",", ":")),
         encoding="utf-8",
     )
+    return stats
 
 
 def load_track(seed_id: str) -> dict | None:

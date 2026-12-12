@@ -53,7 +53,8 @@ const coord = (v: number) => v.toFixed(6);
 
 /** GPX 1.1 document (string) for one route: <trk> with elevations from the profile where available. */
 export function buildGpx(route: Route, track: TrackFeature): string {
-  const g = track.geometry;
+  // the full walked line (the drawn geometry may leave out pieces walked twice)
+  const g = track.properties.walked_geometry ?? track.geometry;
   const lines: [number, number][][] = g.type === "LineString" ? [g.coordinates] : g.coordinates;
   const ele = makeEleLookup(track.properties?.profile);
   const name = xmlEscape(route.name);

@@ -156,6 +156,15 @@ export interface TrackFeature {
     profile: Profile;
     pois: Poi[];
     detail: RouteDetail;
+    /** full walked line when the drawn `geometry` leaves out repeated pieces (pipeline/display.py) */
+    walked_geometry?: TrackFeature["geometry"] | null;
+    /** drawing info: start A, turnaround B for there-and-back routes */
+    display?: {
+      deduplicated: boolean;
+      start: [number, number];
+      turnaround: [number, number] | null;
+      note: string | null;
+    };
     [k: string]: unknown;
   };
 }
