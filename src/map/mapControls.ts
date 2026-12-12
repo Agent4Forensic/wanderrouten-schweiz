@@ -1,7 +1,6 @@
 import type * as maplibregl from "maplibre-gl";
 import { currentBaseKind, isTerrainOn, setBaseKind, setTerrainOn } from "./createMap";
 import { loadMask } from "./mask";
-import { mountDragModes } from "./navigation";
 import {
   DEFAULT_OVERLAYS,
   OVERLAY_HINT,
@@ -82,7 +81,6 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
     }),
   );
 
-  mountDragModes(map, root);
   void loadMask(map);
 
   const terrainBtn = root.querySelector<HTMLButtonElement>('[data-toggle="terrain"]')!;

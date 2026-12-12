@@ -6,7 +6,6 @@ maplibregl.setWorkerUrl(workerUrl);
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
 import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
-import { ViewPadControl } from "./navigation";
 import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 
@@ -14,11 +13,37 @@ export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Zoom range: country overview (≈ z7) down to the native detail of the Landeskarte (z18). */
-export const MIN_ZOOM = 5.5;
+// zoomed out further, the country turns into a small sheet of paper: stop at the overview
+export const MIN_ZOOM = 6.3;
 export const MAX_ZOOM = 18.5;
 export const PITCH_3D = 65;
 /** close to reality: a light boost only, so mountains keep their true proportions */
 export const EXAGGERATION_3D = 1.15;
+
+/**
+ * Relief height by zoom: close up true to scale (light 1.15 boost), further out stronger, so the
+ * Alps still read as mountains in the overview instead of a flat sheet.
+ */
+export function exaggerationFor(zoom: number): number {
+  const stops: [number, number][] = [
+    [7, 2.6],
+    [9, 1.9],
+    [11, 1.45],
+    [13, EXAGGERATION_3D],
+  ];
+  if (zoom <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [z1, e1] = stops[i];
+    const [z0, e0] = stops[i - 1];
+    if (zoom <= z1) return e0 + ((e1 - e0) * (zoom - z0)) / (z1 - z0);
+  }
+  return EXAGGERATION_3D;
+}
+
+/** Steepest tilt by zoom: far out a flatter view, so the horizon (and the edge of the sheet) stays out of sight. */
+export function maxPitchFor(zoom: number): number {
+  return zoom < 7.5 ? 50 : zoom < 9 ? 50 + ((zoom - 7.5) / 1.5) * 25 : 85;
+}
 
 /** "Schweiz zeigen": back to the full country view (keeps pitch 0 in 2D). */
 class HomeControl implements maplibregl.IControl {
@@ -113,14 +138,28 @@ export function createMap(container: HTMLElement): MlMap {
     renderWorldCopies: false,
   });
   map.scrollZoom.setWheelZoomRate(1 / 300);
+  // relief height and tilt limit follow the zoom (one update per frame)
+  let raf = 0;
+  let lastEx = 0;
+  map.on("zoom", () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const z = map.getZoom();
+      map.setMaxPitch(maxPitchFor(z));
+      if (!map.getTerrain()) return;
+      const ex = exaggerationFor(z);
+      if (Math.abs(ex - lastEx) < 0.02) return;
+      lastEx = ex;
+      map.setTerrain({ source: "terrain", exaggeration: ex });
+    });
+  });
   map.once("load", () => {
     startPrefetch(map);
     // 3D: allow more zoom levels side by side, so distant mountains keep their detail
     map.setSourceTileLodParams(5, 4, "terrain");
   });
   map.addControl(new CompassControl(), "top-right");
-  map.addControl(new ViewPadControl(), "top-right");
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   return map;
@@ -161,7 +200,14 @@ export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
     }
   }
   if (planReady) setPlanVisible(map, base === "plan");
-  map.setPaintProperty("relief", "hillshade-exaggeration", base === "plan" ? 0.18 : 0.25);
+  // stronger shading far out (mountains read as mountains), finer close up
+  map.setPaintProperty(
+    "relief",
+    "hillshade-exaggeration",
+    base === "plan"
+      ? ["interpolate", ["linear"], ["zoom"], 6, 0.6, 9, 0.38, 12, 0.2]
+      : ["interpolate", ["linear"], ["zoom"], 6, 0.5, 9, 0.35, 12, 0.25],
+  );
   map.setPaintProperty(
     "relief",
     "hillshade-shadow-color",
@@ -184,7 +230,7 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
   const duration = prefersReducedMotion() ? 0 : 900;
   document.querySelector('[data-toggle="terrain"]')?.setAttribute("aria-pressed", String(on));
   if (on) {
-    map.setTerrain({ source: "terrain", exaggeration: EXAGGERATION_3D });
+    map.setTerrain({ source: "terrain", exaggeration: exaggerationFor(map.getZoom()) });
     if (moveCamera)
       map.easeTo({
         pitch: PITCH_3D,
@@ -196,8 +242,7 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
       rotateHintShown = true;
       document.dispatchEvent(
         new CustomEvent("wr:hint", {
-          detail:
-            "3D drehen und neigen: oben „Drehen“ wählen, Shift + Ziehen oder die Pfeile unter dem Kompass.",
+          detail: "3D drehen und neigen: mit der rechten Maustaste ziehen (oder Ctrl + Ziehen).",
         }),
       );
     }

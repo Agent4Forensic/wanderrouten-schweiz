@@ -1,3 +1,4 @@
+import { mountPanelToggle } from "./ui/paneltoggle";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { withStars } from "./logic/stars";
 import "./styles/tokens.css";
@@ -24,6 +25,7 @@ const $ = <T extends HTMLElement>(id: string) => {
 };
 
 const map = createMap($("map"));
+mountPanelToggle(map);
 // dev server only: lets browser checks read the camera
 if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = map;
 

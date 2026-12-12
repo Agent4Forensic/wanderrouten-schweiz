@@ -393,3 +393,54 @@ body {
 .verif-unverified {
   color: var(--c-unverified);
 }
+
+/* left panel can be hidden for more map room */
+.workspace.is-panel-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.is-panel-hidden > .panel {
+  display: none;
+}
+.panel-toggle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 64px;
+  padding: 0;
+  transform: translateY(-50%);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+.panel-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.panel-toggle[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+}
+.panel-toggle:hover {
+  background: var(--c-surface-2);
+}
+@media (max-width: 800px) {
+  .panel-toggle {
+    display: none;
+  }
+}
+/* nothing black behind the 3D horizon: the map canvas sits on the haze colour */
+.map-wrap .maplibregl-map {
+  background: #e6edf2;
+}

@@ -80,8 +80,16 @@ export function createStyle(): StyleSpecification {
         type: "raster",
         source: "landeskarte",
         layout: { visibility: "none" },
+        // switching looks: tiles appear at once instead of fading in
+        paint: { "raster-fade-duration": 0 },
       },
-      { id: "luftbild", type: "raster", source: "luftbild", layout: { visibility: "none" } },
+      {
+        id: "luftbild",
+        type: "raster",
+        source: "luftbild",
+        layout: { visibility: "none" },
+        paint: { "raster-fade-duration": 0 },
+      },
       {
         id: "wanderwege",
         type: "raster",
