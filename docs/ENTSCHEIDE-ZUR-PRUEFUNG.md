@@ -1,0 +1,41 @@
+# Entscheide zur Prüfung durch Jan
+
+Wunsch Jan (2026-12-12): Bei offenen Fragen nicht warten, sondern die bestmögliche Lösung umsetzen und hier
+festhalten. Am Projektende gehen wir die Liste durch: Hätte Jan anders entschieden? Wenn ja, was ändern wir?
+
+Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, **Alternativen**, **Folgen einer
+Änderung**.
+
+## 2026-12-12
+
+1. **Satellitenbild bei der Vegetation** – TODO „Vegetation fotorealistisch“, später DECISIONS.
+   - Frage: Früher „ohne Satellitenbilder“, jetzt „Vegetation in Kombination mit Satellitenbildern nachbilden“.
+   - Umgesetzt: SWISSIMAGE dient nur als Vorlage für Farben, Arten und Übergänge der simulierten Vegetation;
+     gezeigt wird kein Foto, Wege werden nie daraus abgeleitet.
+   - Alternative: Luftbild direkt als Bodentextur unter der 3D-Vegetation.
+   - Folgen: Textur wäre fotorealistischer, braucht aber viel Speicher/Kacheln und lädt nach.
+2. **Bergbahnen aus dem lokalen OSM-Auszug statt Overpass** – DECISIONS Nr. 75, `pipeline/lifts.py`.
+   - Umgesetzt: Geofabrik-Auszug (Stand 2026-12-11, gleich wie die Routen), keine Netzlast.
+   - Alternative: Overpass (aktueller, aber Last auf fremdem Server); swissTLM3D „übrige Bahnen“ (volles
+     TLM-Paket, mehrere GB).
+3. **Seile an Masten auf Bodenhöhe** – DECISIONS Nr. 75.
+   - Umgesetzt: Masthöhen fehlen in OSM (2 von 7'185); Seil wird eher zu tief gezeichnet statt Höhen zu erfinden.
+   - Alternative: typische Masthöhe (z. B. 15–25 m) als gekennzeichnete Schätzung.
+4. **Fussweg als Luftlinie: Faktor 1,3 bei 4 km/h** – DECISIONS Nr. 77, `src/logic/access.ts`.
+   - Nur wenn kein Weg über das Wanderwegnetz gefunden wird; immer als „Luftlinie, Schätzung“ beschriftet.
+   - Alternative: Fussweg-Routing über das Strassennetz (neue Quelle oder Backend nötig).
+5. **„Mein Zuhause“: Koordinaten auf ~100 m gerundet an den Routing-Dienst** – DECISIONS Nr. 74.
+   - Alternative: exakte Koordinaten (genauere Fahrzeit) oder nur Ortsmitte (mehr Privatsphäre).
+6. **„Mein Zuhause“: ÖV-Reisezeit nur für die geöffnete Route** – DECISIONS Nr. 74.
+   - Alle Routen auf einmal braucht eine eigene Verbindungssuche (RAPTOR) auf GTFS – offen im Rust-Plan.
+   - „Typischer Werktag“ = nächster Di–Do ab 07:00, Feiertage nicht berücksichtigt.
+7. **Kein Filter „höchstens x min mit dem Auto“** – DECISIONS Nr. 74; nur Sortierung. Offen in TODO.
+8. **Routen-Strichelung nach Wegkategorie statt Wegart** – DECISIONS Nr. 72.
+   - Wanderweg durchgezogen, Berg-/Alpinwanderweg gestrichelt; Pfad/Fahrweg braucht Graph-Erweiterung (offen).
+9. **Nicht zuordenbare Abschnitte (4,1 % der km) grau gepunktet „ungeprüft“** – DECISIONS Nr. 72.
+   - Alternative: ganz ausblenden oder in Routenfarbe zeigen.
+10. **Eigene Routen im Wanderjahr ohne Region/Kanton/SAC** – DECISIONS Nr. 73 (nicht geraten).
+    - Alternative: Region/Kanton aus der Lage ableiten (wäre echt ableitbar; SAC bliebe leer).
+11. **Einstellungen: Kachel-Obergrenze nur angezeigt (2 GB), nicht einstellbar** – DECISIONS Nr. 76. Offen in TODO.
+12. **Saison nicht gespeichert, jeder Start mit aktuellem Monat + 2** – `src/logic/filterstate.ts`.
+    - Alternative: letzte Auswahl merken.
