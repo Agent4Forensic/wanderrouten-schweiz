@@ -17,30 +17,37 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: var(--sp-2) var(--sp-4);
+  padding: 6px var(--sp-3);
   background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
 }
 .detail-back {
-  padding-left: var(--sp-2);
+  padding: 0 var(--sp-3) 0 6px;
+  gap: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-link);
+}
+.detail-back:hover {
+  background: var(--c-sel-bg);
   border-color: transparent;
 }
 .detail-body {
-  padding: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-8);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
+  gap: 20px;
 }
 .detail-head {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: 10px;
 }
 .detail-title {
   margin: 0;
-  font-size: var(--fs-xl);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 /* focus is moved here programmatically on open (tabindex=-1); it is not a control, so no ring */
@@ -49,7 +56,7 @@
   outline: none;
 }
 .detail-where {
-  margin: 0;
+  margin: -4px 0 0;
   color: var(--c-text-muted);
   font-size: var(--fs-sm);
 }
@@ -59,9 +66,15 @@
   align-items: center;
   gap: var(--sp-2);
 }
+.detail-sac {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: var(--sp-1);
+}
 .detail-sac-text {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 700;
 }
 .sac-badge.sac-light {
   color: var(--stone-900);
@@ -82,6 +95,7 @@
 .verif-hint {
   margin: 0;
   font-size: var(--fs-sm);
+  line-height: 1.45;
   color: var(--c-text-muted);
 }
 .detail-checks {
@@ -135,17 +149,22 @@
   overflow: hidden;
 }
 .fig {
-  padding: var(--sp-2) var(--sp-3);
+  padding: 10px var(--sp-3);
   background: var(--c-surface);
+}
+/* the four headline figures (distance, time, ascent, descent) read first */
+.fig:nth-child(-n + 4) dd {
+  font-size: var(--fs-lg);
+  line-height: 1.3;
 }
 .fig-wide {
   grid-column: 1 / -1;
 }
 .fig dt {
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--c-text-muted);
 }
 .fig dd {
@@ -156,16 +175,22 @@
 }
 .fig dd small {
   display: block;
+  margin-top: 2px;
   font-size: var(--fs-xs);
+  line-height: 1.4;
+  letter-spacing: 0;
   font-weight: 400;
   color: var(--c-text-muted);
 }
 
 /* actions */
 .detail-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
+}
+.detail-actions .btn {
+  padding-inline: var(--sp-3);
 }
 .detail-actions .btn[aria-pressed="true"] {
   border-color: var(--c-text);
@@ -180,8 +205,14 @@
 }
 .section-title {
   margin: 0;
-  font-size: var(--fs-md);
+  font-size: 1.0625rem;
   font-weight: 700;
+  letter-spacing: -0.005em;
+}
+/* sections after the key figures are separated by a hairline */
+.detail-body > .detail-section:not(.mine, .sources):not(:has(> .visually-hidden:first-child)) {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-border);
 }
 .section-title .count {
   margin-left: var(--sp-1);
@@ -193,6 +224,7 @@
   gap: var(--sp-2);
   margin: 0;
   font-size: var(--fs-sm);
+  line-height: 1.45;
   color: var(--c-text-muted);
 }
 .text-block h4 {
@@ -211,7 +243,8 @@
 
 /* Meine Wanderung */
 .mine {
-  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  gap: var(--sp-3);
+  padding: var(--sp-4);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-md);
@@ -843,8 +876,28 @@
 .detail-prov {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 6px;
+  padding: var(--sp-3);
   font-size: var(--fs-sm);
+  line-height: 1.45;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+@media (min-width: 801px) and (pointer: fine) {
+  /* inline source links inside the provenance text: no extra line height on desktop */
+  .detail-prov .ext-link {
+    min-height: 0;
+  }
+}
+.prov-stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sp-2);
+}
+.prov-score {
+  font-size: var(--fs-xs);
 }
 .detail-prov p {
   margin: 0;
@@ -915,4 +968,20 @@
   .ctrl-home {
     color: var(--c-text);
   }
+}
+
+/* "Anreise und Rückreise" */
+.travel-ends {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+}
+.travel-ends dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.travel-ends dd {
+  margin: 0;
+  font-size: var(--fs-sm);
 }

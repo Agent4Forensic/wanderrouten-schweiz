@@ -106,7 +106,7 @@ function figures(r: Route): string {
   return `<dl class="rc-figs">
     ${item("Distanz", fmtKm(r.distance_km))}
     ${item("Gehzeit", fmtDuration(r.duration_h))}
-    ${item("Auf / Ab", `${fmtM(r.ascent_m)} / ${fmtM(r.descent_m)}`)}
+    ${item("Auf / Ab", `${r.ascent_m == null ? "–" : intFmt.format(Math.round(r.ascent_m))} / ${fmtM(r.descent_m)}`)}
     ${item("Höchster Pkt.", fmtM(r.high_point_m))}
   </dl>`;
 }
@@ -162,15 +162,15 @@ function card(r: Route, s: State): string {
     <ul class="rc-facts">
       <li class="${r.pt_start ? "" : "muted"}">${ICON.train}<span>${r.pt_start ? `<span class="visually-hidden">ÖV am Start: </span>${escapeHtml(r.pt_start)}` : "keine Haltestelle beim Start"}</span></li>
       ${views ? `<li>${ICON.view}<span>${views} ${views === 1 ? "Aussichtspunkt/Gipfel" : "Aussichtspunkte/Gipfel"}</span></li>` : ""}
-    </ul>
-    ${seasonBar(r)}
-    ${userBadges(r, u)}
-    <div class="rc-foot">
       ${
         lv
-          ? `<span class="rc-lv95" title="Startpunkt ${escapeHtml(r.start!.name)} in Landeskoordinaten LV95">${ICON.pin}<span class="visually-hidden">Start LV95: </span><span class="mono">${fmtLv95(lv.E)} / ${fmtLv95(lv.N)}</span></span>`
-          : `<span class="rc-lv95 muted">Start unbekannt</span>`
+          ? `<li class="rc-lv95" title="Startpunkt ${escapeHtml(r.start!.name)} in Landeskoordinaten LV95">${ICON.pin}<span><span class="visually-hidden">Start LV95: </span><span class="mono">${fmtLv95(lv.E)} / ${fmtLv95(lv.N)}</span></span></li>`
+          : `<li class="rc-lv95 muted">${ICON.pin}<span>Start unbekannt</span></li>`
       }
+    </ul>
+    ${seasonBar(r)}
+    <div class="rc-foot">
+      ${userBadges(r, u)}
       <span class="rc-actions">
         ${
           mapLink
@@ -178,7 +178,7 @@ function card(r: Route, s: State): string {
             : ""
         }
         <button type="button" class="btn rc-compare" data-action="compare" aria-pressed="${inCompare}"
-          aria-label="Vergleich: ${escapeHtml(r.name)}">${ICON.compare}<span aria-hidden="true">Vergleich</span></button>
+          aria-label="Vergleich: ${escapeHtml(r.name)}" title="Zum Vergleich">${ICON.compare}<span aria-hidden="true">Vergleich</span></button>
       </span>
     </div>
   </article>
@@ -188,7 +188,6 @@ function card(r: Route, s: State): string {
 export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
   toolbarEl.innerHTML = `
     <p class="lt-count" id="result-count" aria-live="polite" aria-atomic="true"></p>
-    <button type="button" class="btn lt-reset" hidden>${ICON.reset}Filter zurücksetzen</button>
     <div class="lt-sort">
       <label for="sort-select">Sortieren</label>
       <select id="sort-select" class="f-select">
@@ -198,7 +197,8 @@ export function mountList(toolbarEl: HTMLElement, listEl: HTMLElement): void {
       </select>
     </div>
     <p class="f-hint lt-hint" id="sort-hint" hidden>„Nähe“ braucht einen Startort (Start ab) – sortiert nach Relevanz.</p>
-    <ul class="lt-chips" aria-label="Aktive Filter" hidden></ul>`;
+    <ul class="lt-chips" aria-label="Aktive Filter" hidden></ul>
+    <button type="button" class="btn lt-reset" hidden>${ICON.reset}Filter zurücksetzen</button>`;
   const count = toolbarEl.querySelector<HTMLElement>("#result-count")!;
   const sortSel = toolbarEl.querySelector<HTMLSelectElement>("#sort-select")!;
   const sortHint = toolbarEl.querySelector<HTMLElement>("#sort-hint")!;

@@ -1,0 +1,116 @@
+/* Map toolbar extras: layers popover and compass (base switch / toggles: app.css) */
+.layers-menu {
+  position: relative;
+}
+.layers-btn::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.layers-btn[aria-expanded="true"]::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+.layers-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: min(300px, calc(100vw - 32px));
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.layers-title {
+  margin: 4px 8px 6px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--c-text);
+}
+.layers-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.layers-item:hover {
+  background: var(--c-surface-2);
+}
+.layers-item input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--c-accent);
+}
+.layers-name {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+.layers-hint {
+  display: block;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--c-text-muted);
+}
+
+/* compass: needle always points north; red tip = north */
+.compass-ctrl .ctrl-compass {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+}
+.compass-ctrl svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+.compass-ring {
+  fill: var(--c-surface);
+  stroke: var(--c-border);
+  stroke-width: 1.5;
+}
+.compass-needle {
+  transform-origin: 20px 20px;
+  transform-box: view-box;
+}
+.needle-n {
+  fill: #c8282e;
+}
+.needle-s {
+  fill: var(--c-text-muted);
+}
+.compass-n {
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--c-text);
+  dominant-baseline: hanging;
+}
+.ctrl-compass.is-rotated .compass-ring {
+  stroke: var(--c-accent);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compass-needle {
+    transition: transform 80ms linear;
+  }
+}
+
+/* small screens: scale bar above the (wrapping) attribution line */
+@media (max-width: 800px) {
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale {
+    margin-bottom: 34px;
+  }
+}

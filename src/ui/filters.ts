@@ -67,6 +67,12 @@ export function resetFilters(): void {
   setFilters({ ...DEFAULT_FILTERS, tiers: [...ALL_TIERS] });
 }
 
+/** Visible tier name in the filter (short form; the accessible name stays the full label). */
+const tierName = (t: Tier): string =>
+  t === "osm"
+    ? `<span class="visually-hidden">Weitere </span>OSM-Routen`
+    : escapeHtml(TIER_LABEL[t]);
+
 const toggleBtn = (cls: string, data: string, label: string, extra = "") =>
   `<button type="button" class="tgl ${cls}" ${data} aria-pressed="false"${extra}>${label}</button>`;
 
@@ -103,22 +109,22 @@ export function mountFilters(
           </div>
         </div>
       </div>
-      <input id="f-radius-range" class="f-range" type="range" min="${RADIUS_RANGE[0]}" max="${RADIUS_RANGE[1]}" step="1"
-        list="f-radius-marks" aria-label="Umkreis in Kilometern" />
-      <datalist id="f-radius-marks">${RADII_KM.map((k) => `<option value="${k}"></option>`).join("")}</datalist>
-      <div class="f-start-actions">
+      <div class="f-start-tools">
+        <input id="f-radius-range" class="f-range" type="range" min="${RADIUS_RANGE[0]}" max="${RADIUS_RANGE[1]}" step="1"
+          list="f-radius-marks" aria-label="Umkreis in Kilometern" />
         <button type="button" class="btn f-geo">${ICON.locate}Mein Standort</button>
-        <p class="f-hint" id="f-start-hint" aria-live="polite">Luftlinie zum Startpunkt der Route.</p>
       </div>
+      <datalist id="f-radius-marks">${RADII_KM.map((k) => `<option value="${k}"></option>`).join("")}</datalist>
+      <p class="f-hint" id="f-start-hint" aria-live="polite">Luftlinie zum Startpunkt der Route.</p>
     </div>
     <fieldset class="f-tiers">
       <legend class="f-label">Quelle</legend>
-      <div class="tgl-row">
+      <div class="tgl-row tier-grid">
         ${ALL_TIERS.map((t) =>
           toggleBtn(
             `tgl-tier tgl-tier-${t}`,
             `data-tier="${t}"`,
-            `<span>${escapeHtml(TIER_LABEL[t])}</span><span class="tgl-n" aria-hidden="true"></span><span class="visually-hidden tgl-n-sr"></span>`,
+            `<span class="tgl-name">${tierName(t)}</span><span class="tgl-n" aria-hidden="true"></span><span class="visually-hidden tgl-n-sr"></span>`,
             ` title="${escapeHtml(TIER_HINT[t])}"`,
           ),
         ).join("")}
@@ -134,56 +140,33 @@ export function mountFilters(
         ).join("")}
       </div>
     </fieldset>
-    <div class="f-row">
-      <div class="f-field">
-        <label class="f-label" for="f-stars">Sterne ab</label>
-        <select id="f-stars" class="f-select" aria-describedby="f-stars-hint">
-          ${opt("", "egal")}${STAR_OPTIONS.map((v) => opt(String(v), `${nfStar.format(v)} ★`)).join("")}
-        </select>
-      </div>
-      <div class="f-field">
-        <label class="f-label" for="f-region">Region</label>
-        <select id="f-region" class="f-select">
-          ${opt("", "alle Regionen")}${regions.map((r) => opt(r, r)).join("")}
-        </select>
-      </div>
-    </div>
-    <p class="f-hint" id="f-stars-hint">Sterne der App aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Nutzerbewertungen.</p>
-    <fieldset class="f-len">
-      <legend class="f-label">Länge</legend>
-      <div class="f-row">
-        <div class="f-field">
-          <label class="visually-hidden" for="f-dist-min">Länge mindestens</label>
+    <div class="f-grid">
+      <fieldset class="f-pair">
+        <legend class="f-label">Länge <span class="f-unit-note">km</span></legend>
+        <div class="f-pair-row">
+          <label class="visually-hidden" for="f-dist-min">Länge mindestens (km)</label>
           <select id="f-dist-min" class="f-select">
-            ${opt("", "ab egal")}${LEN_KM.map((k) => opt(String(k), `ab ${k} km`)).join("")}
+            ${opt("", "ab egal")}${LEN_KM.map((k) => opt(String(k), `ab ${k}`)).join("")}
           </select>
-        </div>
-        <div class="f-field">
-          <label class="visually-hidden" for="f-dist">Länge höchstens</label>
+          <label class="visually-hidden" for="f-dist">Länge höchstens (km)</label>
           <select id="f-dist" class="f-select">
-            ${opt("", "bis egal")}${LEN_KM.map((k) => opt(String(k), `bis ${k} km`)).join("")}
+            ${opt("", "bis egal")}${LEN_KM.map((k) => opt(String(k), `bis ${k}`)).join("")}
           </select>
         </div>
-      </div>
-    </fieldset>
-    <fieldset class="f-len">
-      <legend class="f-label">Höhe (höchster Punkt der Route)</legend>
-      <div class="f-row">
-        <div class="f-field">
-          <label class="visually-hidden" for="f-high-min">Höchster Punkt mindestens</label>
+      </fieldset>
+      <fieldset class="f-pair">
+        <legend class="f-label" title="Höhe des höchsten Punkts der Route in m ü. M.">Höhe <span class="f-unit-note">m, höchster Punkt<span class="visually-hidden"> der Route</span></span></legend>
+        <div class="f-pair-row">
+          <label class="visually-hidden" for="f-high-min">Höchster Punkt mindestens (m)</label>
           <select id="f-high-min" class="f-select">
-            ${opt("", "ab egal")}${HIGH_M.map((m) => opt(String(m), `ab ${nfInt.format(m)} m`)).join("")}
+            ${opt("", "ab egal")}${HIGH_M.map((m) => opt(String(m), `ab ${nfInt.format(m)}`)).join("")}
           </select>
-        </div>
-        <div class="f-field">
-          <label class="visually-hidden" for="f-high-max">Höchster Punkt höchstens</label>
+          <label class="visually-hidden" for="f-high-max">Höchster Punkt höchstens (m)</label>
           <select id="f-high-max" class="f-select">
-            ${opt("", "bis egal")}${HIGH_M.map((m) => opt(String(m), `bis ${nfInt.format(m)} m`)).join("")}
+            ${opt("", "bis egal")}${HIGH_M.map((m) => opt(String(m), `bis ${nfInt.format(m)}`)).join("")}
           </select>
         </div>
-      </div>
-    </fieldset>
-    <div class="f-row">
+      </fieldset>
       <div class="f-field">
         <label class="f-label" for="f-duration">Gehzeit bis</label>
         <select id="f-duration" class="f-select">
@@ -196,6 +179,19 @@ export function mountFilters(
           ${opt("", "egal")}${ASCENT_M.map((m) => opt(String(m), `${nfInt.format(m)} m`)).join("")}
         </select>
       </div>
+      <div class="f-field f-span2">
+        <label class="f-label" for="f-region">Region</label>
+        <select id="f-region" class="f-select">
+          ${opt("", "alle Regionen")}${regions.map((r) => opt(r, r)).join("")}
+        </select>
+      </div>
+      <div class="f-field">
+        <label class="f-label" for="f-stars">Sterne ab</label>
+        <select id="f-stars" class="f-select" aria-describedby="f-stars-hint">
+          ${opt("", "egal")}${STAR_OPTIONS.map((v) => opt(String(v), `${nfStar.format(v)} ★`)).join("")}
+        </select>
+      </div>
+      <p class="f-hint f-stars-hint" id="f-stars-hint">App-Sterne aus Quelle, Bekanntheit, Aussicht, Relief, ÖV und Länge – keine Nutzerbewertungen.</p>
     </div>
     <div class="tgl-row f-quick" role="group" aria-label="Eigenschaften">
       ${toggleBtn("tgl-flag", 'data-flag="view"', `${ICON.view}Aussicht`, ' title="Mindestens ein Aussichtspunkt oder benannter Gipfel am Weg"')}

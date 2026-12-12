@@ -7,6 +7,9 @@ Abrufdatum für alle Einträge: 2026-12-12 (Phase 1). Wird mit jeder Pipeline-Ph
 | swisstopo WMTS `ch.swisstopo.pixelkarte-farbe` | Basiskarte Landeskarte | Kostenlose Geodaten des Bundes (OGD), Nutzung frei mit Quellenangabe — <https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste> | „© swisstopo“ |
 | swisstopo WMTS `ch.swisstopo.swissimage` | Basiskarte Luftbild | wie oben | „© swisstopo“ |
 | swisstopo WMTS `ch.swisstopo.swisstlm3d-wanderwege` | Overlay Wanderwegnetz | wie oben | „© swisstopo“ |
+| swisstopo Vektorkacheln `ch.swisstopo.base.vt` (vectortiles.geo.admin.ch) | Ebenen Gewässer, Bahn/Bergbahnen, Hauptstrassen, Orte und Gipfel; Schriften | wie oben | „© swisstopo“ |
+| swisstopo Stil `ch.swisstopo.lightbasemap.vt` (Flächen/Linien, inkl. `ch.swisstopo.relief.vt`) | Kartenart „Plan“ | wie oben | „© swisstopo“ |
+| Google Maps (nur Links, kein Abruf) | „Anreise und Rückreise“: Routenplaner ÖV/Auto, geöffnet auf Klick | Link-Format öffentlich dokumentiert: <https://developers.google.com/maps/documentation/urls/get-started> | – |
 | AWS Open Data „Terrain Tiles“ (Terrarium), <https://registry.opendata.aws/terrain-tiles/> | nur 3D-Darstellung, keine Kennzahlen | Offene Daten mehrerer Quellen (u. a. SRTM, EU-DEM); Attribution laut <https://github.com/tilezen/joerd/blob/master/docs/attribution.md> | „Relief: Mapzen Terrain Tiles“ (sichtbar, sobald 3D aktiv) |
 
 ## Datenpipeline (Phase 2)

@@ -32,6 +32,7 @@ import { showToast } from "./toast";
 import { appStars, ICON } from "./icons";
 import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
+import { travelLinks, type TravelLink } from "../logic/travel";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -64,10 +65,8 @@ function headerHtml(r: Route): string {
     <h2 class="detail-title" id="detail-title" tabindex="-1">${escapeHtml(r.name)}</h2>
     ${where ? `<p class="detail-where">${escapeHtml(where)}</p>` : ""}
     <div class="detail-badges">
-      <span class="sac-badge${r.sac === "T1" || r.sac === "T2" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
-      <span class="detail-sac-text">${escapeHtml(sacText)}</span>
-    </div>
-    <div class="detail-badges">
+      <span class="detail-sac"><span class="sac-badge${r.sac === "T1" || r.sac === "T2" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
+      <span class="detail-sac-text">${escapeHtml(sacText)}</span></span>
       <span class="chip verif verif-${r.verification}">${escapeHtml(VERIFICATION_LABEL[r.verification])}</span>
       <span class="chip chip-method">${r.track_method === "routed" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" stroke-dasharray="4 3"/></svg>' : r.track_method !== "none" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3"/></svg>' : ""}${escapeHtml(METHOD_LABEL[r.track_method])}</span>
     </div>
@@ -115,8 +114,10 @@ function provenanceHtml(r: Route): string {
 
 /** "ÖV am Start/Ziel" (nearest stop by name; null = none within ~600 m). */
 function ptHtml(r: Route): string {
+  // one-way routes show start and end stop side by side
+  const wide = r.type !== "one-way";
   const row = (label: string, v: string | null) =>
-    `<div class="fig fig-wide"><dt>${label}</dt><dd>${v ? escapeHtml(v) : '<span class="muted">keine Haltestelle in der Nähe</span>'}</dd></div>`;
+    `<div class="fig${wide ? " fig-wide" : ""}"><dt>${label}</dt><dd>${v ? escapeHtml(v) : '<span class="muted">keine Haltestelle in der Nähe</span>'}</dd></div>`;
   return row("ÖV am Start", r.pt_start) + (r.type === "one-way" ? row("ÖV am Ziel", r.pt_end) : "");
 }
 
@@ -204,6 +205,30 @@ function linksHtml(r: Route, detail: RouteDetail | null): string {
   </section>`;
 }
 
+/** "Anreise und Rückreise": stops at both ends plus route-planner links (logic/travel.ts). */
+function travelHtml(r: Route): string {
+  if (!r.start) return "";
+  const from = getState().filters.start;
+  const { there, back } = travelLinks(r, from);
+  const link = (l: TravelLink) =>
+    `<li>${extLink(l.url, `${l.label}${from && l.label.endsWith("Start") ? ` ab ${from.name}` : ""}${l.label.endsWith("zurück") && from ? ` nach ${from.name}` : ""}`)}</li>`;
+  const endName = (r.end ?? r.start).name;
+  const loop = r.type !== "one-way";
+  return `<section class="detail-section detail-travel" aria-labelledby="travel-title">
+    <h3 class="section-title" id="travel-title">Anreise und Rückreise</h3>
+    <dl class="travel-ends">
+      <div><dt>Hin: Start</dt><dd>${escapeHtml(r.start.name)}${r.pt_start ? `<span class="muted"> · ÖV: ${escapeHtml(r.pt_start)}</span>` : '<span class="muted"> · keine Haltestelle in der Nähe</span>'}</dd></div>
+      <div><dt>Zurück: ${loop ? "Ziel = Start" : "Ziel"}</dt><dd>${escapeHtml(endName)}${(loop ? r.pt_start : r.pt_end) ? `<span class="muted"> · ÖV: ${escapeHtml((loop ? r.pt_start : r.pt_end) ?? "")}</span>` : '<span class="muted"> · keine Haltestelle in der Nähe</span>'}</dd></div>
+    </dl>
+    <ul class="link-list">${there.map(link).join("")}${back.map(link).join("")}</ul>
+    <p class="section-hint">${I.info}${
+      from
+        ? `Verbindungen ab „${escapeHtml(from.name)}“ (Feld „Start ab“).`
+        : "Ohne „Start ab“ fragt der Routenplaner nach deinem Standort. Für die Rückreise oben einen Startort wählen."
+    } Die Links öffnen Google Maps; Fahrpläne vor der Tour beim Verkehrsbetrieb prüfen.</p>
+  </section>`;
+}
+
 function checksHtml(detail: RouteDetail | null): string {
   const checks = detail?.checks ?? [];
   return checks.length
@@ -252,6 +277,7 @@ function detailHtml(r: Route): string {
         ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
       </div>
       <div class="detail-profile-slot"></div>
+      ${travelHtml(r)}
       <div class="detail-about-slot"></div>
       <div class="detail-pois-slot"></div>
       ${mineHtml(r)}

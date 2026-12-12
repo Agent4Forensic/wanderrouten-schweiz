@@ -47,9 +47,11 @@ body {
 .app-header {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-2) var(--sp-4);
+  gap: var(--sp-3) var(--sp-4);
+  padding: 10px var(--sp-4);
   min-height: 56px;
+  position: relative;
+  z-index: 10;
   background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
 }
@@ -76,7 +78,7 @@ body {
 /* Desktop: list left, map right. Mobile: map on top, list below. */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(340px, 420px) 1fr;
+  grid-template-columns: minmax(340px, 440px) 1fr;
   min-height: 0;
 }
 .panel {
@@ -102,8 +104,12 @@ body {
     height: auto;
     min-height: 100dvh;
   }
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .workspace {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): wide content (map toolbar, long names) must never widen the page */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 55dvh auto;
   }
   .map-wrap {
@@ -217,13 +223,29 @@ body {
 }
 .header-search input {
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--sp-4);
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3) 0 38px;
   font: inherit;
   color: var(--c-text);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  background: var(--c-surface-2)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b63' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat 12px center / 18px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+.header-search input:hover {
+  border-color: var(--c-text-muted);
+}
+.header-search input::placeholder {
+  color: var(--c-text-muted);
+}
+@media (prefers-color-scheme: dark) {
+  .header-search input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a39a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  }
 }
 .header-search input:focus-visible {
   outline-offset: 0;
@@ -285,15 +307,15 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: var(--tap);
-  min-width: var(--tap);
+  min-height: var(--ctl);
+  min-width: var(--ctl);
   padding: 0 var(--sp-4);
   font: inherit;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-text);
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-md);
   cursor: pointer;
   text-decoration: none;
@@ -316,19 +338,20 @@ body {
 }
 .btn-icon {
   padding: 0;
-  width: var(--tap);
+  width: var(--ctl);
 }
 .btn svg,
 .icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 1px 8px;
+  line-height: 1.5;
   font-size: var(--fs-xs);
   font-weight: 600;
   border-radius: 999px;

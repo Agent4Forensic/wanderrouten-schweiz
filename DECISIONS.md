@@ -273,6 +273,37 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
       heraus.
     - Sortierung „Höchster Punkt (hoch zuerst)“ und „(tief zuerst)“; unbekannte Werte stehen am Ende.
     - Kombinierbar mit „Start ab“ und Umkreis.
+53. **Karte neu: nur das Wichtigste, realistisch in 3D** (Wunsch Jan, 2026-12-12).
+    - **Drei Kartenarten:**
+      - „Gelände“ (Standard): swisstopo-Luftbild mit weicher Reliefschattierung, 3D an.
+      - „Plan“: Flächen und Linien der swisstopo-Basiskarte „leicht“ (Vektor), mit Höhenlinien und Relief.
+      - „Wanderkarte“: die Landeskarte.
+    - **Ebenen „Auf der Karte“** (einzeln zuschaltbar, gespeichert in `wr.map.v1`): Flüsse und Seen, Bahn und
+      Bergbahnen (mit Bahnhöfen), Hauptstrassen, Orte und Gipfel (mit Höhe), Wanderwegnetz (standardmässig aus).
+      Quelle sind die Vektorkacheln `ch.swisstopo.base.vt` (OGD), die Farben setzt die App je Kartenart selbst.
+      Die Beschriftung ist Text der Karte selbst: Sie steht in 3D aufrecht, wird nicht verzerrt und überlappt
+      sich nicht.
+    - Die Beschriftung liegt über den Routenlinien, aber unter Startpunkten, Gruppen und der gewählten Route.
+    - **Kompass:** grosse Nadel, zeigt die Blickrichtung (auch als Text), ein Klick richtet nach Norden aus.
+    - **Begründung:**
+      - Ein fertiges Kartenbild zeigt alles gleichzeitig und wird in 3D gestreckt.
+      - Mit Vektordaten lässt sich steuern, was sichtbar ist.
+      - Das Luftbild ist die realistischste frei verfügbare Oberfläche.
+    - **Neue Quelle in der CSP:** `vectortiles.geo.admin.ch` (Kacheln, Schriften, Stil der Basiskarte).
+54. **Anreise und Rückreise** in der Routendetail-Ansicht.
+    - Inhalt: Start und Ziel mit ÖV-Haltestelle, dazu Links „Mit ÖV / mit dem Auto zum Start“ und „… zurück“.
+    - Ausgangspunkt: der Ort aus „Start ab“. Ist keiner gesetzt, fragt der Routenplaner nach dem eigenen
+      Standort; die Rückreise-Links fehlen dann.
+    - **Ziel der Links: Google Maps.** Es ist der einzige Routenplaner mit öffentlich dokumentiertem Linkformat
+      (`/maps/dir/?api=1&origin&destination&travelmode`). In die URL gehen nur Koordinaten. Geöffnet wird erst
+      auf Klick.
+    - **Kein SBB-Link:** Für den Fahrplan von SBB war kein offiziell dokumentiertes Linkformat auffindbar (die
+      Seiten waren für automatische Abrufe gesperrt). Ein geratenes Format wird nicht verwendet.
+55. **Design-Durchgang der Seitenleiste:**
+    - kompakte Filter in Rastern; Quelle als drei Kacheln;
+    - Kennzahlen der Routenkarten in einem Feld; Detailansicht mit klarer Rangordnung;
+    - Handy ohne seitliches Scrollen;
+    - Barrierefreiheit (Lighthouse) weiter 100.
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

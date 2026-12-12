@@ -4,14 +4,9 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/list.css";
 import "./styles/detail.css";
-import {
-  createMap,
-  setBaseLayer,
-  setHillshade,
-  setTerrainOn,
-  setTrailsVisible,
-} from "./map/createMap";
-import type { BaseLayer } from "./map/basemap";
+import "./styles/map.css";
+import { createMap } from "./map/createMap";
+import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
 import { routeById, setState } from "./state/store";
 import { mountFilters } from "./ui/filters";
@@ -30,20 +25,13 @@ const $ = <T extends HTMLElement>(id: string) => {
 
 const map = createMap($("map"));
 
-map.on("load", () => {
-  document.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((btn) => {
-    btn.addEventListener("click", () => setBaseLayer(map, btn.dataset.base as BaseLayer));
-  });
-  document.querySelectorAll<HTMLButtonElement>("[data-toggle]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const on = btn.getAttribute("aria-pressed") !== "true";
-      btn.setAttribute("aria-pressed", String(on));
-      if (btn.dataset.toggle === "trails") setTrailsVisible(map, on);
-      if (btn.dataset.toggle === "terrain") setTerrainOn(map, on);
-      if (btn.dataset.toggle === "hillshade") setHillshade(map, on);
-    });
-  });
-});
+let afterRoutes: () => void = () => undefined;
+const mapReady = new Promise<void>((resolve) =>
+  map.on("load", () => {
+    afterRoutes = mountMapControls(map, $("map-controls")).afterRoutes;
+    resolve();
+  }),
+);
 
 document.addEventListener("wr:hint", (e) => showToast((e as CustomEvent<string>).detail));
 
@@ -59,9 +47,9 @@ async function start(): Promise<void> {
     mountCompare($("compare-tray"), $<HTMLDialogElement>("compare-dialog"));
     mountUserbar($("userbar"));
     mountDetail($("detail-view"), $("list-view"), $("profile-dock"));
-    const attach = () => attachRouteLayers(map, overview, $("legend"));
-    if (map.loaded()) attach();
-    else map.once("load", attach);
+    await mapReady;
+    attachRouteLayers(map, overview, $("legend"));
+    afterRoutes();
     // deep link: #route=<id>
     const m = /route=([a-z0-9-]+)/.exec(location.hash);
     if (m && routeById(m[1])) setState({ selectedId: m[1] });

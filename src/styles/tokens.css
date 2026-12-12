@@ -28,6 +28,7 @@
   --c-text: var(--stone-900);
   --c-text-muted: var(--stone-500);
   --c-border: var(--stone-200);
+  --c-border-strong: #c9c8bd;
   --c-accent: var(--orange-700);
   --c-on-accent: #ffffff;
   --c-link: var(--teal-700);
@@ -35,6 +36,9 @@
   --c-verified: #15803d;
   --c-computed: #a16207;
   --c-unverified: #b91c1c;
+  /* pressed / selected toggles (tinted link colour) */
+  --c-sel-bg: color-mix(in srgb, var(--c-link) 10%, var(--c-surface));
+  --c-sel-border: var(--c-link);
 
   /* type */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -58,6 +62,8 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.06);
   --shadow-2: 0 4px 16px rgb(0 0 0 / 0.14);
   --tap: 44px;
+  /* control height: compact on desktop (mouse), 44px touch targets on small/touch screens */
+  --ctl: 36px;
   --dur: 180ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -70,6 +76,7 @@
     --c-text: #ecece6;
     --c-text-muted: #a3a39a;
     --c-border: #33372f;
+    --c-border-strong: #4a4f46;
     --c-accent: var(--orange-500);
     --c-on-accent: #1c1c19;
     --c-link: var(--teal-400);
@@ -79,6 +86,12 @@
     --c-unverified: #f87171;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
     --shadow-2: 0 4px 16px rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (max-width: 800px), (pointer: coarse) {
+  :root {
+    --ctl: var(--tap);
   }
 }
 

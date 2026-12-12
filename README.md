@@ -13,7 +13,7 @@ Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben im Browser 
 und lassen sich als JSON exportieren und importieren. Kein Backend, kein Tracking, keine Cookies.
 Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
 
-## Stand (v0.4.1, 2026-12-12)
+## Stand (v0.5.0, 2026-12-12)
 
 - **1'000 Top-Routen.** 134 kuratierte Empfehlungen, jeweils mit Quelle. 550 Routen des offiziellen
   SchweizMobil-Netzes. 316 weitere benannte OSM-Wanderrouten nach Auswahlwert. Jede Region ist mit
@@ -27,10 +27,16 @@ Externe Anfragen gibt es nur für Kartenkacheln (swisstopo, Geländemodell).
   - Sterne ab, Länge von–bis, Höhe (höchster Punkt) von–bis, Aufstieg, Routenform;
   - Aussicht, ÖV am Start, bekannt (Wikidata), Netz-Ebene;
   - eigene Listen, Volltext.
-- **Karte:** Startpunkte als Zahlen-Gruppen, Linien ab mittlerem Zoom, Schattierung, 3D-Relief auf dem Luftbild (fein nachladend, mit Schattierung und Himmel) und
-  „Route in 3D ansehen“.
+- **Karte:**
+  - **Kartenarten:** „Gelände“ (Luftbild mit 3D-Relief, realistisch), „Plan“ (ruhige Vektorkarte mit
+    Höhenlinien) und „Wanderkarte“ (Landeskarte).
+  - **Ebenen**, einzeln zuschaltbar: Flüsse und Seen, Bahn und Bergbahnen, Hauptstrassen, Orte und Gipfel,
+    Wanderwegnetz. Die Beschriftung bleibt in 3D aufrecht.
+  - **Bedienung:** Kompass mit Blickrichtung; Startpunkte als Zahlen-Gruppen; „Route in 3D ansehen“.
+- **Anreise und Rückreise:** Haltestellen an Start und Ziel, dazu Links für ÖV oder Auto ab dem Ort aus
+  „Start ab“ (Google Maps).
 - Persönlich: Bewertung, Merkliste, „Will ich“ und „Gelaufen“, lokal gespeichert, Export und Import als JSON.
-- Tests: Vitest 93, pytest 44. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
+- Tests: Vitest 97, pytest 44. Lighthouse (Startseite): Barrierefreiheit 100, Best Practices 100.
 - Offene Punkte und Grenzen: Abschnitt „Offene Punkte“ in `DECISIONS.md`.
 
 ## Desktop-App (macOS und Windows)

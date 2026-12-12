@@ -26,7 +26,7 @@
           <label class="visually-hidden" for="search">Routen durchsuchen</label>
           <input id="search" type="search" placeholder="Route, Ort, Region …" autocomplete="off" />
         </div>
-        <div id="userbar" class="userbar" aria-label="Meine Wanderungen"></div>
+        <div id="userbar" class="userbar" role="group" aria-label="Meine Wanderungen"></div>
       </header>
       <main class="workspace">
         <section id="route-panel" class="panel" aria-label="Routen" tabindex="-1">
@@ -40,30 +40,56 @@
         </section>
         <section class="map-wrap" aria-label="Karte">
           <div id="map" role="region" aria-label="Interaktive Karte der Schweiz"></div>
-          <div class="map-controls" role="group" aria-label="Kartenansicht">
-            <div class="seg" role="radiogroup" aria-label="Basiskarte">
-              <button type="button" role="radio" aria-checked="true" data-base="landeskarte">
-                Landeskarte
+          <div class="map-controls" id="map-controls" role="group" aria-label="Kartenansicht">
+            <div class="seg" role="radiogroup" aria-label="Kartenart">
+              <button
+                type="button"
+                role="radio"
+                aria-checked="true"
+                data-base="gelaende"
+                title="Luftbild mit Relief – realistisch"
+              >
+                Gelände
               </button>
-              <button type="button" role="radio" aria-checked="false" data-base="luftbild">
-                Luftbild
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                data-base="plan"
+                title="Ruhige Übersichtskarte mit Höhenlinien"
+              >
+                Plan
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                data-base="wanderkarte"
+                title="Landeskarte von swisstopo"
+              >
+                Wanderkarte
               </button>
             </div>
-            <button type="button" class="toggle" aria-pressed="false" data-toggle="trails">
-              Wanderwege
-            </button>
             <button
               type="button"
               class="toggle"
-              aria-pressed="false"
-              data-toggle="hillshade"
-              title="Geländeschattierung (2D)"
+              aria-pressed="true"
+              data-toggle="terrain"
+              title="Berge dreidimensional"
             >
-              Schattierung
+              3D
             </button>
-            <button type="button" class="toggle" aria-pressed="false" data-toggle="terrain">
-              3D-Relief
-            </button>
+            <div class="layers-menu">
+              <button
+                type="button"
+                class="toggle layers-btn"
+                aria-expanded="false"
+                aria-controls="layers-panel"
+              >
+                Ebenen
+              </button>
+              <div id="layers-panel" class="layers-panel" role="group" hidden></div>
+            </div>
           </div>
           <div id="legend" class="legend"></div>
           <div id="profile-dock" class="profile-dock" hidden></div>

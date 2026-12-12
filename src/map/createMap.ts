@@ -4,7 +4,8 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
 type MlMap = maplibregl.Map;
-import { createStyle, SWISS_BOUNDS, type BaseLayer } from "./basemap";
+import { createStyle, SWISS_BOUNDS } from "./basemap";
+import { addPlanLayers, setPlanVisible, styleOverlaysFor, type BaseKind } from "./overlays";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -29,6 +30,46 @@ class HomeControl implements maplibregl.IControl {
     return el;
   }
   onRemove(): void {
+    this.el?.remove();
+  }
+}
+
+/**
+ * Compass: a large needle that always points north; click turns the map back to north
+ * (and flat in 2D). Shows the current heading as text for screen readers and on hover.
+ */
+class CompassControl implements maplibregl.IControl {
+  private el: HTMLElement | null = null;
+  private map: MlMap | null = null;
+  private readonly update = () => {
+    if (!this.map || !this.el) return;
+    const b = this.map.getBearing();
+    const needle = this.el.querySelector<SVGElement>(".compass-needle")!;
+    needle.style.transform = `rotate(${-b}deg)`;
+    const btn = this.el.querySelector("button")!;
+    const deg = Math.round(((b % 360) + 360) % 360);
+    const dir = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
+    const label = `Kompass: Blick nach ${dir} (${deg}°). Klicken richtet nach Norden aus.`;
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.classList.toggle("is-rotated", deg !== 0);
+  };
+  onAdd(map: MlMap): HTMLElement {
+    this.map = map;
+    const el = document.createElement("div");
+    el.className = "maplibregl-ctrl maplibregl-ctrl-group compass-ctrl";
+    el.innerHTML =
+      '<button type="button" class="ctrl-compass"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="compass-ring"/><g class="compass-needle"><path d="M20 5 26 20H14z" class="needle-n"/><path d="M20 35 14 20h12z" class="needle-s"/></g><text x="20" y="4.2" class="compass-n">N</text></svg></button>';
+    el.querySelector("button")!.addEventListener("click", () =>
+      map.easeTo({ bearing: 0, duration: prefersReducedMotion() ? 0 : 500 }),
+    );
+    map.on("rotate", this.update);
+    this.el = el;
+    this.update();
+    return el;
+  }
+  onRemove(): void {
+    this.map?.off("rotate", this.update);
     this.el?.remove();
   }
 }
@@ -64,64 +105,66 @@ export function createMap(container: HTMLElement): MlMap {
     renderWorldCopies: false,
   });
   map.scrollZoom.setWheelZoomRate(1 / 300);
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  map.addControl(new CompassControl(), "top-right");
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   return map;
 }
 
-let currentBase: BaseLayer = "landeskarte";
-/** base chosen by the user before 3D switched to the aerial image automatically */
-let baseBefore3d: BaseLayer | null = null;
+let currentBase: BaseKind = "gelaende";
+let planReady: Promise<boolean> | null = null;
 
-export function setBaseLayer(map: MlMap, base: BaseLayer): void {
+export const currentBaseKind = (): BaseKind => currentBase;
+
+/**
+ * Map look:
+ * - "gelaende": swisstopo aerial image + soft relief shading (realistic, default)
+ * - "plan": swisstopo light base map (vector: landcover, water, contours, relief) – clean overview
+ * - "wanderkarte": swisstopo national map (Landeskarte) – the classic hiking map
+ * Overlays (water, rail, roads, names) are restyled for each look.
+ */
+export async function setBaseKind(map: MlMap, base: BaseKind): Promise<void> {
   currentBase = base;
-  map.setLayoutProperty("landeskarte", "visibility", base === "landeskarte" ? "visible" : "none");
-  map.setLayoutProperty("luftbild", "visibility", base === "luftbild" ? "visible" : "none");
-  syncNames(map);
   document
     .querySelectorAll<HTMLElement>("[data-base]")
     .forEach((b) => b.setAttribute("aria-checked", String(b.dataset.base === base)));
-}
-
-export function setTrailsVisible(map: MlMap, visible: boolean): void {
-  map.setLayoutProperty("wanderwege", "visibility", visible ? "visible" : "none");
-}
-
-export function setHillshade(map: MlMap, on: boolean): void {
-  map.setLayoutProperty("hillshade", "visibility", on ? "visible" : "none");
+  map.setLayoutProperty("luftbild", "visibility", base === "gelaende" ? "visible" : "none");
+  map.setLayoutProperty("relief", "visibility", base === "gelaende" ? "visible" : "none");
+  map.setLayoutProperty("landeskarte", "visibility", base === "wanderkarte" ? "visible" : "none");
+  if (base === "plan") {
+    planReady ??= addPlanLayers(map, "wanderwege");
+    const ok = await planReady;
+    if (currentBase !== "plan") return;
+    if (!ok) {
+      document.dispatchEvent(
+        new CustomEvent("wr:hint", { detail: "Plan-Karte nicht erreichbar – zeige Landeskarte." }),
+      );
+      planReady = null;
+      return setBaseKind(map, "wanderkarte");
+    }
+  }
+  if (planReady) setPlanVisible(map, base === "plan");
+  // haze colour where no tiles are drawn (beyond the coverage, towards the horizon in 3D)
+  map.setPaintProperty("bg", "background-color", base === "gelaende" ? "#d9e3ea" : "#eef0ea");
+  styleOverlaysFor(map, base);
+  document.dispatchEvent(new CustomEvent("wr:base", { detail: base }));
 }
 
 export const isTerrainOn = (map: MlMap): boolean => !!map.getTerrain();
-
-/**
- * Names overlay only on the flat aerial image: the Landeskarte has its own lettering, and in 3D
- * any raster lettering is draped over the slopes and gets stretched.
- */
-function syncNames(map: MlMap): void {
-  const show = currentBase === "luftbild" && !isTerrainOn(map);
-  map.setLayoutProperty("namen", "visibility", show ? "visible" : "none");
-}
 
 let rotateHintShown = false;
 
 /**
  * 3D relief on/off. On: terrain + tilt (and a slight rotation for depth) unless `moveCamera` is
  * false (the caller sets the camera itself). Off: back to a flat, north-up map.
- * Syncs the "3D-Relief" toggle button.
+ * Syncs the "3D" toggle button.
  */
 export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
   const duration = prefersReducedMotion() ? 0 : 900;
   document.querySelector('[data-toggle="terrain"]')?.setAttribute("aria-pressed", String(on));
   if (on) {
     map.setTerrain({ source: "terrain", exaggeration: EXAGGERATION_3D });
-    // realistic look: aerial image + soft shading (the map lettering would be stretched on slopes)
-    if (currentBase !== "luftbild") {
-      baseBefore3d = currentBase;
-      setBaseLayer(map, "luftbild");
-    }
-    map.setLayoutProperty("relief3d", "visibility", "visible");
-    syncNames(map);
     if (moveCamera)
       map.easeTo({
         pitch: PITCH_3D,
@@ -139,10 +182,7 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
     }
   } else {
     map.setTerrain(null);
-    map.setLayoutProperty("relief3d", "visibility", "none");
-    if (baseBefore3d) setBaseLayer(map, baseBefore3d);
-    baseBefore3d = null;
-    syncNames(map);
     map.easeTo({ pitch: 0, bearing: 0, duration });
   }
+  document.dispatchEvent(new CustomEvent("wr:terrain", { detail: on }));
 }
