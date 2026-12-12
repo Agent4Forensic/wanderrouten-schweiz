@@ -34,7 +34,8 @@ export const VERIFICATION_LABEL: Record<Verification, string> = {
 
 export const VERIFICATION_HINT: Record<Verification, string> = {
   verified: "Alle Werte aus offizieller Quelle bestätigt.",
-  computed: "Werte aus offenen Daten berechnet (Track, Höhenmodell, Formel). Quellen im Quellenpanel.",
+  computed:
+    "Werte aus offenen Daten berechnet (Track, Höhenmodell, Formel). Quellen im Quellenpanel.",
   unverified: "Kein gesicherter Verlauf – Werte fehlen oder sind nicht überprüft.",
 };
 

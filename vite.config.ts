@@ -11,13 +11,13 @@ function copyData(): Plugin {
     name: "copy-route-data",
     apply: "build",
     closeBundle() {
-      const out = resolve(__dirname, "dist/data");
+      const out = resolve(import.meta.dirname, "dist/data");
       mkdirSync(resolve(out, "tracks"), { recursive: true });
       for (const f of ["routes.json", "tracks-overview.geojson"]) {
-        const src = resolve(__dirname, "data", f);
+        const src = resolve(import.meta.dirname, "data", f);
         if (existsSync(src)) cpSync(src, resolve(out, f));
       }
-      cpSync(resolve(__dirname, "data/tracks"), resolve(out, "tracks"), {
+      cpSync(resolve(import.meta.dirname, "data/tracks"), resolve(out, "tracks"), {
         recursive: true,
         filter: (src) => !src.endsWith(".gitkeep"),
       });

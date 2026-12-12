@@ -8,9 +8,9 @@ export interface City {
 }
 
 export const START_CITIES: City[] = [
-  { id: "bern", name: "Bern", lat: 46.94900, lon: 7.43713 },
+  { id: "bern", name: "Bern", lat: 46.949, lon: 7.43713 },
   { id: "zuerich", name: "Zürich", lat: 47.38395, lon: 8.53015 },
-  { id: "basel", name: "Basel", lat: 47.55760, lon: 7.59239 },
+  { id: "basel", name: "Basel", lat: 47.5576, lon: 7.59239 },
   { id: "luzern", name: "Luzern", lat: 47.05112, lon: 8.30503 },
   { id: "genf", name: "Genf", lat: 46.20587, lon: 6.14211 },
   { id: "lausanne", name: "Lausanne", lat: 46.52482, lon: 6.62617 },
