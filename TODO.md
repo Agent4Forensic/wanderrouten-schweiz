@@ -96,6 +96,20 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - Danach den Umschalter Karte / Wanderkarte / Luftbild entfernen.
   - Die Taktik-Ebenen aus `docs/research/taktische-karte.md` übernehmen: Hangneigung über 30°, SLF-Lawinenbulletin,
     Sperrungen.
+- [ ] **Wanderwege auf der taktischen Karte eindeutig lesbar** (Wunsch Jan, 2026-12-12) – für alle Wege, nicht
+      nur Katalogrouten, und als Grundlage für die Routenplanung:
+  - Wegkategorie (Wanderweg / Bergwanderweg / Alpinwanderweg) wie Nr. 72, Wegart (Pfad, Fahrweg, Strasse)
+    erkennbar.
+  - Steigung je Wegstück aus dem Höhenmodell (z. B. flach / mässig / steil / sehr steil), ruhig dargestellt,
+    beim Überfahren/Klicken mit Prozent.
+  - Untergrund (Asphalt, Kies/Naturbelag, Pfad, Geröll, Fels) nur aus echten Daten (swissTLM3D `belagsart`,
+    OSM `surface`/`sac_scale`); fehlt der Wert → „ungeprüft“, nicht geraten.
+  - Umgebung entlang des Wegs: Wald, Wiese, Fels, Geröll, Gletscher, Wasser aus der Bodenbedeckung (swissTLM3D),
+    damit man sieht, ob ein Weg im Wald oder offen am Hang verläuft.
+  - Dieselben Werte nutzt der Planer „Eigene Route“: Wegstück-Infos beim Planen, Zusammenfassung je Route
+    (km je Kategorie, Steigung, Untergrund, Anteil Wald), optional Vorlieben (z. B. „wenig Asphalt“).
+  - Braucht die Wegart/Untergrund-Felder im Wegnetz-Graph (siehe offener Punkt zu `objektart` bei Nr. 72).
+  - Intuitiv: Legende mit wenigen, klaren Zeichen; nicht alles gleichzeitig – Detail erst bei Zoom/Klick.
 - [ ] **Fotorealistische Berge und Landschaft ohne Luftbild**
   - Gelände: prozedurale Einfärbung aus echten Daten statt Foto. Höhenmodell, Hangneigung, Ausrichtung und
     Bodenbedeckung (Wald, Wiese, Fels, Geröll, Gletscher, Wasser) mit Texturen, Licht und Schatten nach
