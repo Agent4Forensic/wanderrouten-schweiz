@@ -64,8 +64,10 @@ let registered = false;
 export function registerTileCache(): void {
   if (registered) return;
   registered = true;
-  maplibregl.addProtocol(PROTOCOL, async (params, abort) => ({
-    data: await getTile(params.url.slice(PROTOCOL.length + 3), abort.signal),
+  // no abort: a started download finishes and lands in the store (shared by all waiting requests)
+  maplibregl.addProtocol(PROTOCOL, async (params) => ({
+    // own copy: MapLibre hands the buffer to a worker (transfer), shared requests must not clash
+    data: (await getTile(params.url.slice(PROTOCOL.length + 3))).slice(0),
   }));
   void navigator.storage?.persist?.().catch(() => false);
   void trimStore();

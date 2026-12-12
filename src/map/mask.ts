@@ -112,6 +112,24 @@ export function maskLayers(): Layer[] {
 
 export const PAPER_COLOR = PAPER;
 
+/** Buildings in 3D from zoom 14 (swisstopo base map heights, `render_height`). */
+export function buildingLayer(): Layer {
+  return {
+    id: "buildings-3d",
+    type: "fill-extrusion",
+    source: "swissbase",
+    "source-layer": "building",
+    minzoom: 14,
+    paint: {
+      "fill-extrusion-color": "#e4ded3",
+      "fill-extrusion-height": ["coalesce", ["get", "render_height"], 5],
+      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+      "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.6, 0.9],
+      "fill-extrusion-vertical-gradient": true,
+    },
+  } as Layer;
+}
+
 /** Load the Swiss border and fill in the wash abroad. */
 export async function loadMask(map: maplibregl.Map): Promise<void> {
   const { default: outline } = await import("./ch-outline.json");

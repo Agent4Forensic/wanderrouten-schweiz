@@ -8,6 +8,7 @@ import type {
 import { getState, routeById, setState, subscribe, type State } from "../state/store";
 import { loadTrack } from "../data/load";
 import { prefetchRoute } from "./tilecache";
+import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
 import {
@@ -124,7 +125,7 @@ const lineOpacity = (selId: string | null, base: number): ExpressionSpecificatio
   "case",
   ["boolean", ["feature-state", "h"], false],
   0,
-  selId ? ["case", ["==", ["get", "id"], selId], base, base * 0.45] : base,
+  selId ? ["case", ["==", ["get", "id"], selId], base, base * 0.18] : base,
 ];
 
 /** Start points of the visible routes (clustered source; rebuilt on filter change). */
@@ -215,6 +216,7 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
   map.addSource("sel-track", { type: "geojson", data: EMPTY, attribution: OSM_ATTRIBUTION });
   map.addSource("sel-pois", { type: "geojson", data: EMPTY, promoteId: "i" });
   map.addSource("profile-cursor", { type: "geojson", data: EMPTY });
+  map.addSource("sel-marks", { type: "geojson", data: EMPTY });
 
   map.addLayer({
     id: L.area,
@@ -360,6 +362,59 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
       "circle-pitch-alignment": "map",
     },
   });
+  // names of huts, restaurants, stations, peaks and viewpoints on the selected route: upright in 3D
+  map.addLayer({
+    id: "sel-poi-labels",
+    type: "symbol",
+    source: "sel-pois",
+    minzoom: 11,
+    filter: [
+      "all",
+      ["has", "name"],
+      ["match", ["get", "kind"], ["hut", "food", "station", "peak", "viewpoint"], true, false],
+    ],
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": ["Frutiger Neue Condensed Bold"],
+      "text-size": ["match", ["get", "kind"], "hut", 14, 12],
+      "text-offset": [0, -1.3],
+      "text-anchor": "bottom",
+      "text-max-width": 10,
+      "text-optional": true,
+      "symbol-sort-key": ["match", ["get", "kind"], "hut", 0, "peak", 1, "station", 2, 3],
+    },
+    paint: {
+      "text-color": ["match", ["get", "kind"], "hut", "#7a2e0e", "#1f2a24"],
+      "text-halo-color": "rgba(255, 255, 255, 0.95)",
+      "text-halo-width": 1.8,
+    },
+  });
+  // walking-time marks along the selected route ("1 h", "2 h", …)
+  map.addLayer({
+    id: "sel-marks",
+    type: "circle",
+    source: "sel-marks",
+    paint: {
+      "circle-radius": 11,
+      "circle-color": "#ffffff",
+      "circle-stroke-color": "#1f2a24",
+      "circle-stroke-width": 2,
+      "circle-pitch-alignment": "viewport",
+    },
+  });
+  map.addLayer({
+    id: "sel-marks-label",
+    type: "symbol",
+    source: "sel-marks",
+    layout: {
+      "text-field": ["get", "label"],
+      "text-font": ["Frutiger Neue Condensed Bold"],
+      "text-size": 11,
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+    },
+    paint: { "text-color": "#1f2a24" },
+  });
   map.addLayer({
     id: L.cursor,
     type: "circle",
@@ -416,8 +471,11 @@ export function attachRouteLayers(map: MlMap, overview: Overview, legendEl: HTML
     map.setPaintProperty(L.line, "line-opacity", lineOpacity(id, 1));
     map.setPaintProperty(L.dashed, "line-opacity", lineOpacity(id, 1));
     map.setPaintProperty(L.casing, "line-opacity", lineOpacity(id, 0.8));
-    map.setPaintProperty(L.starts, "circle-opacity", id ? 0.55 : 1);
-    map.setPaintProperty(L.starts, "circle-stroke-opacity", id ? 0.55 : 1);
+    map.setPaintProperty(L.starts, "circle-opacity", id ? 0.25 : 1);
+    map.setPaintProperty(L.starts, "circle-stroke-opacity", id ? 0.25 : 1);
+    // a selected route is the only thing that counts: groups of other routes step back
+    map.setPaintProperty(L.clusters, "icon-opacity", id ? 0.3 : 1);
+    map.setPaintProperty(L.clusters, "text-opacity", id ? 0.35 : 1);
   };
 
   const s0 = getState();
@@ -534,6 +592,7 @@ function clearSelection(): void {
   src("sel-track")?.setData(EMPTY);
   src("sel-pois")?.setData(EMPTY);
   src("profile-cursor")?.setData(EMPTY);
+  src("sel-marks")?.setData(EMPTY);
 }
 
 function trackBounds(t: TrackFeature): maplibregl.LngLatBounds {
@@ -586,13 +645,28 @@ async function select(id: string | null): Promise<void> {
     type: "FeatureCollection",
     features: (track.properties.pois ?? []).map((p, i) => ({
       type: "Feature",
-      properties: { i, kind: p.kind },
+      properties: p.name ? { i, kind: p.kind, name: p.name } : { i, kind: p.kind },
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
     })),
   });
   const prof = track.properties.profile ?? { lon: [], lat: [] };
   // load the slopes around this route in full 3D detail first
   prefetchRoute(prof.lon.map((x, i) => [x, prof.lat[i]] as [number, number]));
+  const full = track.properties.profile;
+  src("sel-marks")?.setData({
+    type: "FeatureCollection",
+    features: full
+      ? hourMarks(full).map((m) => ({
+          type: "Feature",
+          properties: {
+            label: Number.isInteger(m.hours)
+              ? `${m.hours} h`
+              : `${Math.floor(m.hours) || ""}½ h`.trim(),
+          },
+          geometry: { type: "Point", coordinates: [m.lon, m.lat] },
+        }))
+      : [],
+  });
   const first: [number, number] | null = prof.lon.length
     ? [prof.lon[0], prof.lat[0]]
     : route.start && [route.start.lon, route.start.lat];

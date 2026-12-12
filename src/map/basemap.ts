@@ -1,5 +1,5 @@
 import type { RasterDEMSourceSpecification, StyleSpecification } from "maplibre-gl";
-import { maskLayers, maskSourceData, PAPER_COLOR } from "./mask";
+import { buildingLayer, maskLayers, maskSourceData, PAPER_COLOR } from "./mask";
 import { overlayLayers, SWISS_GLYPHS, SWISSBASE_TILES } from "./overlays";
 
 /** swisstopo WMTS in Web-Mercator (EPSG:3857). Free use under OGD terms, attribution required. */
@@ -109,6 +109,7 @@ export function createStyle(): StyleSpecification {
       },
       ...maskLayers(),
       ...overlayLayers(),
+      buildingLayer(),
     ],
     // alpine sky: deep blue zenith, pale hazy horizon, aerial perspective on distant ranges
     sky: {
