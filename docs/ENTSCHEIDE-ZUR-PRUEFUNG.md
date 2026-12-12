@@ -138,3 +138,21 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 49. **Offline (Nr. 83):** **Obergrenze-Auswahl 1–32 GB** – feste Stufen statt freier Eingabe.
 50. **Offline (Nr. 83):** **SLF-Freigabe nur Pfad `/api/bulletin/`** – andere SLF-Endpunkte (z. B. Schneehöhen) bräuchten eine neue
     Freigabe.
+51. **Routen/SLF/CI (Nr. 85–87):** **Strichelung nach Wegart statt nach Kategorie** (Nr. 85, ersetzt ENTSCHEIDE Punkt 8) – Kategorie nur noch über die
+    Farbe. Alternative: Kategorie-Strichelung behalten und Wegart nur in der Klick-Info.
+52. **Routen/SLF/CI (Nr. 85–87):** **Unbekannte Wegart wird wie Pfad gezeichnet** (vorsichtigere Lesart; heute 0 km). Alternative: eigenes Muster.
+53. **Routen/SLF/CI (Nr. 85–87):** **Platz und Verbindung durchgezogen** (8 km). Alternative: wie Pfad.
+54. **Routen/SLF/CI (Nr. 85–87):** **Hohle Linie erst ab Zoom 11 in der Übersicht** (darunter zu dünn), gewählte Route immer hohl.
+55. **Routen/SLF/CI (Nr. 85–87):** **Übersicht grösser:** grob gzip 0,61 → 0,77 MB beim Start (+27 %). Alternative: kurze Wegart-Stücke < 10 m in
+    der Übersicht dem Nachbarn zuschlagen (weniger Features, aber kleine Abweichung von den Daten).
+56. **Routen/SLF/CI (Nr. 85–87):** **SLF: Flächen nur, solange das Bulletin gültig ist** – abgelaufen oder offline ohne gültige Kopie keine Farben,
+    nur Hinweis. Alternative: alte Ausgabe blass mit Warnung zeigen.
+57. **Routen/SLF/CI (Nr. 85–87):** **SLF: Farbe der Region = höchste Stufe der Region** (wie die SLF-Karte über `fill`); Höhen- und Tageszeit-
+    Unterschiede nur im Info-Fenster.
+58. **Routen/SLF/CI (Nr. 85–87):** **SLF: Link auf die Bulletin-Webseite** statt auf die PDF-Schnittstelle (lieferte nur einen Platzhalter).
+59. **Routen/SLF/CI (Nr. 85–87):** **SLF: Statusfeld oben mittig** in der Karte, solange die Ebene an ist (verdeckt bei schmaler Karte etwas Karte).
+60. **Routen/SLF/CI (Nr. 85–87):** **SLF: Gültigkeit = Schnittmenge aller Regionalteile**, 30 min Speicherdauer, alle 5 min Prüfung.
+61. **Routen/SLF/CI (Nr. 85–87):** **Sperrungen nicht gebaut** – Quelle vorhanden, aber Dauer nur Freitext und ohne Änderungsdatum. Entscheid: bauen
+     mit wörtlicher Dauer und „Stand der Abfrage“, oder warten.
+62. **Routen/SLF/CI (Nr. 85–87):** **CI: `cargo fmt` nur unter Linux**, clippy/test auf allen drei Systemen; Ubuntu „latest“ (24.04) statt 22.04 wie
+     im Release-Bau.

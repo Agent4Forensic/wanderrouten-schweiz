@@ -10,13 +10,20 @@ import { getState, routeById, setState, subscribe, type State } from "../state/s
 import { loadOverviewFine, loadTrack } from "../data/load";
 import {
   CAT_COLOR,
-  CAT_DASH,
   CAT_LABEL,
+  HOLLOW_SIDE,
+  IS_HOLLOW,
+  KIND_DASH,
+  KIND_DASH_EXPR,
+  KIND_LABEL,
+  SOLID_FILTER,
   hiddenPieces,
   indexOverview,
+  pieceLabel,
   routesOnPiece,
   selectedLines,
   type OverviewData,
+  type LineKind,
   type OverviewIndex,
   type PieceCat,
 } from "./overview";
@@ -48,6 +55,8 @@ export const OSM_ATTRIBUTION =
 
 const EMPTY: FC = { type: "FeatureCollection", features: [] };
 const CASING = "#ffffff";
+/** neutral colour for the line-kind samples in the legend */
+const ROUTE_KIND_GREY = "#4b4f4c";
 const HALO_DARK = "#1c1c19";
 const CLUSTER_FILL = "#2e4a3a";
 const AREA_COLOR = "#0e7490";
@@ -168,16 +177,52 @@ const catColor = [
   CAT_COLOR[-1],
 ] as ExpressionSpecification;
 
-/** data-driven dash: Bergwanderweg/Alpinwanderweg dashed like the map, unchecked stretches dotted */
-const catDash = [
-  "match",
-  ["get", "c"],
-  1,
-  ["literal", CAT_DASH[1]],
-  2,
-  ["literal", CAT_DASH[2]],
-  ["literal", CAT_DASH[-1]],
-] as unknown as ExpressionSpecification;
+/**
+ * Width and gap of a route line by zoom (DECISIONS Nr. 85): a road (`IS_HOLLOW`) is drawn as two
+ * thin lines in the category colour with a gap (MapLibre `line-gap-width`) through which the white
+ * casing shows – "hohle Linie" like on the map – from `hollowFrom` on (below: too thin to read).
+ * `hover`: px added for hovered/other features (as `zoomWidthHover`).
+ */
+function kindWidths(
+  stops: [number, number][],
+  hollowFrom: number,
+  hover?: [number, number],
+): { width: ExpressionSpecification; gap: ExpressionSpecification } {
+  const hv = (v: number, k = 1) =>
+    hover
+      ? hoverCase(v + hover[0] * k, v + hover[1] * k)
+      : (v as unknown as ExpressionSpecification);
+  const width: unknown[] = ["interpolate", ["linear"], ["zoom"]];
+  const gap: unknown[] = ["interpolate", ["linear"], ["zoom"]];
+  for (const [z, w] of stops) {
+    const side = w * HOLLOW_SIDE;
+    width.push(z, z >= hollowFrom ? ["case", IS_HOLLOW, hv(side, 0.5), hv(w)] : hv(w));
+    gap.push(z, z >= hollowFrom ? ["case", IS_HOLLOW, w + 0.6 - 2 * side, 0] : 0);
+  }
+  return {
+    width: width as unknown as ExpressionSpecification,
+    gap: gap as unknown as ExpressionSpecification,
+  };
+}
+
+const OVERVIEW_W = kindWidths(
+  [
+    [7, BASE_W[0]],
+    [10, 3.55],
+    [11, BASE_W[1]],
+    [15, BASE_W[2]],
+  ],
+  11,
+  [2, 0],
+);
+const SELECTED_W = kindWidths(
+  [
+    [7, 4],
+    [11, 5],
+    [15, 7],
+  ],
+  7,
+);
 
 /** Start points of the visible routes (clustered source; rebuilt on filter change). */
 function startsFC(routes: Route[]): FC {
@@ -289,7 +334,8 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
       "line-width": zoomWidthHover(BASE_W, 5, 3),
     },
   });
-  // Wanderweg solid; Bergwanderweg / Alpinwanderweg dashed, unchecked stretches dotted
+  // colour = category; line = kind of way (Nr. 85): Fahrweg solid, Strasse hollow, Pfad dashed,
+  // Wegspur dotted, unchecked stretches grey dotted
   // (layer ids kept: the "Eigene Route" planner hides them by id)
   for (const [id, dashed] of [
     [L.line, false],
@@ -300,13 +346,14 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
       type: "line",
       source: "routes",
       minzoom: ZOOM.linesFrom,
-      filter: dashed ? ["!=", ["get", "c"], 0] : ["==", ["get", "c"], 0],
+      filter: dashed ? ["!", SOLID_FILTER] : SOLID_FILTER,
       layout: lineLayout,
       paint: {
         "line-color": catColor,
-        "line-width": zoomWidthHover(BASE_W, 2, 0),
         "line-opacity": lineOpacity(null, 1),
-        ...(dashed ? { "line-dasharray": catDash } : {}),
+        ...(dashed
+          ? { "line-width": zoomWidthHover(BASE_W, 2, 0), "line-dasharray": KIND_DASH_EXPR }
+          : { "line-width": OVERVIEW_W.width, "line-gap-width": OVERVIEW_W.gap }),
       },
     });
   }
@@ -373,25 +420,29 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
     layout: lineLayout,
     paint: { "line-color": CASING, "line-width": zoomWidth(7, 9, 11), "line-opacity": 0.95 },
   });
-  // selected route A → B on the paths of the map: colour and dash by swissTLM3D category
+  // selected route A → B on the paths of the map: colour = swissTLM3D category, line = kind of way
   map.addLayer({
     id: L.selLine,
     type: "line",
     source: "sel-track",
-    filter: ["==", ["get", "c"], 0],
+    filter: SOLID_FILTER,
     layout: lineLayout,
-    paint: { "line-color": catColor, "line-width": zoomWidth(4, 5, 7) },
+    paint: {
+      "line-color": catColor,
+      "line-width": SELECTED_W.width,
+      "line-gap-width": SELECTED_W.gap,
+    },
   });
   map.addLayer({
     id: L.selDashed,
     type: "line",
     source: "sel-track",
-    filter: ["!=", ["get", "c"], 0],
+    filter: ["!", SOLID_FILTER],
     layout: lineLayout,
     paint: {
       "line-color": catColor,
       "line-width": zoomWidth(4, 5, 7),
-      "line-dasharray": catDash,
+      "line-dasharray": KIND_DASH_EXPR,
     },
   });
   const poiMatch = [
@@ -984,7 +1035,11 @@ function wireInteraction(map: MlMap): void {
     if (f.layer.id === L.hit) {
       const ids = pieceRoutes(f);
       if (ids.length > 1) {
-        openPiecePopup(e.lngLat, Number(f.properties.c) as PieceCat, ids);
+        openPiecePopup(
+          e.lngLat,
+          pieceLabel(Number(f.properties.c), Number(f.properties.w) || undefined),
+          ids,
+        );
         return;
       }
       if (ids.length === 1 && ids[0] !== getState().selectedId) setState({ selectedId: ids[0] });
@@ -996,7 +1051,7 @@ function wireInteraction(map: MlMap): void {
 }
 
 /** Shared stretch of path: list the routes on it; choosing one selects it. */
-function openPiecePopup(at: maplibregl.LngLat, cat: PieceCat, ids: string[]): void {
+function openPiecePopup(at: maplibregl.LngLat, label: string, ids: string[]): void {
   const map = mapRef;
   if (!map) return;
   piecePopup?.remove();
@@ -1007,7 +1062,7 @@ function openPiecePopup(at: maplibregl.LngLat, cat: PieceCat, ids: string[]): vo
   head.textContent = `${ids.length} Routen auf diesem Wegstück`;
   const kind = document.createElement("p");
   kind.className = "piece-popup-kind";
-  kind.textContent = CAT_LABEL[cat];
+  kind.textContent = label;
   const list = document.createElement("ul");
   list.className = "piece-popup-list";
   for (const id of ids) {
@@ -1056,6 +1111,11 @@ function openPiecePopup(at: maplibregl.LngLat, cat: PieceCat, ids: string[]): vo
 /** legend sample: dash pattern in line widths (stroke-width 3), like the map layer */
 const LINE_SVG = (dash: number[] | null, color: string) =>
   `<svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:${color}"${dash ? ` stroke-dasharray="${dash.map((v) => Math.max(0.1, v * 3)).join(" ")}"` : ""}/></svg>`;
+/** legend sample of a line kind: hollow = wide line with a white core (like the map) */
+const KIND_SVG = (k: LineKind, color: string) =>
+  k === "hollow"
+    ? `<svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:${color};stroke-width:5"/><line x1="2" y1="4" x2="30" y2="4" style="stroke:${CASING};stroke-width:2"/></svg>`
+    : LINE_SVG(KIND_DASH[k], color);
 
 function renderLegend(el: HTMLElement): void {
   // collapsed by default on every screen: the map is the main view
@@ -1079,9 +1139,14 @@ function renderLegend(el: HTMLElement): void {
       </ul>
       <p class="legend-head" id="legend-style">Verlauf (ab Zoom ${ZOOM.linesFrom}, Wegnetz swissTLM3D)</p>
       <ul class="legend-list legend-styles" aria-labelledby="legend-style">
-        ${([0, 1, 2, -1] as PieceCat[])
-          .map((c) => `<li>${LINE_SVG(CAT_DASH[c], CAT_COLOR[c])}${CAT_LABEL[c]}</li>`)
+        ${([0, 1, 2] as PieceCat[])
+          .map((c) => `<li>${LINE_SVG(null, CAT_COLOR[c])}${CAT_LABEL[c]}</li>`)
           .join("")}
+        ${(["solid", "dashed", "hollow", "dotted"] as const)
+          .map((k) => `<li>${KIND_SVG(k, ROUTE_KIND_GREY)}${KIND_LABEL[k]}</li>`)
+          .join("")}
+        <li>${LINE_SVG(KIND_DASH.unchecked, CAT_COLOR[-1])}${CAT_LABEL[-1]}</li>
+        <li class="legend-note">Farbe = Wegkategorie, Linie = Wegart (swissTLM3D)</li>
       </ul>
       <p class="legend-head" id="legend-starts">Startpunkte</p>
       <ul class="legend-list legend-styles" aria-labelledby="legend-starts">

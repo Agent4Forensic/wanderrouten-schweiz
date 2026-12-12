@@ -1,0 +1,106 @@
+/* Tactical layer "Lawinenbulletin SLF" (map/avalanche.ts, DECISIONS Nr. 86). */
+/* top centre: the legend sits bottom left, the toolbar top left, the compass top right */
+.ava-status {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: max-content;
+  max-width: min(460px, calc(100% - 300px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.35;
+  color: var(--stone-900, #1c1c19);
+}
+.ava-status p {
+  margin: 0;
+}
+.ava-status-note {
+  margin-top: 2px !important;
+  color: var(--c-text-muted, #555);
+  font-size: 12px;
+}
+.ava-status.ava-warn {
+  border-left: 4px solid #b42318;
+}
+.ava-popup p {
+  margin: 0 0 4px;
+}
+.ava-region {
+  font-weight: 700;
+}
+.ava-sub {
+  margin-top: 6px !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--c-text-muted, #555);
+}
+.ava-ratings,
+.ava-problems {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+}
+.ava-ratings li,
+.ava-problems li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+.ava-sw {
+  width: 16px;
+  height: 12px;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 2px;
+}
+.ava-muted {
+  color: var(--c-text-muted, #555);
+  font-size: 12px;
+}
+.ava-warn {
+  color: #b42318;
+}
+.ava-status.ava-warn .ava-status-head {
+  color: #b42318;
+}
+.ava-note {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--c-text-muted, #555);
+}
+.ava-rose {
+  flex: none;
+}
+.ava-rose .ava-asp-on {
+  fill: #1c1c19;
+  stroke: #fff;
+  stroke-width: 0.6;
+}
+.ava-rose .ava-asp-off {
+  fill: #fff;
+  stroke: #9a9a94;
+  stroke-width: 0.6;
+}
+.ava-rose text {
+  font-size: 6px;
+  font-weight: 700;
+  fill: #b42318;
+}
+.legend-swatch.ava-none {
+  background: transparent;
+  border: 1px solid #3c3f3d;
+}
+@media (max-width: 760px) {
+  .ava-status {
+    top: 58px;
+    max-width: calc(100% - 20px);
+  }
+}

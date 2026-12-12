@@ -169,3 +169,74 @@ def test_real_overview_structure():
     # every route appears somewhere in the overview
     seen = {ri for g in ov["groups"] for ri in g}
     assert seen == set(range(len(ov["routes"])))
+
+
+# ---- kind of way (graph format 2 runs, DECISIONS.md 85)
+
+PFAD, FAHRWEG, STRASSE, SPUR = 1, 2, 3, 4
+NATUR = 2 << 3  # surface bits must not leak into the kind of way
+# edge 1: 0–400 Strasse, 400–700 Fahrweg, 700–1000 Pfad; edge 2: Wegspur
+WAYS = [(1, 1, 2, 0, [(0, 0), (500, 0), (1000, 0)],
+         [(4000, STRASSE), (3000, FAHRWEG | NATUR), (3000, PFAD | NATUR)]),
+        (2, 2, 3, 1, [(1000, 0), (2000, 0)], [(10000, SPUR)])]
+
+
+def test_route_pieces_are_cut_where_the_kind_of_way_changes():
+    n = net_w(WAYS)
+    pieces = snap.snap_route(n, [wgs([(0, 5), (1000, -4), (2000, 3)])])
+    lines, _ = snap.draw_pieces(n, pieces)
+    assert [(ln["c"], ln.get("w")) for ln in lines] == [(0, STRASSE), (0, FAHRWEG), (0, PFAD),
+                                                        (1, SPUR)]
+    lens = [snap.Track.from_wgs(ln["g"]).length for ln in lines]
+    assert lens == pytest.approx([400, 300, 300, 1000], abs=2)
+    s = snap.route_summary(n, pieces, lines)
+    assert s["km_way"] == pytest.approx({"strasse": 0.4, "fahrweg": 0.3, "pfad": 0.3,
+                                         "wegspur": 1.0}, abs=0.01)
+
+
+def test_way_order_follows_the_walking_direction():
+    n = net_w(WAYS)
+    pieces = snap.snap_route(n, [wgs([(1000, 3), (0, -3)])])  # against the edge
+    lines, _ = snap.draw_pieces(n, pieces)
+    assert [ln.get("w") for ln in lines] == [PFAD, FAHRWEG, STRASSE]
+    xy = lv95(lines[0]["g"])
+    assert xy[0][0] == pytest.approx(1000, abs=1) and xy[-1][0] == pytest.approx(700, abs=1)
+
+
+def test_unknown_kind_of_way_is_not_written():
+    n = net(LINE)  # no runs (format 1): nothing guessed
+    lines, _ = snap.draw_pieces(n, snap.snap_route(n, [wgs([(0, 0), (2000, 0)])]))
+    assert all("w" not in ln for ln in lines)
+    assert snap.route_summary(n, snap.snap_route(n, [wgs([(0, 0), (2000, 0)])]),
+                              lines)["km_way"] == {"ungeprueft": pytest.approx(2.0, abs=0.02)}
+
+
+def test_overview_splits_at_way_changes_and_never_chains_different_ways():
+    n = net_w(WAYS)
+    p = snap.snap_route(n, [wgs([(0, 0), (2000, 0)])])
+    _, cov = snap.draw_pieces(n, p)
+    ov = snap.build_overview(n, ["a"], [cov], [[]])
+    got = sorted((round(snap.Track.from_wgs(f["coords"]).length), f["props"]["c"],
+                  f["props"].get("w")) for f in ov["features"])
+    assert got == [(300, 0, PFAD), (300, 0, FAHRWEG), (400, 0, STRASSE), (1000, 1, SPUR)]
+
+
+def test_tiny_way_runs_do_not_leave_slivers():
+    rows = [(1, 1, 2, 0, [(0, 0), (1000, 0)], [(5000, PFAD), (2, FAHRWEG), (4998, PFAD)])]
+    n = net_w(rows)
+    lines, _ = snap.draw_pieces(n, snap.snap_route(n, [wgs([(0, 0), (1000, 0)])]))
+    assert [ln.get("w") for ln in lines] == [PFAD]
+
+
+def net_w(rows):
+    return snap.Net.from_lv95([(eid, a, b, attr, [(X0 + x, Y0 + y) for x, y in pts], runs)
+                               for eid, a, b, attr, pts, runs in rows])
+
+
+@pytest.mark.skipif(not (DATA / snap.OVERVIEW_FINE.name).exists(), reason="Übersicht fehlt")
+def test_real_overview_has_kind_of_way():
+    ov = json.loads((DATA / snap.OVERVIEW_FINE.name).read_text(encoding="utf-8"))
+    on_net = [f for f in ov["features"] if f["properties"]["c"] >= 0]
+    with_way = [f for f in on_net if f["properties"].get("w")]
+    assert len(with_way) / len(on_net) > 0.99
+    assert {f["properties"]["w"] for f in with_way} <= {1, 2, 3, 4, 5, 6}

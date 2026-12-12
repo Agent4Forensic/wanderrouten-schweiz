@@ -24,11 +24,18 @@ walked track onto it:
 Outputs (``python -m pipeline.snap``):
 
 * ``data/tracks/<id>.geojson`` – property ``snapped``: share on the network, km per category and
-  the pieces to draw the selected route (each stretch of network once, in walking order).
+  per kind of way, and the pieces to draw the selected route (each stretch of network once, in
+  walking order).
 * ``data/overview-fine.geojson`` / ``data/overview-coarse.geojson`` – the overview map: every
   stretch of network used by any route **once**, with the list of routes on it (``g`` → top-level
   ``groups`` → ``routes``); coarse = Douglas–Peucker ``COARSE_TOL_M`` for zoom < 10. No segment
   longer than ``MAX_SEG_M`` is created by the simplification.
+
+**Kind of way** (DECISIONS.md 85): graph format 2 stores the swissTLM3D ``objektart`` as runs along
+each edge (Pfad, Fahrweg, Strasse, Wegspur, …, DECISIONS.md 82). When the covered intervals of an
+edge are drawn, they are cut at those runs and every piece carries ``w`` = ``WAY_*`` code (omitted
+when unknown, e.g. graph format 1) – the client draws Pfad dashed, Fahrweg solid, Strasse hollow,
+Wegspur dotted. The matching itself is unchanged (cache stays valid).
 
 Results are cached per route (``pipeline/cache/tlm/snap_results.json.gz``, key = track geometry +
 graph version + ``SNAP_ALGO``): only changed routes are matched again.
@@ -50,7 +57,7 @@ from pyproj import Transformer
 
 from .config import DATA, TRACKS
 from .trail_network import CAT_KEYS, TLM_DIR, ResultCache
-from .trailgraph import FLAG_KLETTER, QUANT, decode_tile
+from .trailgraph import FLAG_KLETTER, QUANT, WAY_KEYS, decode_tile
 from .trailgraph import OUT_DIR as GRAPH_DIR
 
 SNAP_ALGO = 1  # bump when the matching rules change (invalidates the cache)
@@ -98,6 +105,9 @@ class NetEdge:
     lon: list[float]
     lat: list[float]
     cum: list[float] = field(default_factory=list)
+    # kind of way along the edge from node a: (end position in m along ``cum``, WAY_* code);
+    # empty = unknown (graph format 1)
+    ways: list[tuple[float, int]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.cum:
@@ -105,6 +115,62 @@ class NetEdge:
             for i in range(1, len(self.xs)):
                 c.append(c[-1] + math.hypot(self.xs[i] - self.xs[i - 1], self.ys[i] - self.ys[i - 1]))
             self.cum = c
+
+    def set_runs(self, runs: Sequence[tuple[float, int]]) -> None:
+        """(length, kind byte) runs from node a – lengths in any unit, scaled onto ``cum`` (the
+        graph stores dm of the swissTLM3D length; the quantised geometry differs by centimetres)."""
+        total = sum(m for m, _ in runs)
+        self.ways = []
+        if total <= 0:
+            return
+        acc = 0.0
+        for m, kind in runs:
+            acc += m
+            way = kind & 7
+            end = self.length * acc / total
+            if self.ways and self.ways[-1][1] == way:
+                self.ways[-1] = (end, way)
+            else:
+                self.ways.append((end, way))
+        self.ways[-1] = (self.length, self.ways[-1][1])
+
+    def way_parts(self, s1: float, s2: float) -> list[tuple[float, float, int]]:
+        """[s1, s2] (s1 > s2 = against the edge) cut where the kind of way changes, in the same
+        direction: (from, to, WAY_* code); 0 = unknown."""
+        lo, hi = min(s1, s2), max(s1, s2)
+        if not self.ways:
+            parts = [(lo, hi, 0)]
+        else:
+            parts, cur, start = [], lo, 0.0
+            for end, way in self.ways:
+                a, b = max(cur, start), min(hi, end)
+                if b - a > 0.01:
+                    parts.append((a, b, way))
+                    cur = b
+                start = end
+                if end >= hi:
+                    break
+            if not parts:
+                parts = [(lo, hi, self.way_at((lo + hi) / 2))]
+            # rounding: no slivers at the ends, pieces under END_M go to their neighbour
+            parts[0] = (lo, parts[0][1], parts[0][2])
+            parts[-1] = (parts[-1][0], hi, parts[-1][2])
+            merged: list[tuple[float, float, int]] = []
+            for a, b, w in parts:
+                if merged and (b - a < END_M or merged[-1][2] == w):
+                    merged[-1] = (merged[-1][0], b, merged[-1][2])
+                elif merged and merged[-1][1] - merged[-1][0] < END_M:
+                    merged[-1] = (merged[-1][0], b, w)
+                else:
+                    merged.append((a, b, w))
+            parts = merged
+        return parts if s1 <= s2 else [(b, a, w) for a, b, w in reversed(parts)]
+
+    def way_at(self, pos: float) -> int:
+        for end, way in self.ways:
+            if pos <= end:
+                return way
+        return self.ways[-1][1] if self.ways else 0
 
     @property
     def length(self) -> float:
@@ -141,15 +207,17 @@ class Net:
         self._trees: dict[int, tuple[dict[int, float], dict[int, tuple[int, int]]]] = {}
 
     @classmethod
-    def from_lv95(cls, rows: Sequence[tuple[int, int, int, int, Sequence[tuple[float, float]]]],
-                  version: str = "test") -> Net:
-        """Edges (id, node a, node b, attr, LV95 points) – for tests."""
+    def from_lv95(cls, rows: Sequence[tuple], version: str = "test") -> Net:
+        """Edges (id, node a, node b, attr, LV95 points[, (metres, kind) runs]) – for tests."""
         out = []
-        for eid, a, b, attr, pts in rows:
+        for eid, a, b, attr, pts, *rest in rows:
             xs = [p[0] for p in pts]
             ys = [p[1] for p in pts]
             lon, lat = _TO_WGS.transform(xs, ys)
-            out.append(NetEdge(eid, a, b, attr, xs, ys, list(lon), list(lat)))
+            e = NetEdge(eid, a, b, attr, xs, ys, list(lon), list(lat))
+            if rest and rest[0]:
+                e.set_runs(rest[0])
+            out.append(e)
         return cls(out, version)
 
     @classmethod
@@ -158,15 +226,18 @@ class Net:
         raw: dict[int, tuple] = {}
         for p in sorted((graph_dir / "t").glob("*.bin.gz")):
             for q in decode_tile(p.read_bytes())[2]:
-                raw.setdefault(q.id, (q.a, q.b, q.attr, q.lon, q.lat))
+                raw.setdefault(q.id, (q.a, q.b, q.attr, q.lon, q.lat, q.runs))
         flat_lon = [v / QUANT for r in raw.values() for v in r[3]]
         flat_lat = [v / QUANT for r in raw.values() for v in r[4]]
         xs, ys = _TO_LV95.transform(flat_lon, flat_lat)
         edges, k = [], 0
-        for eid, (a, b, attr, lon, _lat) in raw.items():
+        for eid, (a, b, attr, lon, _lat, runs) in raw.items():
             n = len(lon)
-            edges.append(NetEdge(eid, a, b, attr, list(xs[k:k + n]), list(ys[k:k + n]),
-                                 flat_lon[k:k + n], flat_lat[k:k + n]))
+            e = NetEdge(eid, a, b, attr, list(xs[k:k + n]), list(ys[k:k + n]),
+                        flat_lon[k:k + n], flat_lat[k:k + n])
+            if runs:
+                e.set_runs(runs)
+            edges.append(e)
             k += n
         src = index.get("source", {})
         version = f"{index.get('built')}/{(src.get('sha256') or '')[:12]}/{index.get('edges')}"
@@ -537,20 +608,22 @@ def draw_pieces(net: Net, pieces: Sequence[Piece]) -> tuple[list[dict], dict[int
     covered: dict[int, list[tuple[float, float]]] = {}
     lines: list[dict] = []
 
-    def emit(style: tuple[int, int], coords: list[tuple[float, float]]) -> None:
-        if lines and (lines[-1]["c"], lines[-1].get("k", 0)) == style and \
-                _same(lines[-1]["g"][-1], coords[0]):
+    def emit(style: tuple[int, int, int], coords: list[tuple[float, float]]) -> None:
+        if lines and (lines[-1]["c"], lines[-1].get("k", 0), lines[-1].get("w", 0)) == style \
+                and _same(lines[-1]["g"][-1], coords[0]):
             lines[-1]["g"] += coords[1:]
             return
         d = {"c": style[0], "g": list(coords)}
         if style[1]:
             d["k"] = 1
+        if style[2]:
+            d["w"] = style[2]
         lines.append(d)
 
     for p in pieces:
         if p.coords is not None:
             if len(p.coords) >= 2:
-                emit((-1, 0), p.coords)
+                emit((-1, 0, 0), p.coords)
             continue
         for eid, a, b in p.intervals or ():
             e = net.edges[eid]
@@ -559,7 +632,8 @@ def draw_pieces(net: Net, pieces: Sequence[Piece]) -> tuple[list[dict], dict[int
             if a > b:
                 parts = [(y, x) for x, y in reversed(parts)]
             for x, y in parts:
-                emit((e.cat, int(e.kletter)), net.cut(eid, x, y))
+                for u, v, way in e.way_parts(x, y):
+                    emit((e.cat, int(e.kletter), way), net.cut(eid, u, v))
             _add(cov, min(a, b), max(a, b))
     for ln in lines:
         ln["g"] = [[round(x, ND), round(y, ND)] for x, y in ln["g"]]
@@ -574,12 +648,15 @@ def route_summary(net: Net, pieces: Sequence[Piece], lines: list[dict]) -> dict:
     total = sum(p.track_m for p in pieces)
     on = sum(p.track_m for p in pieces if p.intervals is not None)
     km = [0.0, 0.0, 0.0]
+    km_way = [0.0] * len(WAY_KEYS)
     kl = 0.0
     for p in pieces:
         for eid, a, b in p.intervals or ():
             e = net.edges[eid]
             km[e.cat] += abs(b - a) / 1000
             kl += abs(b - a) / 1000 if e.kletter else 0
+            for u, v, way in e.way_parts(a, b):
+                km_way[way] += abs(v - u) / 1000
     off = sum(p.track_m for p in pieces if p.coords is not None)
     return {
         "algo": SNAP_ALGO,
@@ -589,6 +666,8 @@ def route_summary(net: Net, pieces: Sequence[Piece], lines: list[dict]) -> dict:
         "unmatched_km": round(off / 1000, 2),
         "km": {k: round(v, 2) for k, v in zip(CAT_KEYS, km, strict=True)},
         "kletter_km": round(kl, 2),
+        # walked km per kind of way (like ``km``: a stretch walked twice counts twice)
+        "km_way": {k: round(v, 2) for k, v in zip(WAY_KEYS, km_way, strict=True) if v >= 0.005},
         "pieces": lines,
     }
 
@@ -636,11 +715,16 @@ def build_overview(net: Net, route_ids: Sequence[str], covered: Sequence[dict[in
             for a, b in ivs:
                 by_edge.setdefault(eid, []).append((a, b, ri))
     groups: dict[tuple[int, ...], int] = {}
-    # elementary pieces: (edge, lo, hi, group)
-    elem: list[tuple[int, float, float, int]] = []
+    # elementary pieces: (edge, lo, hi, group, kind of way)
+    elem: list[tuple[int, float, float, int, int]] = []
     for eid, ivs in by_edge.items():
-        cuts = sorted({v for a, b, _ in ivs for v in (a, b)})
-        prev_key: tuple[int, ...] | None = None
+        e = net.edges[eid]
+        lo_all, hi_all = min(a for a, _, _ in ivs), max(b for _, b, _ in ivs)
+        ends = {v for a, b, _ in ivs for v in (a, b)}
+        way_cuts = {end for end, _ in e.ways if lo_all < end < hi_all
+                    and all(abs(end - v) >= END_M for v in ends)}
+        cuts = sorted(ends | way_cuts)
+        prev_key: tuple[tuple[int, ...], int] | None = None
         for lo, hi in itertools.pairwise(cuts):
             if hi - lo < END_M:
                 continue
@@ -649,14 +733,16 @@ def build_overview(net: Net, route_ids: Sequence[str], covered: Sequence[dict[in
                 prev_key = None
                 continue
             g = groups.setdefault(key, len(groups))
-            if prev_key == key and elem and elem[-1][0] == eid and abs(elem[-1][2] - lo) < 1e-6:
-                elem[-1] = (eid, elem[-1][1], hi, g)
+            way = e.way_at((lo + hi) / 2)
+            if prev_key == (key, way) and elem and elem[-1][0] == eid and \
+                    abs(elem[-1][2] - lo) < 1e-6:
+                elem[-1] = (eid, elem[-1][1], hi, g, way)
             else:
-                elem.append((eid, lo, hi, g))
-            prev_key = key
+                elem.append((eid, lo, hi, g, way))
+            prev_key = (key, way)
     # chain through nodes where exactly two pieces with equal (group, style) end
     def end_nodes(k: int) -> tuple[int | None, int | None]:
-        eid, lo, hi, _ = elem[k]
+        eid, lo, hi, _, _ = elem[k]
         e = net.edges[eid]
         return (e.a if lo < END_M else None, e.b if hi > e.length - END_M else None)
 
@@ -665,7 +751,7 @@ def build_overview(net: Net, route_ids: Sequence[str], covered: Sequence[dict[in
         for node in end_nodes(k):
             if node is not None:
                 ends.setdefault(node, []).append(k)
-    style = [(g, net.edges[eid].attr) for eid, _, _, g in elem]
+    style = [(g, net.edges[eid].attr, way) for eid, _, _, g, way in elem]
     link: dict[int, dict[int, int]] = {}  # piece → {node: other piece}
     for node, ks in ends.items():
         if len(ks) == 2 and ks[0] != ks[1] and style[ks[0]] == style[ks[1]]:
@@ -678,7 +764,7 @@ def build_overview(net: Net, route_ids: Sequence[str], covered: Sequence[dict[in
         coords: list[tuple[float, float]] = []
         while True:
             seen[k] = True
-            eid, lo, hi, _ = elem[k]
+            eid, lo, hi, _, _ = elem[k]
             n0, n1 = end_nodes(k)
             if reverse or (entry is not None and entry == n1 and entry != n0):
                 reverse = False
@@ -690,11 +776,13 @@ def build_overview(net: Net, route_ids: Sequence[str], covered: Sequence[dict[in
             if nxt is None or seen[nxt]:
                 break
             k, entry = nxt, exit_node
-        g = elem[k][3]
+        g, way = elem[k][3], elem[k][4]
         attr = net.edges[elem[k][0]].attr
         props = {"c": attr & 3, "g": g}
         if attr & FLAG_KLETTER:
             props["k"] = 1
+        if way:
+            props["w"] = way
         features.append({"props": props, "coords": coords})
 
     # chain ends first (≤ 1 link), then what is left (closed rings)

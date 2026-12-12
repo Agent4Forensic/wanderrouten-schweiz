@@ -1305,6 +1305,113 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Nicht geprüft:** in der echten Desktop-App (Binary nicht gestartet), ganze Schweiz nicht geladen (nur
       Testblock), Windows/macOS, Dunkelmodus.
 
+85. **Routen-Zeichnung nach Wegart** (Wunsch Jan, 2026-12-12, TODO „Routen-Zeichnung (Nr. 72): Pfad gestrichelt,
+    Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2“; setzt den Vorschlag aus Nr. 82 um, ersetzt die
+    Strichelung nach Kategorie aus Nr. 72).
+    - **Entscheid:** Farbe = Wegkategorie wie bisher (Wanderweg gelb, Bergwanderweg rot, Alpinwanderweg blau).
+      Die Linie zeigt jetzt die **Wegart aus swissTLM3D** statt der Kategorie: Fahrweg durchgezogen, Pfad
+      gestrichelt, Strasse hohl (zwei Linien in Kategoriefarbe, weisser Kern), Wegspur gepunktet. Nicht
+      eingerastet („ungeprüft“) bleibt grau gepunktet. Gleiche Zeichen wie das Wanderwegnetz der taktischen Karte
+      (Nr. 78) – eine Sprache für Netz und Routen.
+    - **Warum statt Strichelung nach Kategorie (ENTSCHEIDE Punkt 8):** Die Kategorie steckt schon in der Farbe; die
+      Strichelung wiederholte sie nur. Die Wegart ist die zusätzliche, praktisch wichtige Information (Asphalt-
+      strasse oder schmaler Pfad) und liegt seit Nr. 82 je Kantenabschnitt aus echten Daten vor. Zudem waren bisher
+      Berg- und Alpinwanderwege immer gestrichelt, auch wo sie Fahrwege sind (z. B. First → Bachalpsee).
+    - **Pipeline** (`pipeline/snap.py`): `NetEdge` liest die Format-2-Abschnitte (Länge in dm + Wegart-Byte, Bits
+      0–2) und skaliert sie auf die Länge der Kantengeometrie. Beim Zeichnen werden die zusammengeführten
+      Intervalle je Kante an den Wegart-Grenzen geschnitten (`way_parts`, in Gehrichtung); Teilstücke unter 0,5 m
+      gehen an den Nachbarn (keine Splitter). Jedes Stück trägt `w` = Wegart-Code (1 Pfad, 2 Fahrweg, 3 Strasse,
+      4 Wegspur, 5 Platz, 6 Verbindung); fehlt die Wegart (Format 1), wird `w` weggelassen – nichts geraten. Die
+      Übersicht wird an denselben Grenzen geteilt, verkettet wird nur bei gleicher Gruppe, Kategorie **und**
+      Wegart. Je Route neu `km_way` (begangene km je Wegart). Das Einrasten selbst ist unverändert
+      (`SNAP_ALGO` bleibt 1, Cache gültig).
+    - **Neu gerechnet** (`python -m pipeline.snap`, 14 s, alle 998 Routen aus dem Cache): Kennzahlen gleich wie
+      Nr. 72 (12'265 von 12'789 km zugeordnet, 95,9 %).
+      - Begangene km je Wegart (Summe der Routen): Pfad 5'625 km (45,8 %), Fahrweg 3'942 km (32,1 %), Strasse
+        2'433 km (19,8 %), Wegspur 262 km (2,1 %), Platz 7 km, Verbindung 1 km; ohne Wegart 0 km.
+      - Übersicht: 8'514 → 22'850 Stücke (davon 3'810 von mehreren Routen genutzt), Gruppen unverändert 1'829.
+        Fein 6,33 → 8,45 MB (gzip 1,58 → 1,77 MB, +12 %), grob 2,64 → 4,65 MB (gzip 0,61 → 0,77 MB, +27 %,
+        wird beim Start geladen). Grund: mehr, kürzere Features (1'445 Stücke unter 5 m, 3 km – echte Wegart-
+        wechsel, z. B. Strassenquerungen).
+      - Tracks: Eigenschaft `snapped` 6,58 → 7,77 MB (7'205 → 24'842 Linien). Der Ordner `data/tracks` wurde
+        dabei 40,8 → 38,5 MB kleiner, weil der Schritt die Dateien kompakt (ohne Leerzeichen) schreibt; die
+        übrigen Eigenschaften sind unverändert (geprüft, 0 Abweichungen).
+    - **Karte** (`src/map/overview.ts`, `layers.ts`): `lineKindOf(c, w)` und dieselbe Regel als MapLibre-Ausdruck
+      (`LINE_KIND_EXPR`). Ebene `routes-line`/`sel-line`: durchgezogen und hohl; „hohl“ über `line-gap-width`
+      (je Seite 30 % der Linienbreite, Lücke zeigt den weissen Rand), in der Übersicht ab Zoom 11, darunter zu
+      dünn und deshalb voll. Ebene `routes-line-routed`/`sel-line-dashed`: Pfad gestrichelt, Wegspur gepunktet
+      (dichter als „ungeprüft“), ungeprüft grau gepunktet. Ebenen-IDs unverändert (Planer, Wetterkarte).
+      Platz/Verbindung (8 km) durchgezogen. Unbekannte Wegart (alte Daten) wird wie Pfad gezeichnet, nie wie
+      eine Strasse (vorsichtigere Lesart). Klickliste „n Routen auf diesem Wegstück“ nennt jetzt „Bergwanderweg ·
+      Pfad“.
+    - **Legende** „Verlauf“: drei Kategoriefarben, vier Linienarten (neutral grau, Strasse hohl), „ungeprüft“
+      grau gepunktet, Hinweis „Farbe = Wegkategorie, Linie = Wegart (swissTLM3D)“.
+    - **Tests:** pytest `test_snap.py` (Schnitt an Wegart-Grenzen mit Längen, Reihenfolge in Gehrichtung gegen
+      die Kante, Belag-Bits stören nicht, ohne Abschnitte kein `w`, Übersicht teilt und verkettet nicht über
+      verschiedene Wegarten, keine Splitter, echte Übersicht > 99 % mit Wegart); Vitest `overview.test.ts`
+      (Zuordnung Wegart → Linie, Muster, Beschriftung, Ausdrücke = `lineKindOf` über die Style-Spec ausgewertet,
+      Ebene mit `line-gap-width` gültig, `w` in der gewählten Route, echte Daten).
+    - **Geprüft im Browser** (Chromium, Port 5175): Übersicht z13 Berner Oberland, Schynige Platte – First
+      (Pfad gestrichelt, Fahrweg durchgezogen, Stundenmarken), Chemin du Jura bernois Etappe 4 bei z15,5
+      (Strasse hohl), Legende. **Nicht geprüft:** Desktop-App, Dunkelmodus, 3D-Ansicht im echten Browser.
+
+86. **SLF-Lawinenbulletin als Taktik-Ebene; Sperrungen nur recherchiert** (Wunsch Jan, 2026-12-12, TODO „Offen:
+    SLF-Lawinenbulletin“, Recherche Nr. 78 S1).
+    - **Quelle:** `https://aws.slf.ch/api/bulletin/caaml/v5/de/geojson` (fest `/v5/`: der Endpunkt ohne Version
+      kann laut Doku das Format wechseln). 149 Warnregionen als Polygone; je Region `dangerRatings`
+      (Stufe, CH-Unterstufe plus/minus/neutral, Höhe, Tageszeit), `avalancheProblems` (Typ, Höhe, Expositionen),
+      `validTime`, `nextUpdate`, `publicationTime`, `fill` (Farbe). Regionen ohne Bulletin haben nur `regions`
+      (12.12.2026: 16, Südtessin). Leere Liste = kein aktives Bulletin. CC BY 4.0, Quellenangabe Pflicht
+      (DATA_SOURCES).
+    - **Anzeige** (`src/logic/avalanche.ts`, `src/map/avalanche.ts`, `src/styles/avalanche.css`):
+      - Fläche je Region in der Farbe des Bulletins (Deckkraft 0,42, unter Hangneigung, Wegnetz und Routen),
+        dünner Rand; ohne Stufe nur Rand. Farbe nur aus `fill`; fehlt sie, Stufen 1–3 wie SLF, 4–5 nach EAWS.
+      - Klick: Region, alle Stufen mit Höhe/Tageszeit („erheblich (3+)“, „mässig (2) unterhalb von 2200 m, später
+        am Tag“), Lawinenprobleme mit Höhe und Expositionen (Text + Expositionsrose), Gültigkeit, Ausgabe, nächste
+        Ausgabe, Links „Ganzes Bulletin mit Text beim SLF“ und „Rückmeldung ans SLF“, Hinweis „Ersetzt keine
+        Lawinenbeurteilung. Gefahrenstufe gilt für die ganze Region, nicht für einen einzelnen Hang“. Andere
+        Klickziele (Route, Bahn, Weg) haben Vorrang.
+      - Statusfeld oben in der Karte, solange die Ebene an ist: Gültigkeit in Schweizer Zeit, nächste Ausgabe,
+        ausserplanmässig, Quelle mit Link, Hinweis. Gültig = Fenster, in dem alle Regionalteile gelten.
+        Abgelaufen/noch nicht gültig → keine Farben, roter Hinweis; ohne Bulletin „Zurzeit kein Lawinenbulletin
+        (ausserhalb der Saison …)“; Netzfehler → „nicht verfügbar … Keine Daten – nicht „sicher““; gespeicherte
+        Ausgabe bei Netzfehler gekennzeichnet.
+      - Legendenabschnitt „Lawinengefahr (SLF-Bulletin)“ nur bei eingeschalteter Ebene.
+    - **Laden:** nur beim Einschalten, `cachedJson` (Browser IndexedDB/fetch, Desktop `wr-net`, Host schon
+      freigegeben, keine Rust-Änderung), höchstens 30 min gespeichert; eine vor `nextUpdate` bzw. Gültigkeitsende
+      geholte Antwort gilt danach als veraltet (`refreshTtl`). Solange an: alle 5 min prüfen (meist aus dem
+      Speicher, kein Netz).
+    - **Einhängen offen** (mapControls/overlays gehören zurzeit dem Gelände-Durchgang): siehe Bericht.
+    - **Sperrungen:** offene, maschinenlesbare Bundesquelle gefunden (ASTRA/Schweizer Wanderwege,
+      `identify` mit Paging, GeoJSON, CORS offen, ≈ 1'061 Segmente), aber Dauer nur Freitext, kein Änderungsdatum,
+      kein WFS/Download, Vollständigkeits-Vorbehalt. Nicht gebaut (Vorgabe). Kantone: keine einheitliche offene
+      Quelle gefunden.
+    - **Tests:** Vitest `avalanche.test.ts` (Endpunkt unter `/api/bulletin/`, Stufe/Unterstufe/Höhen/
+      Expositionen/Tageszeit unverändert, Region ohne Stufe, Sonderwerte, Gültigkeit inkl. Teilgültigkeit, leeres
+      Bulletin, Statuszeile in Schweizer Zeit, Neuladen nach nächster Ausgabe, Kartenfeatures, Expositionsrose,
+      Info-Fenster inkl. abgelaufen, Legende, Stil gültig). Echte Antwort vom 13.12.2026 geparst: 149 Regionen,
+      Stufen 1×8, 2×10, 3×115, ohne 16, gültig.
+    - **Geprüft im Browser** (Chromium, Port 5175, Ebene per `import()` eingeschaltet): Übersicht z7, Klick
+      Lauterbrunnen (erheblich 3, Neuschnee über 1800 m, N–NW), Legende, Ausschalten, simuliert abgelaufen (Uhr
+      +3 Tage → 0 Flächen, Hinweis), leeres Bulletin (Hinweis). **Nicht geprüft:** Desktop-App, Handy-Ansicht,
+      Dunkelmodus, Bulletin mit Stufe 4/5 oder Tageszeit-Wechsel in echt.
+    - **Integration:** Schalter im Ebenen-Menü folgt, sobald die Gelände-Arbeit an `mapControls.ts`/`overlays.ts` übernommen ist.
+
+87. **CI Phase 6: Rust auf allen drei Systemen** (Rust-Plan Phase 6, TODO „Phase 5–6“).
+    - `.github/workflows/ci.yml` neu Job `rust` (Matrix ubuntu-latest, macos-latest, windows-latest, `fail-fast:
+      false`): `cargo fmt --all --check` (nur Linux – Formatierung ist systemunabhängig, unter Windows würde
+      die CRLF-Umwandlung beim Auschecken nur Lärm erzeugen), `cargo clippy --workspace --all-targets --locked --
+      -D warnings`, `cargo test --workspace --locked`. Linux: WebKitGTK-Pakete (`libwebkit2gtk-4.1-dev`,
+      `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `build-essential`; Ayatana statt
+      `libappindicator3-dev`, das es unter Ubuntu 24.04 nicht mehr gibt). `dist/` wird als Platzhalter angelegt,
+      weil `tauri::generate_context!` den Ordner beim Kompilieren verlangt (der Web-Build wird im Job `web`
+      geprüft). Rust-Cache wie release.yml (`src-tauri/target`). `concurrency` bricht ältere Läufe desselben
+      Zweigs ab.
+    - Web (eslint+prettier, Vitest, tsc+Build) und Pipeline (ruff, pytest offline) waren schon in CI –
+      unverändert, nur Kommentare. `release.yml` unverändert.
+    - **Geprüft:** YAML beider Dateien mit PyYAML gelesen; `cargo fmt --all --check` lokal grün. **Nicht
+      geprüft:** clippy/test lokal (kein Tauri-Kompilieren gewünscht), Lauf auf GitHub (kein Push), Windows/macOS.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

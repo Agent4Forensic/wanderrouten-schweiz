@@ -3,7 +3,9 @@
  * DECISIONS Nr. 72). Every stretch of path is one feature, drawn once; `g` points to the group of
  * routes that use it. Pure logic (no MapLibre) so it can be tested in Node.
  */
+import type { ExpressionSpecification } from "maplibre-gl";
 import type { TrackFeature } from "../types";
+import { WAY_FAHRWEG, WAY_LABEL, WAY_PFAD, WAY_SPUR, WAY_STRASSE } from "../ownroute/ways";
 
 /** -1: not on the network (original track, unchecked); 0/1/2: swissTLM3D category */
 export type PieceCat = -1 | 0 | 1 | 2;
@@ -16,6 +18,8 @@ export interface PieceProps {
   g: number;
   /** 1 = "Gesicherte Kletterpartie" (swissTLM3D) */
   k?: 1;
+  /** kind of way (swissTLM3D `objektart`, graph format 2, `WAY_LABEL`); missing = unknown */
+  w?: number;
 }
 
 export interface OverviewData {
@@ -47,15 +51,86 @@ export const CAT_LABEL: Record<PieceCat, string> = {
 };
 
 /**
- * Dash patterns (in line widths; the lines have round caps, which add one width to every dash):
- * Wanderweg solid, Berg-/Alpinwanderweg dashed like the map, unchecked stretches dotted.
+ * Line type of a route piece (DECISIONS Nr. 85, like the hiking network of the tactical map Nr. 78):
+ * the colour stays the category, the line shows the kind of way from swissTLM3D – Fahrweg solid,
+ * Strasse hollow, Pfad dashed, Wegspur dotted; not on the network: grey dotted ("ungeprüft").
+ * Platz/Verbindung (a few km) are drawn solid. Unknown kind of way (old data) is drawn like a Pfad
+ * (the more demanding reading), never as a road.
  */
-export const CAT_DASH: Record<PieceCat, number[] | null> = {
-  0: null,
-  1: [2.4, 2.2],
-  2: [1.2, 2.2],
-  [-1]: [0.01, 2.2],
+export type LineKind = "solid" | "hollow" | "dashed" | "dotted" | "unchecked";
+
+export function lineKindOf(c: number, w?: number): LineKind {
+  if (c < 0) return "unchecked";
+  if (w === WAY_STRASSE) return "hollow";
+  if (w === WAY_SPUR) return "dotted";
+  if (w === WAY_FAHRWEG || w === 5 || w === 6) return "solid";
+  return "dashed";
+}
+
+/** Dash patterns in line widths (the lines have round caps, which add one width to every dash). */
+export const KIND_DASH: Record<LineKind, number[] | null> = {
+  solid: null,
+  hollow: null,
+  dashed: [2.4, 2.2],
+  dotted: [0.01, 1.7],
+  unchecked: [0.01, 2.2],
 };
+
+export const KIND_LABEL: Record<Exclude<LineKind, "unchecked">, string> = {
+  solid: WAY_LABEL[WAY_FAHRWEG],
+  hollow: `${WAY_LABEL[WAY_STRASSE]} (hohle Linie)`,
+  dashed: WAY_LABEL[WAY_PFAD],
+  dotted: WAY_LABEL[WAY_SPUR],
+};
+
+/** "Bergwanderweg · Pfad" – category and kind of way of a piece (kind only if known). */
+export function pieceLabel(c: number, w?: number): string {
+  const cat = CAT_LABEL[(c < 0 ? -1 : c) as PieceCat] ?? CAT_LABEL[-1];
+  return c >= 0 && w && WAY_LABEL[w] ? `${cat} · ${WAY_LABEL[w]}` : cat;
+}
+
+/** MapLibre expression: the `LineKind` of a feature from its `c` and `w`. */
+export const LINE_KIND_EXPR = [
+  "case",
+  ["<", ["get", "c"], 0],
+  "unchecked",
+  [
+    "match",
+    ["coalesce", ["get", "w"], 0],
+    WAY_STRASSE,
+    "hollow",
+    WAY_SPUR,
+    "dotted",
+    [WAY_FAHRWEG, 5, 6],
+    "solid",
+    "dashed",
+  ],
+] as unknown as ExpressionSpecification;
+
+/** Solid and hollow lines (no dash) – the layer `routes-line` / `sel-line`. */
+export const SOLID_FILTER = [
+  "match",
+  LINE_KIND_EXPR,
+  ["solid", "hollow"],
+  true,
+  false,
+] as unknown as ExpressionSpecification;
+
+export const IS_HOLLOW = ["==", LINE_KIND_EXPR, "hollow"] as unknown as ExpressionSpecification;
+
+/** data-driven dash for the dashed layers (`routes-line-routed`, `sel-line-dashed`) */
+export const KIND_DASH_EXPR = [
+  "match",
+  LINE_KIND_EXPR,
+  "dotted",
+  ["literal", KIND_DASH.dotted],
+  "unchecked",
+  ["literal", KIND_DASH.unchecked],
+  ["literal", KIND_DASH.dashed],
+] as unknown as ExpressionSpecification;
+
+/** share of the line width for each side of a hollow line; the gap shows the white casing */
+export const HOLLOW_SIDE = 0.3;
 
 export interface OverviewIndex {
   data: OverviewData;
@@ -123,7 +198,9 @@ export interface Snapped {
   unmatched_km: number;
   km: { wanderweg: number; bergwanderweg: number; alpinwanderweg: number };
   kletter_km: number;
-  pieces: { c: PieceCat; k?: 1; g: [number, number][] }[];
+  /** walked km per kind of way (`WAY_KEYS`), only present after DECISIONS Nr. 85 */
+  km_way?: Partial<Record<string, number>>;
+  pieces: { c: PieceCat; k?: 1; w?: number; g: [number, number][] }[];
 }
 
 /**
@@ -139,7 +216,7 @@ export function selectedLines(track: TrackFeature): GeoJSON.FeatureCollection<Ge
         .filter((p) => p.g.length >= 2)
         .map((p) => ({
           type: "Feature",
-          properties: p.k ? { c: p.c, k: 1 } : { c: p.c },
+          properties: { c: p.c, ...(p.k ? { k: 1 } : {}), ...(p.w ? { w: p.w } : {}) },
           geometry: { type: "LineString", coordinates: p.g },
         })),
     };

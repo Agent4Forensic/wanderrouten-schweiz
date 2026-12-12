@@ -164,8 +164,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] **Routen exakt auf die Wege der Karte legen** (2026-12-12, DECISIONS Nr. 72): `python -m pipeline.snap`.
       998 Routen eingerastet, 95,9 % der km zugeordnet, Rest grau gepunktet „ungeprüft“. Darstellung nach
       Wegkategorie: Wanderweg durchgezogen, Berg- und Alpinwanderweg gestrichelt.
-  - [ ] Offen: „Pfad gestrichelt, Fahrweg durchgezogen“ – Wegart steht jetzt im Graph (Format 2, Nr. 82);
-        `pipeline/snap.py` muss sie je Teilstück ausgeben.
+  - [x] Routen nach Wegart: Pfad gestrichelt, Fahrweg durchgezogen, Strasse hohl, Wegspur gepunktet (Nr. 85)
 - [ ] **Zoomen ohne Ruckeln, mit Rust wo es hilft**
   - Messen, wo es hakt: Bildaufbau im WebView, Kacheln laden oder dekodieren, Gelände.
   - Rust: Kacheln lokal aus MBTiles/PMTiles in Mikrosekunden liefern, Höhen- und Vektorkacheln vorab bauen
@@ -206,8 +205,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [x] Einstellungen: Kachel-Obergrenze einstellbar, 1–32 GB (Nr. 83); in der echten App durchklicken offen
   - [x] Vorladen in Rust mit Fortschritt (Nr. 83, `crates/wr-net/src/pack.rs`)
   - [x] Phase 4: Offline-Paket Schweiz (Nr. 83)
-  - [ ] Phase 5–6: `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
-- [ ] Taktische Ansicht (Hangneigung über 30°, Lawinenbulletin SLF, Sperrungen) – Recherche in
+  - [x] Phase 6: CI mit cargo fmt/clippy/test auf Linux, macOS, Windows (Nr. 87)
+  - [ ] Phase 5: `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
+- [ ] Taktische Ansicht (Hangneigung über 30° ✓, Lawinenbulletin SLF ✓ Nr. 86 – Schalter einhängen, Sperrungen: Quelle ASTRA gefunden, nicht gebaut) – Recherche in
       docs/research/taktische-karte.md
 - [x] Fussweg Haltestelle → Startpunkt im Tagesplaner (Nr. 77); Zahlen aus echtem Weg über das Wanderwegnetz, sonst
       „Luftlinie, Schätzung“
