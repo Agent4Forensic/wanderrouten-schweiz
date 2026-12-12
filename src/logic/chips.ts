@@ -65,7 +65,7 @@ export function filterChips(f: Filters): FilterChip[] {
     c.push({ key: "scenery", label: f.scenery.map((t) => SCENERY_LABEL[t]).join(" + ") });
   if (f.ptStart) c.push({ key: "ptStart", label: "ÖV am Start" });
   if (f.known) c.push({ key: "known", label: "Bekannt" });
-  if (f.month != null) c.push({ key: "month", label: `Saison ${MONTH[f.month - 1]}` });
+  if (f.months.length) c.push({ key: "months", label: `Saison ${seasonLabel(f.months)}` });
   if (f.family) c.push({ key: "family", label: "Familientauglich" });
   if (f.list !== "all") c.push({ key: "list", label: LIST[f.list] });
   if (f.query) c.push({ key: "query", label: `«${f.query}»` });
@@ -73,6 +73,30 @@ export function filterChips(f: Filters): FilterChip[] {
 }
 
 /** Filters with the chip's filter reset to its default. */
+/**
+ * Short label of chosen months: runs of consecutive months (also across the year end) as "Dez–Feb",
+ * single months by name, e.g. [1, 2, 7, 12] → "Dez–Feb, Jul".
+ */
+export function seasonLabel(months: number[]): string {
+  const set = new Set(months);
+  if (set.size >= 12) return "ganzes Jahr";
+  // start of a run: month whose predecessor is not chosen
+  const prev = (m: number) => ((m + 10) % 12) + 1;
+  const next = (m: number) => (m % 12) + 1;
+  const runs: string[] = [];
+  for (let m = 1; m <= 12; m++) {
+    if (!set.has(m) || set.has(prev(m))) continue;
+    let end = m;
+    while (set.has(next(end)) && next(end) !== m) end = next(end);
+    const short = (x: number) => MONTH[x - 1].slice(0, 3);
+    const label = end === m ? short(m) : `${short(m)}–${short(end)}`;
+    // a run across the year end (Dez–Feb) reads first, like the calendar year it opens
+    if (end < m) runs.unshift(label);
+    else runs.push(label);
+  }
+  return runs.join(", ");
+}
+
 export function removeChip(f: Filters, key: string): Filters {
   if (key === "length") return { ...f, minDistanceKm: null, maxDistanceKm: null };
   if (key === "high") return { ...f, minHighM: null, maxHighM: null };

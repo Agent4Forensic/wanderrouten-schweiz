@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { persistableFilters, sanitizeFilters, sanitizeSort } from "../src/logic/filterstate";
-import { filterChips, removeChip } from "../src/logic/chips";
+import {
+  currentSeason,
+  persistableFilters,
+  sanitizeFilters,
+  sanitizeSort,
+} from "../src/logic/filterstate";
+import { filterChips, removeChip, seasonLabel } from "../src/logic/chips";
 import { DEFAULT_FILTERS } from "../src/types";
 
 describe("persisted filters", () => {
-  it("garbage → defaults, season = current month", () => {
-    const now = { ...DEFAULT_FILTERS, month: new Date().getMonth() + 1 };
+  it("garbage → defaults, season = current season", () => {
+    const now = { ...DEFAULT_FILTERS, months: currentSeason() };
     expect(sanitizeFilters(null)).toEqual(now);
     expect(sanitizeFilters("x")).toEqual(now);
-    expect(sanitizeFilters({ sac: ["T9", "T2"], month: 13, tiers: [], list: "?" })).toEqual({
-      ...DEFAULT_FILTERS,
-      sac: ["T2"],
-    });
+    expect(
+      sanitizeFilters({ sac: ["T9", "T2"], months: [13, 2, 2, "x", 1], tiers: [], list: "?" }),
+    ).toEqual({ ...DEFAULT_FILTERS, sac: ["T2"], months: [1, 2] });
   });
   it("migrates v1 fromCity/maxCityKm to start place + radius", () => {
     const f = sanitizeFilters({ fromCity: "bern", maxCityKm: 25, sac: ["T1"] });
@@ -53,12 +57,26 @@ describe("filter chips", () => {
 });
 
 describe("season filter", () => {
-  it("is not stored and starts with the current month", () => {
-    const stored = JSON.parse(JSON.stringify(persistableFilters({ ...DEFAULT_FILTERS, month: 3 })));
-    expect("month" in stored).toBe(false);
-    expect(sanitizeFilters(stored).month).toBe(new Date().getMonth() + 1);
+  it("is not stored and starts with the current season", () => {
+    const stored = JSON.parse(
+      JSON.stringify(persistableFilters({ ...DEFAULT_FILTERS, months: [3, 4] })),
+    );
+    expect("months" in stored).toBe(false);
+    expect(sanitizeFilters(stored).months).toEqual(currentSeason());
   });
-  it("explicit null means all months", () => {
-    expect(sanitizeFilters({ month: null }).month).toBeNull();
+  it("current season = this month and the next two, across the year end", () => {
+    expect(currentSeason(new Date(2026, 11, 12))).toEqual([12, 1, 2]);
+    expect(currentSeason(new Date(2026, 5, 1))).toEqual([6, 7, 8]);
+  });
+  it("empty list or the old null means all months", () => {
+    expect(sanitizeFilters({ months: [] }).months).toEqual([]);
+    expect(sanitizeFilters({ month: null }).months).toEqual([]);
+  });
+  it("chip label joins runs, also across the year end", () => {
+    expect(seasonLabel([12, 1, 2])).toBe("Dez–Feb");
+    expect(seasonLabel([1, 2, 7, 12])).toBe("Dez–Feb, Jul");
+    expect(seasonLabel([5])).toBe("Mai");
+    expect(seasonLabel([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toBe("ganzes Jahr");
+    expect(removeChip({ ...DEFAULT_FILTERS, months: [6] }, "months").months).toEqual([]);
   });
 });

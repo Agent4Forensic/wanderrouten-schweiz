@@ -43,6 +43,20 @@ function sanitizeStart(v: unknown): StartPlace | null {
   return { name: o.name, lat: o.lat, lon: o.lon, kind: o.kind };
 }
 
+/** The current month and the next two (what you can plan for now), e.g. Dec → [12, 1, 2]. */
+export function currentSeason(now = new Date()): number[] {
+  const m = now.getMonth();
+  return [0, 1, 2].map((d) => ((m + d) % 12) + 1);
+}
+
+/** Valid, unique months 1–12 in calendar order. */
+export function sanitizeMonths(v: unknown[]): number[] {
+  const ok = v.filter(
+    (x): x is number => typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 12,
+  );
+  return [...new Set(ok)].sort((a, b) => a - b);
+}
+
 /**
  * Persisted filters → valid Filters. Accepts the current format (wr.filters.v2) and migrates the
  * old one (v1: fromCity id + maxCityKm). Unknown or broken values fall back to the defaults.
@@ -50,7 +64,7 @@ function sanitizeStart(v: unknown): StartPlace | null {
 export function sanitizeFilters(raw: unknown): Filters {
   const f: Filters = { ...DEFAULT_FILTERS, tiers: [...ALL_TIERS] };
   // first start (nothing stored): current season
-  if (!raw || typeof raw !== "object") return { ...f, month: new Date().getMonth() + 1 };
+  if (!raw || typeof raw !== "object") return { ...f, months: currentSeason() };
   const o = raw as Record<string, unknown>;
   f.sac = pick(o.sac, SACS);
   f.maxDurationH = numOrNull(o.maxDurationH);
@@ -65,14 +79,11 @@ export function sanitizeFilters(raw: unknown): Filters {
   f.maxHighM = numOrNull(o.maxHighM);
   if (f.minHighM != null && f.maxHighM != null && f.minHighM > f.maxHighM) f.minHighM = null;
   f.region = typeof o.region === "string" && o.region ? o.region : null;
-  // season: not stored – every start begins with the current month (explicit null = "Alle")
-  const m = numOrNull(o.month);
-  f.month =
-    o.month === undefined
-      ? new Date().getMonth() + 1
-      : m != null && m >= 1 && m <= 12
-        ? Math.round(m)
-        : null;
+  // season: not stored – every start begins with the current season (explicit [] = all months)
+  if (Array.isArray(o.months)) f.months = sanitizeMonths(o.months);
+  else if (o.month === null)
+    f.months = []; // older format: null meant all months
+  else f.months = currentSeason();
   f.start = sanitizeStart(o.start);
   const radius = numOrNull(o.radiusKm);
   f.radiusKm =
@@ -106,9 +117,9 @@ export function sanitizeFilters(raw: unknown): Filters {
 
 /** Filters as stored: without the own position (privacy, it is only valid for the moment). */
 export function persistableFilters(f: Filters): Filters {
-  // month is left out on purpose: the app always opens with the current season
-  const { month: _month, ...rest } = f;
-  void _month;
+  // months are left out on purpose: the app always opens with the current season
+  const { months: _months, ...rest } = f;
+  void _months;
   return (f.start?.kind === "geo" ? { ...rest, start: null } : rest) as Filters;
 }
 

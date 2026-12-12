@@ -1467,3 +1467,18 @@ select.f-select:has(option[value=""]:not(:checked)) {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
+
+/* season: several months at once, each tinted after the Swiss year (cold → warm → cold) */
+.f-season-quick {
+  display: flex;
+  gap: 4px;
+}
+.f-season-cell {
+  box-shadow: inset 0 -4px 0 var(--mc);
+}
+.f-season-cell[aria-pressed="true"] {
+  color: #fff;
+  background: var(--mc);
+  border-color: var(--mc);
+  box-shadow: none;
+}

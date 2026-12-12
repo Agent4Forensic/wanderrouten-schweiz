@@ -15,6 +15,14 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Zweiter Besuch: sichtbare Ansicht komplett lokal (gemessen); offen nur das einmalige Hintergrund-Laden
   - [ ] Ruckelfreies Zoomen im echten Browser bestätigen (Jan)
 - [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
+- [x] **Eigene Route planen** mit Gipfelklick und allen sinnvollen Wegen hinauf (DECISIONS Nr. 70)
+- [x] **Saison neu** (Wunsch Jan, 2026-12-12): Start mit aktuellem Monat plus 2, mehrere Monate wählbar
+      („Jetzt“, „Alle Monate“), Monate nach Jahreszeit eingefärbt; Route passt, wenn sie in einem der Monate
+      in Saison ist
+- [x] **Fortschrittsanzeige** über alle Aufgaben, live (private Seite auf claude.ai, Claude aktualisiert)
+- [ ] **Desktop-Lücken aus dem Planer**: eigene Routen (`wr.ownroutes.v1`) in die lokale Datenbank, in Export
+      und Wanderjahr; Planer im Desktop-Fenster prüfen (Worker, `DecompressionStream`); Ansicht nach „Wege
+      hierher“ zu eng; Suche stellt Talstationen vor Gipfel
 
 ## Neue Funktionen (Wunsch Jan, 2026-12-12)
 
@@ -109,8 +117,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     Zwischenspeicher; MBTiles/PMTiles für Kacheln.
   - Routing-Graph und Fahrplan (GTFS/RAPTOR) als kompakte, speichergemappte Dateien.
   - Schwere Rechnungen in Rust-Threads, die Oberfläche wartet nie.
-- [ ] **Nach dem Rust-Umbau**: Browser-Entwicklungsserver beenden und die Desktop-App (`tauri dev`) starten, damit
-      Jan den Stand dort sieht.
+- [x] **Nach dem Rust-Umbau**: Browser-Entwicklungsserver beendet, Desktop-App läuft (2026-12-12)
+- [x] **Desktop: beim Reinzoomen kamen keine Details** – Vektorkacheln kamen gzip-komprimiert an die Karte;
+      Rust entpackt jetzt beim Ausliefern (2026-12-12)
 
 ## Vor dem nächsten Release (v0.6.0)
 

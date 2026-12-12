@@ -1,5 +1,6 @@
 import { TRANSIT_MINUTES, transitKm, transitPresetFor } from "../logic/transit";
 import { tierCounts } from "../logic/filter";
+import { currentSeason, sanitizeMonths } from "../logic/filterstate";
 import { STAR_OPTIONS } from "../logic/stars";
 import { buildPlaceOptions, searchPlaces, type PlaceOption } from "../logic/places";
 import { getState, setFilters, subscribe } from "../state/store";
@@ -35,6 +36,25 @@ const ASCENT_M = [300, 500, 800, 1000, 1500];
 const HIGH_M = [500, 800, 1000, 1200, 1500, 1800, 2000, 2200, 2500, 2800, 3000];
 const TYPES: RouteType[] = ["loop", "one-way", "out-and-back"];
 const NETS: NetLevel[] = ["national", "regional", "lokal"];
+/**
+ * Month colours after the Swiss year: cold blue in winter, green in spring, warm orange in high
+ * summer, brown in autumn. Dark enough for white text when chosen.
+ */
+const MONTH_COLORS = [
+  "#2f5f9e",
+  "#3a6aa8",
+  "#3d7c8c",
+  "#3d7a57",
+  "#577a26",
+  "#866a00",
+  "#a35200",
+  "#9e4810",
+  "#8c5d12",
+  "#7a582c",
+  "#566479",
+  "#34578e",
+];
+
 const MONTH_NAMES = [
   "Januar",
   "Februar",
@@ -218,12 +238,15 @@ export function mountFilters(
     <div class="f-season" role="group" aria-labelledby="f-season-label" aria-describedby="f-season-hint">
       <div class="f-season-head">
         <span class="f-label" id="f-season-label">Saison</span>
-        <button type="button" class="f-season-all" data-month="" aria-pressed="false">Alle Monate</button>
+        <span class="f-season-quick">
+          <button type="button" class="f-season-all" data-season="now" aria-pressed="false" title="Aktueller Monat und die nächsten zwei">Jetzt</button>
+          <button type="button" class="f-season-all" data-season="all" aria-pressed="false">Alle Monate</button>
+        </span>
       </div>
       <div class="f-season-cells">
-        ${MONTH_NAMES.map((m, i) => `<button type="button" class="f-season-cell${i + 1 === new Date().getMonth() + 1 ? " now" : ""}" data-month="${i + 1}" aria-pressed="false" title="${m}${i + 1 === new Date().getMonth() + 1 ? " (jetzt)" : ""}" aria-label="${m}">${m[0]}</button>`).join("")}
+        ${MONTH_NAMES.map((m, i) => `<button type="button" class="f-season-cell${i + 1 === new Date().getMonth() + 1 ? " now" : ""}" style="--mc:${MONTH_COLORS[i]}" data-month="${i + 1}" aria-pressed="false" title="${m}${i + 1 === new Date().getMonth() + 1 ? " (jetzt)" : ""}" aria-label="${m}">${m[0]}</button>`).join("")}
       </div>
-      <p class="f-hint" id="f-season-hint">Routen, die im gewählten Monat in Saison sind – geschätzt aus dem höchsten Punkt, Schneelage vor Ort prüfen.</p>
+      <p class="f-hint" id="f-season-hint">Routen, die in einem der gewählten Monate in Saison sind (mehrere wählbar) – geschätzt aus dem höchsten Punkt, Schneelage vor Ort prüfen.</p>
     </div>
     <details class="f-more">
       <summary><span>Weitere Filter</span><span class="f-more-count"></span>${ICON.chevron}</summary>
@@ -275,6 +298,7 @@ export function mountFilters(
   const selHighMax = q<HTMLSelectElement>("#f-high-max");
   const selAscent = q<HTMLSelectElement>("#f-ascent");
   const seasonBtns = qa<HTMLButtonElement>(".f-season [data-month]");
+  const seasonQuick = qa<HTMLButtonElement>(".f-season [data-season]");
   const selList = q<HTMLSelectElement>("#f-list");
   const family = q<HTMLInputElement>("#f-family");
   const familyHint = q<HTMLElement>("#f-family-hint");
@@ -386,12 +410,20 @@ export function mountFilters(
     });
   });
   selAscent.addEventListener("change", () => setFilters({ maxAscentM: num(selAscent.value) }));
+  // months toggle one by one; several can be chosen at once
   seasonBtns.forEach((b) =>
     b.addEventListener("click", () => {
-      const m = b.dataset.month ? Number(b.dataset.month) : null;
-      // clicking the chosen month again shows all months
-      setFilters({ month: m === getState().filters.month ? null : m });
+      const m = Number(b.dataset.month);
+      const cur = getState().filters.months;
+      setFilters({
+        months: sanitizeMonths(cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m]),
+      });
     }),
+  );
+  seasonQuick.forEach((b) =>
+    b.addEventListener("click", () =>
+      setFilters({ months: b.dataset.season === "now" ? currentSeason() : [] }),
+    ),
   );
   selList.addEventListener("change", () => setFilters({ list: selList.value as Filters["list"] }));
   family.addEventListener("change", () => setFilters({ family: family.checked }));
@@ -447,7 +479,7 @@ export function mountFilters(
   const secondaryActive = (f: Filters) =>
     (f.types.length ? 1 : 0) +
     (f.networks.length ? 1 : 0) +
-    (f.month != null ? 1 : 0) +
+    (f.months.length ? 1 : 0) +
     (f.family ? 1 : 0) +
     (f.list !== "all" ? 1 : 0);
 
@@ -488,8 +520,15 @@ export function mountFilters(
     selHighMin.value = f.minHighM == null ? "" : String(f.minHighM);
     selHighMax.value = f.maxHighM == null ? "" : String(f.maxHighM);
     selAscent.value = f.maxAscentM == null ? "" : String(f.maxAscentM);
-    seasonBtns.forEach((b) =>
-      pressed(b, b.dataset.month ? Number(b.dataset.month) === f.month : f.month == null),
+    seasonBtns.forEach((b) => pressed(b, f.months.includes(Number(b.dataset.month))));
+    const now = currentSeason();
+    seasonQuick.forEach((b) =>
+      pressed(
+        b,
+        b.dataset.season === "all"
+          ? !f.months.length
+          : f.months.length === now.length && now.every((m) => f.months.includes(m)),
+      ),
     );
     selList.value = f.list;
     startBox.sync(f.start);

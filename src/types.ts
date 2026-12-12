@@ -252,7 +252,8 @@ export interface Filters {
   minHighM: number | null;
   maxHighM: number | null;
   region: string | null;
-  month: number | null; // 1-12
+  /** season: routes in season in any of these months (1–12); empty = all months */
+  months: number[];
   /** "Start ab": routes whose start lies within radiusKm (air-line) of this place */
   start: StartPlace | null;
   radiusKm: number;
@@ -309,7 +310,7 @@ export const DEFAULT_FILTERS: Filters = {
   minHighM: null,
   maxHighM: null,
   region: null,
-  month: null,
+  months: [],
   start: null,
   radiusKm: 20,
   tiers: [...ALL_TIERS],

@@ -46,9 +46,11 @@ describe("filterRoutes", () => {
   });
 
   it("month: plain range, wrap-around and null season", () => {
-    expect(ids(filterRoutes(routes, f({ month: 7 }), {}))).toEqual(["a", "b", "c", "d"]);
-    expect(ids(filterRoutes(routes, f({ month: 1 }), {}))).toEqual(["a", "b", "c", "e"]);
-    expect(ids(filterRoutes(routes, f({ month: 5 }), {}))).toEqual(["a", "b", "c"]);
+    expect(ids(filterRoutes(routes, f({ months: [7] }), {}))).toEqual(["a", "b", "c", "d"]);
+    expect(ids(filterRoutes(routes, f({ months: [1] }), {}))).toEqual(["a", "b", "c", "e"]);
+    expect(ids(filterRoutes(routes, f({ months: [5] }), {}))).toEqual(["a", "b", "c"]);
+    // several months: in season in any of them
+    expect(ids(filterRoutes(routes, f({ months: [1, 7] }), {}))).toEqual(["a", "b", "c", "d", "e"]);
   });
 
   it("seasonCovers handles wrap-around boundaries", () => {
@@ -152,7 +154,7 @@ describe("filterRoutes", () => {
 
   it("activeFilterCount", () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
-    expect(activeFilterCount(f({ sac: ["T1"], month: 3, start: BERN }))).toBe(3);
+    expect(activeFilterCount(f({ sac: ["T1"], months: [3], start: BERN }))).toBe(3);
     expect(activeFilterCount(f({ tiers: ["empfohlen"], view: true }))).toBe(2);
   });
 });
