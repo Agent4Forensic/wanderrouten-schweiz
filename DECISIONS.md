@@ -383,6 +383,37 @@ begangenen Track berechnet. Nur die gezeichnete Geometrie in `data/tracks/<id>.g
 Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tracks 12 980 → 10 614),
 29 Tracks mit Umkehrpunkt (14 Hin-und-zurück, 15 Rückweg-auf-gleichem-Weg).
 
+63. **Tagesplaner statt nur Wetter und ÖV** (Wunsch Jan, 2026-12-12). „Tag planen: Wetter, Anreise, Zeitplan“
+    zeigt für den gewählten Wettertag den ganzen Tag: losfahren → am Start → wandern mit Pausen → Ziel → zurück.
+    - **Umschalter ÖV / Auto** und **„Am Start um“ / „Losfahren um“** (Standard: am Start um 08:30), gespeichert in
+      `wr.trip.v1`. Alles wird für den gewählten Tag neu berechnet.
+    - **ÖV** (transport.opendata.ch): Bei „Am Start um“ wird mit `isArrivalTime=1` gesucht und die Verbindung
+      gewählt, die am spätesten, aber rechtzeitig ankommt. Angezeigt: Abfahrt, erste Linie mit Richtung und Gleis
+      bzw. Kante (sofern die API sie liefert), Fahrzeit, Umstiege, alle Linien, Ankunft. Die Rückfahrt ist die
+      erste Verbindung ab Haltestelle am Ziel nach dem berechneten Ende (Rundweg: Haltestelle am Start).
+    - **Auto**: Fahrzeit und Distanz mit OSRM auf OpenStreetMap-Daten über den öffentlichen Routing-Server von
+      FOSSGIS (`routing.openstreetmap.de`). Dessen Regeln: Quellenangabe mit Link „Karte verbessern“, höchstens
+      1 Anfrage pro Sekunde, kein Massenabruf. Die App schickt pro geöffnetem Plan höchstens zwei Anfragen (hin,
+      zurück), im Abstand von mindestens 1,1 s, und hält sie pro Sitzung im Speicher. Einen eigenen User-Agent kann
+      ein Browser nicht setzen; der Referer geht mit. Der alte OSRM-Demo-Server (`router.project-osrm.org`) wird
+      nicht verwendet, seine Regeln verweisen auf FOSSGIS. Ziel ist der Parkplatz beim Start (Nr. 56), sonst der
+      Startpunkt. Fahrzeit = Schätzung ohne Verkehr und Parkplatzsuche; Fussweg vom Parkplatz mit 4 km/h
+      (Faustregel). Bei Streckenwanderungen steht das Auto am Start: zuerst ÖV vom Ziel zurück zum Start, dann
+      heim. Die Google-Maps-Links bleiben.
+    - **Pausen nur an echten Orten am Weg** (OSM-POIs der Route, Position per km in Gehzeit umgerechnet,
+      `cumulativeMinutes`, auf die Gehzeit der Route skaliert). Faustregeln: Mittag 45 min an der Hütte bzw. dem
+      Restaurant nahe der halben Gehzeit (20–85 %), nur ab 2½ h Gehzeit; ohne Einkehr Picknick 30 min an einem
+      Aussichtspunkt oder Gipfel nahe Halbzeit, sonst ohne Ort bei Halbzeit, und der Hinweis „Keine Einkehr am Weg
+      erfasst – Proviant mitnehmen“. Kurze Pausen 15 min an Aussichtspunkten, Gipfeln, dann Brunnen, mindestens
+      45 min auseinander, etwa eine pro 2 h. Öffnungszeiten werden nicht geprüft.
+    - **Übersicht**: unterwegs von–bis, Reisezeit hin + zurück (inkl. Umsteigen und Warten auf die Rückfahrt),
+      Gehzeit, Pausen. Prüfung gegen den Sonnenuntergang (Open-Meteo): „knapp“ unter 45 min Reserve, sonst
+      Warnung mit der spätesten Startzeit.
+    - Ist eine Quelle nicht erreichbar, steht ein kurzer Hinweis, der Zeitplan beginnt dann zur gewählten Zeit am
+      Start. Ohne „Start ab“ gibt es nur den Zeitplan der Wanderung.
+    - Code: `src/logic/trip.ts` (reine Logik, Tests `tests/trip.test.ts` mit aufgezeichneten API-Antworten),
+      `src/logic/car.ts`, `src/ui/trip.ts`; CSP der Desktop-App um `https://routing.openstreetmap.de` ergänzt.
+
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

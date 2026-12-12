@@ -1079,3 +1079,210 @@
   border-color: #b9d3bf;
   color: #234a2d;
 }
+
+/* Trip planner ("Tag planen" → Zeitplan): mode, time anchor, day summary, timeline */
+.trip {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+.trip-h {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.trip-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.trip-mode {
+  display: inline-flex;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.trip-mode button {
+  min-width: 56px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 0;
+  cursor: pointer;
+}
+.trip-mode button + button {
+  border-left: 1px solid var(--c-border-strong);
+}
+.trip-mode button[aria-checked="true"] {
+  color: var(--c-link);
+  background: var(--c-sel-bg);
+  box-shadow: inset 0 -3px 0 var(--c-sel-border);
+}
+.trip-anchor-sel,
+.trip-time-in {
+  min-height: var(--ctl);
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+}
+.trip-time-in {
+  width: 6.5em;
+  font-variant-numeric: tabular-nums;
+}
+.trip-out[aria-busy="true"] {
+  opacity: 0.6;
+}
+.trip-sum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 var(--sp-3);
+  background: var(--c-border);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.trip-sum > div {
+  padding: 6px 10px;
+  background: var(--c-surface-2);
+}
+.trip-sum dt {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.trip-sum dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.trip-sum dd .muted {
+  font-weight: 400;
+  font-size: var(--fs-xs);
+}
+.trip-tl {
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.trip-tl li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  gap: 0 18px;
+  padding-bottom: 10px;
+}
+/* rail */
+.trip-tl li::before {
+  content: "";
+  position: absolute;
+  left: calc(3.1rem + 8px);
+  top: 4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--c-border-strong);
+}
+.trip-tl li:last-child::before {
+  display: none;
+}
+/* dot */
+.trip-tl li::after {
+  content: "";
+  position: absolute;
+  left: calc(3.1rem + 4px);
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--c-surface);
+  border: 2px solid var(--c-text-muted);
+}
+.trip-tl .tl-t {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.trip-tl .tl-c {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.trip-tl .tl-title {
+  font-weight: 600;
+}
+.trip-tl .tl-line {
+  overflow-wrap: anywhere;
+}
+.trip-tl .tl-meta {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.trip-tl .is-travel::after {
+  border-color: var(--c-link);
+}
+.trip-tl .is-travel::before,
+.trip-tl .is-home::before {
+  background: repeating-linear-gradient(var(--c-link) 0 4px, transparent 4px 7px);
+}
+.trip-tl .is-start::after,
+.trip-tl .is-end::after {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.trip-tl .is-start::before,
+.trip-tl .is-walk::before,
+.trip-tl .is-break::before {
+  background: var(--c-accent);
+}
+.trip-tl .is-break::after {
+  border-color: var(--c-accent);
+}
+.trip-tl .is-lunch::after,
+.trip-tl .is-picnic::after {
+  background: var(--c-accent);
+}
+.trip-tl .is-home::after {
+  background: var(--c-link);
+  border-color: var(--c-link);
+}
+.trip-tl .is-walk {
+  padding-bottom: 8px;
+}
+.trip-tl .is-walk::after {
+  display: none;
+}
+.trip-tl .is-walk .tl-title {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.trip-ok {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-verified);
+}
+.trip-notes {
+  margin: 0 0 var(--sp-2);
+  padding-left: 1.1em;
+  font-size: var(--fs-xs);
+}
+.trip-notes li + li {
+  margin-top: 2px;
+}
+.trip-src {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--c-text-muted);
+}
