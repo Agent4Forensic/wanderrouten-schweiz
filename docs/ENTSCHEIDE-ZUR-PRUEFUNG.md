@@ -39,3 +39,8 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 11. **Einstellungen: Kachel-Obergrenze nur angezeigt (2 GB), nicht einstellbar** – DECISIONS Nr. 76. Offen in TODO.
 12. **Saison nicht gespeichert, jeder Start mit aktuellem Monat + 2** – `src/logic/filterstate.ts`.
     - Alternative: letzte Auswahl merken.
+13. **Testversion für morgen früh** – Release-Ablauf (TODO „Vor dem nächsten Release“).
+    - Umgesetzt: Desktop-App lokal neu gebaut und gestartet (Linux, Debug). Sind über Nacht alle Checks grün,
+      wird v0.6.0 als Testversion getaggt und auf origin gepusht (Meilenstein), damit der Release-Bau für
+      macOS/Windows/Linux läuft.
+    - Alternative: nur lokal testen, Push erst nach Jans Test.
