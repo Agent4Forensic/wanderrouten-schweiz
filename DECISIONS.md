@@ -266,6 +266,13 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Länge als Bereich (ab / bis) im Hauptbereich der Filter, nicht mehr unter „Weitere Filter“; Aufstieg
       ebenfalls dort.
     - Umkreis „Start ab“: freie Zahl 1–150 km plus Schieberegler (Marken 5–100 km), Luftlinie zum Routenstart.
+52. **Höhe als Filter und Sortierung** (Wunsch Jan, 2026-12-12).
+    - „Höhe“ bedeutet hier der **höchste Punkt der Route** (m ü. M., aus dem Höhenprofil von swisstopo).
+      Er bestimmt Aussicht, Saison und Anspruch am stärksten.
+    - Filter „ab“ und „bis“ in Stufen von 500 bis 3'000 m. Routen ohne bekannte Höhe fallen bei aktivem Filter
+      heraus.
+    - Sortierung „Höchster Punkt (hoch zuerst)“ und „(tief zuerst)“; unbekannte Werte stehen am Ende.
+    - Kombinierbar mit „Start ab“ und Umkreis.
 48. **Filter-Speicher v2** (`wr.filters.v2`, `wr.sort.v2`); alte Einstellungen werden übernommen.
 
 ## Phasenplan (ergänzt)

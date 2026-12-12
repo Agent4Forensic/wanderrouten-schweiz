@@ -166,7 +166,16 @@ export type UserData = Record<string, UserRouteData>;
 
 /** "relevance" = selection score (desc); "near" = air-line from the start place; "length" = route km. */
 export type SortKey =
-  "relevance" | "near" | "duration" | "difficulty" | "ascent" | "length" | "name";
+  | "relevance"
+  | "near"
+  | "duration"
+  | "difficulty"
+  | "ascent"
+  | "length"
+  /** highest point, high first / low first */
+  | "highDesc"
+  | "highAsc"
+  | "name";
 
 /** Start place of the "Start ab" filter: a place from places.json / START_CITIES or the own position. */
 export interface StartPlace {
@@ -188,6 +197,9 @@ export interface Filters {
   /** minimum app stars (3.5 … 5) */
   minStars: number | null;
   maxAscentM: number | null;
+  /** highest point of the route (m a.s.l.) at least / at most */
+  minHighM: number | null;
+  maxHighM: number | null;
   region: string | null;
   month: number | null; // 1-12
   /** "Start ab": routes whose start lies within radiusKm (air-line) of this place */
@@ -223,6 +235,8 @@ export const DEFAULT_FILTERS: Filters = {
   maxDistanceKm: null,
   minStars: null,
   maxAscentM: null,
+  minHighM: null,
+  maxHighM: null,
   region: null,
   month: null,
   start: null,

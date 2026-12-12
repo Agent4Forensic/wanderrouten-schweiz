@@ -28,6 +28,10 @@ function valueFn(key: SortKey, filters: Filters): ((r: Route) => number | null) 
       return (r) => r.ascent_m;
     case "length":
       return (r) => r.distance_km;
+    case "highDesc":
+      return (r) => (r.high_point_m == null ? null : -r.high_point_m);
+    case "highAsc":
+      return (r) => r.high_point_m;
     case "name":
       return null;
   }

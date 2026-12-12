@@ -38,6 +38,8 @@ const SORT_LABEL: Record<SortKey, string> = {
   difficulty: "Schwierigkeit",
   ascent: "Aufstieg",
   length: "Distanz",
+  highDesc: "Höchster Punkt (hoch zuerst)",
+  highAsc: "Höchster Punkt (tief zuerst)",
   name: "Name",
 };
 

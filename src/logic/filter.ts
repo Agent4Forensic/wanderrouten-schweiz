@@ -72,6 +72,7 @@ export function activeFilterCount(f: Filters): number {
     (f.minDistanceKm != null || f.maxDistanceKm != null ? 1 : 0) +
     (f.minStars != null ? 1 : 0) +
     (f.maxAscentM != null ? 1 : 0) +
+    (f.minHighM != null || f.maxHighM != null ? 1 : 0) +
     (f.region ? 1 : 0) +
     (f.month != null ? 1 : 0) +
     (f.start ? 1 : 0) +
@@ -116,6 +117,8 @@ export function routePredicate(
       return false;
     if (f.minStars != null && (r.stars == null || r.stars < f.minStars)) return false;
     if (f.maxAscentM != null && (r.ascent_m == null || r.ascent_m > f.maxAscentM)) return false;
+    if (f.minHighM != null && (r.high_point_m == null || r.high_point_m < f.minHighM)) return false;
+    if (f.maxHighM != null && (r.high_point_m == null || r.high_point_m > f.maxHighM)) return false;
     if (f.region && r.region !== f.region) return false;
     if (f.month != null && !seasonCovers(r.season, f.month)) return false;
     if (st) {

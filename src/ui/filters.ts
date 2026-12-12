@@ -27,6 +27,7 @@ const nfStar = new Intl.NumberFormat("de-CH", {
   maximumFractionDigits: 1,
 });
 const ASCENT_M = [300, 500, 800, 1000, 1500];
+const HIGH_M = [500, 800, 1000, 1200, 1500, 1800, 2000, 2200, 2500, 2800, 3000];
 const TYPES: RouteType[] = ["loop", "one-way", "out-and-back"];
 const NETS: NetLevel[] = ["national", "regional", "lokal"];
 const MONTH_NAMES = [
@@ -165,6 +166,23 @@ export function mountFilters(
         </div>
       </div>
     </fieldset>
+    <fieldset class="f-len">
+      <legend class="f-label">Höhe (höchster Punkt der Route)</legend>
+      <div class="f-row">
+        <div class="f-field">
+          <label class="visually-hidden" for="f-high-min">Höchster Punkt mindestens</label>
+          <select id="f-high-min" class="f-select">
+            ${opt("", "ab egal")}${HIGH_M.map((m) => opt(String(m), `ab ${nfInt.format(m)} m`)).join("")}
+          </select>
+        </div>
+        <div class="f-field">
+          <label class="visually-hidden" for="f-high-max">Höchster Punkt höchstens</label>
+          <select id="f-high-max" class="f-select">
+            ${opt("", "bis egal")}${HIGH_M.map((m) => opt(String(m), `bis ${nfInt.format(m)} m`)).join("")}
+          </select>
+        </div>
+      </div>
+    </fieldset>
     <div class="f-row">
       <div class="f-field">
         <label class="f-label" for="f-duration">Gehzeit bis</label>
@@ -237,6 +255,8 @@ export function mountFilters(
   const selDist = q<HTMLSelectElement>("#f-dist");
   const selDistMin = q<HTMLSelectElement>("#f-dist-min");
   const selStars = q<HTMLSelectElement>("#f-stars");
+  const selHighMin = q<HTMLSelectElement>("#f-high-min");
+  const selHighMax = q<HTMLSelectElement>("#f-high-max");
   const selAscent = q<HTMLSelectElement>("#f-ascent");
   const selMonth = q<HTMLSelectElement>("#f-month");
   const selList = q<HTMLSelectElement>("#f-list");
@@ -320,6 +340,23 @@ export function mountFilters(
     });
   });
   selStars.addEventListener("change", () => setFilters({ minStars: num(selStars.value) }));
+  // height range: keep min ≤ max by clearing the other end
+  selHighMin.addEventListener("change", () => {
+    const min = num(selHighMin.value);
+    const max = getState().filters.maxHighM;
+    setFilters({
+      minHighM: min,
+      ...(min != null && max != null && max < min ? { maxHighM: null } : {}),
+    });
+  });
+  selHighMax.addEventListener("change", () => {
+    const max = num(selHighMax.value);
+    const min = getState().filters.minHighM;
+    setFilters({
+      maxHighM: max,
+      ...(max != null && min != null && min > max ? { minHighM: null } : {}),
+    });
+  });
   selAscent.addEventListener("change", () => setFilters({ maxAscentM: num(selAscent.value) }));
   selMonth.addEventListener("change", () => setFilters({ month: num(selMonth.value) }));
   selList.addEventListener("change", () => setFilters({ list: selList.value as Filters["list"] }));
@@ -407,6 +444,8 @@ export function mountFilters(
     selDist.value = f.maxDistanceKm == null ? "" : String(f.maxDistanceKm);
     selDistMin.value = f.minDistanceKm == null ? "" : String(f.minDistanceKm);
     selStars.value = f.minStars == null ? "" : String(f.minStars);
+    selHighMin.value = f.minHighM == null ? "" : String(f.minHighM);
+    selHighMax.value = f.maxHighM == null ? "" : String(f.maxHighM);
     selAscent.value = f.maxAscentM == null ? "" : String(f.maxAscentM);
     selMonth.value = f.month == null ? "" : String(f.month);
     selList.value = f.list;

@@ -46,6 +46,13 @@ export function filterChips(f: Filters): FilterChip[] {
     c.push({ key: "length", label: `Länge bis ${f.maxDistanceKm} km` });
   if (f.minStars != null) c.push({ key: "minStars", label: `ab ${nf.format(f.minStars)} Sterne` });
   if (f.maxAscentM != null) c.push({ key: "maxAscentM", label: `bis ${f.maxAscentM} m Aufstieg` });
+  const m = (v: number) => nf.format(v);
+  if (f.minHighM != null && f.maxHighM != null)
+    c.push({ key: "high", label: `Höchster Punkt ${m(f.minHighM)}–${m(f.maxHighM)} m` });
+  else if (f.minHighM != null)
+    c.push({ key: "high", label: `Höchster Punkt ab ${m(f.minHighM)} m` });
+  else if (f.maxHighM != null)
+    c.push({ key: "high", label: `Höchster Punkt bis ${m(f.maxHighM)} m` });
   if (f.region) c.push({ key: "region", label: f.region });
   if (f.types.length) c.push({ key: "types", label: f.types.map((t) => TYPE_LABEL[t]).join(", ") });
   if (f.networks.length)
@@ -66,6 +73,7 @@ export function filterChips(f: Filters): FilterChip[] {
 /** Filters with the chip's filter reset to its default. */
 export function removeChip(f: Filters, key: string): Filters {
   if (key === "length") return { ...f, minDistanceKm: null, maxDistanceKm: null };
+  if (key === "high") return { ...f, minHighM: null, maxHighM: null };
   if (!(key in DEFAULT_FILTERS) || key === "radiusKm") return f;
   const k = key as keyof Filters;
   const def = DEFAULT_FILTERS[k];

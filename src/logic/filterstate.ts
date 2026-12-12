@@ -21,6 +21,8 @@ const SORTS: SortKey[] = [
   "difficulty",
   "ascent",
   "length",
+  "highDesc",
+  "highAsc",
   "name",
 ];
 
@@ -57,6 +59,9 @@ export function sanitizeFilters(raw: unknown): Filters {
   const ms = numOrNull(o.minStars);
   f.minStars = ms != null && STAR_OPTIONS.includes(ms) ? ms : null;
   f.maxAscentM = numOrNull(o.maxAscentM);
+  f.minHighM = numOrNull(o.minHighM);
+  f.maxHighM = numOrNull(o.maxHighM);
+  if (f.minHighM != null && f.maxHighM != null && f.minHighM > f.maxHighM) f.minHighM = null;
   f.region = typeof o.region === "string" && o.region ? o.region : null;
   const m = numOrNull(o.month);
   f.month = m != null && m >= 1 && m <= 12 ? Math.round(m) : null;
