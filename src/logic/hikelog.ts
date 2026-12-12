@@ -128,16 +128,59 @@ export function mergeEntry(cur: UserRouteData | undefined, imp: UserRouteData): 
 
 /* ---------- derived data ---------- */
 
+/**
+ * What the log needs of a route. Catalogue routes are `Route`s; own routes (planned on the hiking
+ * network, "Meine Routen") have no region, canton or SAC grade – those stay empty instead of guessed.
+ */
+export type HikedRoute = Pick<
+  Route,
+  | "id"
+  | "name"
+  | "region"
+  | "canton"
+  | "sac"
+  | "distance_km"
+  | "ascent_m"
+  | "duration_h"
+  | "high_point_m"
+> & { own?: true };
+
+/** An own route as seen by the log (figures computed when it was planned). */
+export function ownAsHiked(r: {
+  id: string;
+  name: string;
+  km: number;
+  up: number;
+  minutes: number;
+  high: number;
+}): HikedRoute {
+  return {
+    id: r.id,
+    name: r.name,
+    region: "",
+    canton: [],
+    sac: null,
+    distance_km: r.km,
+    ascent_m: r.up,
+    duration_h: r.minutes / 60,
+    high_point_m: r.high,
+    own: true,
+  };
+}
+
 export interface LoggedHike {
   routeId: string;
-  route: Route;
+  route: HikedRoute;
   hike: Hike;
   /** index in the route's date-sorted hike list (for edit/delete) */
   index: number;
 }
 
 /** All hikes of known routes, newest first. */
-export function loggedHikes(user: UserData, find: (id: string) => Route | undefined): LoggedHike[] {
+export function loggedHikes(
+  user: UserData,
+  find: (id: string) => HikedRoute | undefined,
+): LoggedHike[] {
   const out: LoggedHike[] = [];
   for (const [routeId, u] of Object.entries(user)) {
     const route = find(routeId);
@@ -174,7 +217,7 @@ export interface Stats {
   hours: number;
   /** hikes whose time comes from the route estimate */
   hoursEstimated: number;
-  highest: { m: number; route: Route } | null;
+  highest: { m: number; route: HikedRoute } | null;
   longest: LoggedHike | null;
   regions: string[];
   cantons: string[];
@@ -429,8 +472,8 @@ export function badges(list: LoggedHike[], allRegions: string[]): Badge[] {
 /* ---------- similar routes (simple data rule, no recommender) ---------- */
 
 export interface Similar {
-  /** route the suggestions are based on (best rated hike) */
-  base: Route;
+  /** route the suggestions are based on (best rated hike on a catalogue route) */
+  base: HikedRoute;
   items: Route[];
 }
 
@@ -446,6 +489,7 @@ export function similarRoutes(
 ): Similar | null {
   let best: { l: LoggedHike; rating: number } | null = null;
   for (const l of list) {
+    if (l.route.own) continue; // own routes have no region / SAC grade to compare
     const rating = l.hike.rating ?? user[l.routeId]?.rating ?? 0;
     if (rating >= 4 && (!best || rating > best.rating)) best = { l, rating }; // list is newest first: ties keep the newest
   }

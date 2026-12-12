@@ -1,4 +1,5 @@
 import { downloadUserData, mergeUserData, parseUserImport } from "../logic/userio";
+import { importOwnRoutes, loadOwnRoutes } from "../state/ownroutes";
 import { getState, setFilters, setState, subscribe } from "../state/store";
 import type { Filters } from "../types";
 import { ICON } from "./icons";
@@ -88,13 +89,23 @@ export function mountUserbar(el: HTMLElement): void {
     const cmd = (e.target as HTMLElement).closest<HTMLElement>("[data-cmd]")?.dataset.cmd;
     if (cmd === "export") {
       const n = Object.keys(getState().user).length;
-      try {
-        downloadUserData(getState().user);
-        showToast(n ? `${n} Einträge exportiert.` : "Export erstellt (noch keine Einträge).");
-      } catch {
-        showToast("Export fehlgeschlagen.");
-      }
+      const own = loadOwnRoutes();
+      const what = [
+        n ? `${n} Einträge` : "",
+        own.length ? `${own.length} eigene ${own.length === 1 ? "Route" : "Routen"}` : "",
+      ]
+        .filter(Boolean)
+        .join(" und ");
       closeMenu();
+      downloadUserData(getState().user, own).then(
+        (res) => {
+          if (res === "cancelled") return;
+          const verb = res === "saved" ? "gespeichert" : "exportiert";
+          showToast(what ? `${what} ${verb}.` : `Export ${verb} (noch keine Einträge).`);
+        },
+        (err: unknown) =>
+          showToast(`Export fehlgeschlagen${typeof err === "string" ? `: ${err}` : "."}`, 6000),
+      );
     } else if (cmd === "import") {
       closeMenu();
       file.value = "";
@@ -117,12 +128,20 @@ export function mountUserbar(el: HTMLElement): void {
       showToast(`Import fehlgeschlagen: ${res.error}`, 6000);
       return;
     }
+    if (!importOwnRoutes(res.ownRoutes)) {
+      showToast("Import fehlgeschlagen: eigene Routen konnten nicht gespeichert werden.", 6000);
+      return;
+    }
     const known = new Set(getState().routes.map((r) => r.id));
+    loadOwnRoutes().forEach((r) => known.add(r.id));
     const ids = Object.keys(res.user);
     const unknown = ids.filter((id) => !known.has(id)).length;
+    const nOwn = res.ownRoutes.length;
     setState({ user: mergeUserData(getState().user, res.user) });
     showToast(
-      `${ids.length} Einträge importiert` +
+      `${ids.length} Einträge` +
+        (nOwn ? ` und ${nOwn} eigene ${nOwn === 1 ? "Route" : "Routen"}` : "") +
+        " importiert" +
         (unknown ? ` (${unknown} zu unbekannten Routen, nicht angezeigt).` : "."),
       5000,
     );

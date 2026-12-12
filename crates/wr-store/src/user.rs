@@ -22,8 +22,9 @@ pub const EXPORT_VERSION: u32 = 2;
 const META_MIGRATED: &str = "migrated_localstorage";
 
 fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(
-        "CREATE TABLE route_data(
+    Migrations::new(vec![
+        M::up(
+            "CREATE TABLE route_data(
             route_id   TEXT PRIMARY KEY,
             rating     INTEGER CHECK (rating BETWEEN 1 AND 5),
             note       TEXT,
@@ -56,7 +57,19 @@ fn migrations() -> Migrations<'static> {
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );",
-    )])
+        ),
+        // own routes planned on the hiking network (src/state/ownroutes.ts `OwnRoute`), see ownroutes.rs
+        M::up(
+            "CREATE TABLE own_route(
+            id         TEXT PRIMARY KEY,
+            pos        INTEGER NOT NULL,  -- list order, 0 = newest
+            name       TEXT NOT NULL,
+            created    TEXT NOT NULL,
+            data       TEXT NOT NULL,     -- the whole route as JSON
+            updated_at INTEGER NOT NULL
+        );",
+        ),
+    ])
 }
 
 /// One logged hike (src/types.ts `Hike`).
@@ -109,13 +122,16 @@ impl RouteData {
 
 pub type UserData = BTreeMap<String, RouteData>;
 
-/// The export file (src/logic/userio.ts `UserExport`).
+/// The export file (src/logic/userio.ts `UserExport`). `ownRoutes` is optional (files without it
+/// stay valid, older app versions ignore it).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserExport {
     pub app: String,
     pub version: u32,
     pub exported: String,
     pub user: UserData,
+    #[serde(rename = "ownRoutes", default, skip_serializing_if = "Vec::is_empty")]
+    pub own_routes: Vec<serde_json::Value>,
 }
 
 /// Number of stored items, used to verify an import.
@@ -284,6 +300,11 @@ pub fn normalize(user: UserData) -> Result<UserData> {
 
 /// Parse and check an export file (v1 or v2).
 pub fn parse_export(text: &str) -> Result<UserData> {
+    Ok(parse_export_full(text)?.0)
+}
+
+/// Parse and check an export file including its own routes.
+pub fn parse_export_full(text: &str) -> Result<(UserData, Vec<serde_json::Value>)> {
     if text.len() > 5_000_000 {
         return Err(invalid("Datei ist zu gross.".into()));
     }
@@ -300,7 +321,8 @@ pub fn parse_export(text: &str) -> Result<UserData> {
             doc.version
         )));
     }
-    normalize(doc.user)
+    let own = crate::ownroutes::check_own_routes(doc.own_routes)?;
+    Ok((normalize(doc.user)?, own))
 }
 
 struct Stamped<T> {
@@ -505,9 +527,14 @@ impl UserStore {
     }
 
     /// Replace all personal data by the content of an export file (same format as the web app).
+    /// Own routes of the file are added or replaced by id; other own routes stay.
     pub fn import_json(&self, text: &str) -> Result<Counts> {
-        let user = parse_export(text)?;
-        self.set_all(user)
+        let (user, own) = parse_export_full(text)?;
+        let n = self.set_all(user)?;
+        if !own.is_empty() {
+            self.merge_own_routes(own)?;
+        }
+        Ok(n)
     }
 
     /// Export file, same format as src/logic/userio.ts `exportUserData`.
@@ -517,6 +544,7 @@ impl UserStore {
             version: EXPORT_VERSION,
             exported: iso(now_ms()),
             user: self.get_all()?,
+            own_routes: self.own_routes()?,
         };
         Ok(serde_json::to_string_pretty(&doc)? + "\n")
     }

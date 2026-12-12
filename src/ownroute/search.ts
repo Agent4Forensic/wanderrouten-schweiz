@@ -91,10 +91,63 @@ const KIND_WORDS: [RegExp, (r: TargetRow) => boolean][] = [
 export interface SearchIndex {
   rows: TargetRow[];
   folded: string[];
+  /** name variants: the whole name, each part of "A / B / C" (languages), without a leading article */
+  alts: string[][];
+}
+
+const ARTICLE = /^(?:le|la|les|l'|il|lo|el)\s*/;
+
+function variants(folded: string): string[] {
+  const out = new Set<string>([folded]);
+  for (const part of folded.split(/\s+\/\s+/)) {
+    const p = part.trim();
+    if (!p) continue;
+    out.add(p);
+    // "Le Moléson" is an exact match for "Moléson"
+    const bare = p.replace(ARTICLE, "");
+    if (bare && bare !== p) out.add(bare);
+  }
+  return [...out];
 }
 
 export function buildIndex(rows: TargetRow[]): SearchIndex {
-  return { rows, folded: rows.map((r) => fold(r[0])) };
+  const folded = rows.map((r) => fold(r[0]));
+  return { rows, folded, alts: folded.map(variants) };
+}
+
+/**
+ * Order among places of the same name: the summit before the pass/hut/viewpoint of that name, before
+ * the village, before the station or cable car named after it ("Titlis" peak before "Titlis" lift).
+ */
+const KIND_RANK: Record<number, number> = {
+  0: 0, // peak
+  1: 0.3, // pass
+  2: 0.3, // viewpoint
+  3: 0.3, // hut
+  4: 0.4, // inn
+  8: 0.3, // waterfall
+  10: 0.3, // lake
+  9: 0.5, // place
+  5: 0.8, // lift
+  6: 0.8, // boat
+  7: 0.8, // station
+};
+
+/** score of one name variant for the search terms (lower = better), null = no match */
+function nameScore(name: string, terms: string[], phrase: string): number | null {
+  let s = 0;
+  for (const t of terms) {
+    const at = name.indexOf(t);
+    if (at < 0) return null;
+    s += at === 0 ? (name.length === t.length ? 0 : 1) : /[\s\-/(']/.test(name[at - 1]) ? 2 : 4;
+    // only in brackets: a qualifier, e.g. the valley station "Zermatt (Matterhorn Talstat.)"
+    const open = name.lastIndexOf("(", at);
+    if (open >= 0 && name.indexOf(")", open) >= at) s += 1.5;
+  }
+  if (name === phrase)
+    s -= 2; // exact name first
+  else if (name.startsWith(phrase)) s -= 1;
+  return s;
 }
 
 /** Best matches for a query, near `center` first among equal matches. */
@@ -120,23 +173,18 @@ export function searchTargets(
   for (let i = 0; i < idx.rows.length; i++) {
     const r = idx.rows[i];
     if (filters.length && !filters.every((f) => f(r))) continue;
-    const name = idx.folded[i];
-    let s = 0;
-    let ok = true;
-    for (const t of terms) {
-      const at = name.indexOf(t);
-      if (at < 0) {
-        ok = false;
-        break;
-      }
-      s += at === 0 ? (name.length === t.length ? 0 : 1) : /[\s\-/(']/.test(name[at - 1]) ? 2 : 4;
+    if (!idx.folded[i].includes(terms[0] ?? "")) continue; // quick reject
+    let s = Infinity;
+    for (const name of idx.alts[i]) {
+      const v = nameScore(name, terms, phrase);
+      if (v != null && v < s) s = v;
     }
-    if (!ok) continue;
-    if (name === phrase)
-      s -= 2; // exact name first
-    else if (name.startsWith(phrase)) s -= 1;
-    if (r[8] == null) s += 3; // not on the network: still listed (with explanation), lower
-    if (r[1] === 9) s += 0.5; // places after summits/huts of the same name
+    if (s === Infinity) continue;
+    const exact = s <= -2;
+    // not on the network: still listed (with explanation), lower – but a summit of exactly this
+    // name stays above huts, villages and stations named after it
+    if (r[8] == null) s += exact && r[1] === 0 ? 1 : 3;
+    s += KIND_RANK[r[1]] ?? 0.5;
     if (center) {
       const dx = (r[2] - center[0]) * 0.68;
       const dy = r[3] - center[1];

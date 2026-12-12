@@ -9,6 +9,7 @@ import {
 } from "../logic/phone";
 import type { Route, TrackFeature } from "../types";
 import { escapeHtml } from "./format";
+import { showToast } from "./toast";
 
 /**
  * "Aufs Handy": plan on the computer, continue on the phone.
@@ -215,7 +216,12 @@ export function openPhoneDialogFor(r: PhoneTarget): void {
         if ((e as Error).name === "AbortError") return;
       }
     }
-    downloadText(gpxName, gpx, "application/gpx+xml");
+    try {
+      if ((await downloadText(gpxName, gpx, "application/gpx+xml")) === "saved")
+        showToast("GPX gespeichert.");
+    } catch (err) {
+      showToast(typeof err === "string" ? err : "GPX konnte nicht gespeichert werden.");
+    }
   });
   const close = () => d.close();
   d.querySelector(".ph-close")!.addEventListener("click", close);

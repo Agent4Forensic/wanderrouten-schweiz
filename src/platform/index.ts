@@ -9,9 +9,19 @@ export {
   syncSettings,
 } from "./user";
 
+export { bootOwnRoutes, nativeOwnStore } from "./ownroutes";
+export { saveTextFile, openExternal } from "./files";
+
+import { validOwnRoute } from "../state/ownroutes";
+import { wireDesktop } from "./files";
+import { bootOwnRoutes } from "./ownroutes";
 import { bootUserData } from "./user";
 
-/** Everything the platform needs before the app starts (desktop app: user data from user.db). */
+/**
+ * Everything the platform needs before the app starts (desktop app: user data and own routes from
+ * user.db, links and downloads through the Rust core).
+ */
 export async function bootPlatform(): Promise<void> {
-  await bootUserData();
+  wireDesktop();
+  await Promise.all([bootUserData(), bootOwnRoutes(validOwnRoute)]);
 }

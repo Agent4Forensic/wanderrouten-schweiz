@@ -5,6 +5,7 @@ import {
   badges,
   inYear,
   loggedHikes,
+  ownAsHiked,
   mergeEntry,
   migrateUserData,
   monthStreaks,
@@ -124,6 +125,7 @@ describe("migration", () => {
     expect(res).toEqual({
       ok: true,
       user: { a: { rating: 4, doneOn: "2026-08-14", hikes: [{ date: "2026-08-14" }] } },
+      ownRoutes: [],
     });
   });
   it("v2 export roundtrip, no duplicate doneOn in the file", () => {
@@ -131,7 +133,7 @@ describe("migration", () => {
     const text = exportUserData(u, new Date("2026-12-12T10:00:00Z"));
     expect(JSON.parse(text).version).toBe(2);
     expect(text).not.toContain("doneOn");
-    expect(parseUserImport(text)).toEqual({ ok: true, user: u });
+    expect(parseUserImport(text)).toEqual({ ok: true, user: u, ownRoutes: [] });
   });
   it("rejects broken hikes and unknown versions", () => {
     const wrap = (hikes: unknown, version = 2) =>
@@ -271,5 +273,34 @@ describe("own time", () => {
     expect(parseDurationH("0")).toBeNull();
     expect(parseDurationH("99")).toBeNull();
     expect(fmtOwnTime(4.5)).toBe("4:30 h");
+  });
+});
+
+describe("own routes in the log", () => {
+  it("count like catalogue routes, without region, canton or SAC grade", () => {
+    const own = ownAsHiked({
+      id: "own-a",
+      name: "Eigene",
+      km: 11.2,
+      up: 535,
+      minutes: 215,
+      high: 2681,
+    });
+    expect(own).toMatchObject({
+      region: "",
+      canton: [],
+      sac: null,
+      duration_h: 215 / 60,
+      own: true,
+    });
+    const list = loggedHikes({ "own-a": { hikes: [{ date: "2026-08-01", rating: 5 }] } }, (id) =>
+      id === "own-a" ? own : undefined,
+    );
+    expect(list).toHaveLength(1);
+    const s = statsOf(list);
+    expect(s).toMatchObject({ count: 1, km: 11.2, ascentM: 535, regions: [], cantons: [] });
+    expect(s.highest?.m).toBe(2681);
+    // not a base for "similar routes" (no region / SAC grade to compare)
+    expect(similarRoutes(list, {}, [])).toBeNull();
   });
 });

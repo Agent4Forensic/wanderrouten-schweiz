@@ -575,7 +575,7 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       „Anderer Endpunkt“ oder „Fertig“. Während der Planung ist die Katalog-Übersicht ausgeblendet.
     - **Speichern:** „Meine Routen“ in der Liste, `localStorage` `wr.ownroutes.v1` (`src/state/ownroutes.ts`),
       mit Punkten, ganzer Strecke mit Höhen, Zeichnung und Kennzahlen; GPX (Höhen swissTLM3D) und „Aufs Handy“
-      (`openPhoneDialogFor`). Nicht im JSON-Export der Nutzerdaten und nicht im Wanderjahr (offen).
+      (`openPhoneDialogFor`). Seit Nr. 73 im Export und im Wanderjahr; in der Desktop-App in `user.db`.
     - **Beispiele (2026-12-12):** First → Faulhorn 5,6 km, 2 h 05 min, 535 m Aufstieg; hin und zurück 11,2 km,
       3 h 35 min. First → Faulhorn → Bussalp 9,8 km, 3 h 30 min, 899 m Abstieg (gemeinsames Stück einmal
       gezeichnet). Kleine Scheidegg → Männlichen 5,4 km, 1 h 35 min.
@@ -596,6 +596,67 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Fehler behoben:** „Am Start um“ wählte vor der ersten Verbindung des Tages eine Verbindung vom Vortag
       (z. B. Seilbahn Kronberg). Jetzt nur noch Verbindungen des gewählten Tages; kommt keine rechtzeitig an, die
       erste des Tages mit Hinweis.
+
+73. **Desktop-Lücken aus dem Planer geschlossen** (Wunsch Jan, 2026-12-12; ergänzt Nr. 69 und 70).
+    - **Eigene Routen in `user.db`:** Migration 2 legt `own_route(id, pos, name, created, data, updated_at)`
+      an; `data` ist das JSON-Objekt aus `src/state/ownroutes.ts` (der Planer bestimmt die Form, Rust prüft
+      nur, worauf sich alle Leser verlassen: ID wie Routen-IDs, Name 1–200 Zeichen, `walked` aus
+      [lon, lat, z], `drawn` als Liste, `km` als Zahl; höchstens 4 MB je Route, 2000 Routen, keine ID
+      doppelt). Gleiche Prüfregeln in TypeScript (`validOwnRoute`). **Umzug** wie bei den übrigen
+      Nutzerdaten: beim Start schickt das Frontend die localStorage-Liste (`own_routes_boot`), Rust
+      übernimmt sie in einer Transaktion, vergleicht die Anzahl und setzt erst dann
+      `meta.migrated_ownroutes`; eine ungültige Route bricht den Umzug ab, die App bleibt dann beim
+      Browser-Speicher. Danach schreibt das Frontend jede Änderung ohne Warten (`own_routes_set`, nur der
+      neueste Stand), localStorage behält eine Kopie; scheitert das Speichern, gewinnt beim nächsten Start
+      die Kopie (`wrsys.own-unsaved`). Bisher wurde `wr.ownroutes.v1` als Einstellung gespiegelt
+      (`setting`, Grenze 200 kB): das entfällt, die Zeile wird beim Umzug gelöscht und beim Start nicht
+      mehr zurückgeschrieben. Die tägliche Sicherung (`VACUUM INTO`) enthält die Tabelle automatisch.
+    - **Export/Import („Meine Daten“):** optionales Feld `ownRoutes` (Liste der Routen) im bisherigen
+      Format, **Version bleibt 2** – ältere App-Versionen ignorieren das Feld, Dateien ohne das Feld
+      bleiben gültig. Import: geprüft wie oben; Routen mit gleicher ID werden ersetzt und stehen vorne,
+      die übrigen bleiben. Rust (`user_export`/`user_import`, `parse_export_full`) kennt dasselbe Feld.
+    - **„Mein Wanderjahr“:** Wanderungen auf eigenen Routen liegen wie alle Wanderungen in den
+      Nutzerdaten (`hikes` unter der Routen-ID `own-…`) – gleiche Speicherung, gleicher Export, gleiche
+      Prüfung in Rust. Für das Wanderjahr zählt eine eigene Route mit Länge, Aufstieg, Gehzeit und
+      höchstem Punkt aus der Planung; **Region, Kanton und SAC-Grad bleiben leer** (gibt es für eigene
+      Routen nicht, werden nicht geraten): keine Region/Kantone, kein Meilenstein „ab T3/T4“ oder „alle
+      Regionen“ aus eigenen Routen, keine Ausgangsroute für „Ähnlich wie …“. Eintragen über „Gelaufen –
+      eintragen“ bei der gespeicherten Route oder im Dialog „Wanderung eintragen“ (eigene Routen stehen
+      zuoberst, „(eigene Route)“). Im Verlauf öffnet ein Klick die Route im Planer. Löschen einer eigenen
+      Route löscht nach Rückfrage („… mit N Wanderungen im Wanderjahr?“) auch ihre Wanderungen. Öffnet
+      das Wanderjahr, schliesst der Planer (vorher lagen beide Ansichten übereinander).
+    - **Planer im Desktop-Fenster:** Web Worker (Modul), `fetch` der Wegnetz-Kacheln über das App-Schema
+      und `DecompressionStream("gzip")` laufen in WebKitGTK 2.52.6 ohne Änderung (geprüft, s. u.).
+    - **„Wege hierher“ in 3D:** `fitBounds` von MapLibre rechnet den Zoom wie bei flacher Karte und neigt
+      erst danach; der nahe Teil wird vergrössert und läuft unten aus dem Bild. Neu `src/ownroute/fit.ts`:
+      Projektion mit der echten Perspektive (Lochkamera wie MapLibre, Abstand H/2/tan(fov/2), Massstab 1
+      in der Mitte), Halbierungssuche nach dem grössten Zoom, bei dem alle Punkte im Rand liegen, Mitte so,
+      dass die Ränder gleich sind. Neigung für die Übersicht höchstens 60°, unten 90 px Rand (flach 60).
+      Geländehöhen sind nicht eingerechnet (Rand fängt das bei Übersichtszooms auf).
+    - **Suche:** Ein Gipfel mit genau dem gesuchten Namen steht vor Bergbahnen, Haltestellen, Orten und
+      Hütten gleichen Namens: Rangfolge bei gleichem Treffer Gipfel < Pass/Aussicht/Hütte/See < Ort <
+      Station/Bergbahn/Schiff; ein Treffer nur in Klammern („Zermatt (Matterhorn Talstat.)“) zählt
+      schwächer; mehrsprachige Namen („Mont Cervin / Monte Cervino / Matterhorn“) und Namen mit Artikel
+      („Le Moléson“) gelten als genauer Treffer. Ein exakter Gipfel abseits des Netzes (> 150 m) sinkt nur
+      wenig ab und wird weiterhin mit Distanz und Begründung gezeigt (keine Route dorthin).
+    - **GPX und Links im Desktop-Fenster:** WebViews ignorieren `<a download>` und `target="_blank"`. Neu
+      zwei Rust-Befehle mit den offiziellen Plugins `tauri-plugin-dialog` (GTK-Dialog) und
+      `tauri-plugin-opener`, nur aus eigenen Befehlen benutzt (keine Plugin-Rechte für das Frontend):
+      `save_text_file` – Speichern-Dialog (Start im Download-Ordner), nur `.gpx`/`.json`, höchstens 50 MB;
+      `open_external` – nur `http`/`https` mit Host, ohne Benutzer/Passwort, im Systembrowser. Im Frontend
+      fängt ein Klick-Handler alle externen Links ab (`src/platform/files.ts`); GPX (Route, eigene Route,
+      „Aufs Handy“) und der Daten-Export gehen über `saveTextFile`. Warnungen und Fehler des Frontends
+      landen im App-Log (`frontend_log`, höchstens 200 je Sitzung).
+    - **Geprüft:** `cargo test` (Umzug einmalig mit Zählprüfung, Abbruch bei ungültiger Route, Ersetzen mit
+      Reihenfolge und unveränderten Zeitstempeln, Export/Import mit `ownRoutes`, Link- und Dateityp-
+      Freigabe), `cargo clippy -D warnings`, Vitest (Umzug und Schreiben im Hintergrund, keine Spiegelung
+      als Einstellung, Export/Import, Wanderjahr mit eigener Route, Suchreihenfolge, 3D-Ausschnitt gegen
+      eine unabhängige 3D-Kamera bei Neigung 0–60° und Drehung). Echte App (`tauri build --debug`): Start
+      mit Migration 2 und Umzug im Log. Planer in derselben Engine (WebKitGTK 2.52.6, Schema `tauri://`
+      wie wry, gebautes `dist/`): Worker + Kacheln + `DecompressionStream` → „Wege hierher (6)“ für das
+      Faulhorn in 0,2 s; Ausschnitt in 2D und 3D; Suche „Matterhorn“ → Gipfel zuerst; Wanderjahr mit
+      eigener Route. **Nicht geprüft:** Klicks im echten Tauri-Fenster (Bildschirm war gesperrt),
+      Speichern-Dialog und Systembrowser von Hand, Windows/macOS.
 
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände

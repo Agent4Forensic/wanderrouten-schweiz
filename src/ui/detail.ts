@@ -73,7 +73,7 @@ function headerHtml(r: Route): string {
       <span class="detail-sac"><span class="sac-badge${r.sac === "T1" || r.sac === "T2" ? " sac-light" : ""}" style="background:${sacColor}">${r.sac ?? "–"}</span>
       <span class="detail-sac-text">${escapeHtml(sacText)}</span></span>
       <span class="chip verif verif-${r.verification}">${escapeHtml(VERIFICATION_LABEL[r.verification])}</span>
-      <span class="chip chip-method">${r.track_method === "routed" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3" stroke-dasharray="4 3"/></svg>' : r.track_method !== "none" ? '<svg class="chip-line" viewBox="0 0 20 6" aria-hidden="true"><line x1="1" y1="3" x2="19" y2="3"/></svg>' : ""}${escapeHtml(METHOD_LABEL[r.track_method])}</span>
+      <span class="chip chip-method">${escapeHtml(METHOD_LABEL[r.track_method])}</span>
     </div>
     ${
       r.scenery?.length
@@ -545,9 +545,10 @@ export function mountDetail(
     });
     detailEl.querySelector(".act-gpx")?.addEventListener("click", async () => {
       try {
-        downloadGpx(r, await loadTrack(r.id));
-      } catch {
-        showToast("GPX konnte nicht erstellt werden.");
+        if ((await downloadGpx(r, await loadTrack(r.id))) === "saved")
+          showToast("GPX gespeichert.");
+      } catch (err) {
+        showToast(typeof err === "string" ? err : "GPX konnte nicht erstellt werden.");
       }
     });
     detailEl.querySelector(".act-compare")!.addEventListener("click", () => toggleCompare(r.id));

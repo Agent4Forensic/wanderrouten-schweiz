@@ -20,9 +20,13 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       („Jetzt“, „Alle Monate“), Monate nach Jahreszeit eingefärbt; Route passt, wenn sie in einem der Monate
       in Saison ist
 - [x] **Fortschrittsanzeige** über alle Aufgaben, live (private Seite auf claude.ai, Claude aktualisiert)
-- [ ] **Desktop-Lücken aus dem Planer**: eigene Routen (`wr.ownroutes.v1`) in die lokale Datenbank, in Export
-      und Wanderjahr; Planer im Desktop-Fenster prüfen (Worker, `DecompressionStream`); Ansicht nach „Wege
-      hierher“ zu eng; Suche stellt Talstationen vor Gipfel
+- [x] **Desktop-Lücken aus dem Planer** (DECISIONS Nr. 73)
+  - [x] eigene Routen in `user.db` (Migration 2, Umzug aus localStorage, Sicherung), im JSON-Export/-Import
+  - [x] Wanderjahr: Wanderungen auf eigenen Routen (ohne Region/Kanton/SAC – nicht geraten)
+  - [x] Planer im Desktop-Fenster (Worker, `DecompressionStream`) – in WebKitGTK 2.52.6 geprüft
+  - [x] „Wege hierher“: Ausschnitt in 3D mit echter Perspektive (`src/ownroute/fit.ts`)
+  - [x] Suche: Gipfel vor Talstation/Bergbahn gleichen Namens
+  - [ ] Von Hand im echten Fenster durchklicken (Bildschirm war beim Test gesperrt)
 
 ## Neue Funktionen (Wunsch Jan, 2026-12-12)
 
@@ -34,8 +38,8 @@ Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Nur swissTLM3D-Wegnetz, nie Luftlinien; Gehzeit nach Schweizer Formel; Wegnetz 10 MB in 573 Kacheln
   - [x] Wegsuche lokal im Web Worker (TypeScript statt WebAssembly – A* < 1 ms, Optionen ≈ 60 ms)
   - [x] Speichern („Meine Routen“, `wr.ownroutes.v1`), GPX, Aufs Handy
-  - [ ] Eigene Routen im Wanderjahr eintragen; „Über …“-Zwischenpunkt; Desktop: Speicherung über die lokale
-        Datenbank (Plattform-Umbau) und Kacheln aus der App ausliefern
+  - [x] Eigene Routen im Wanderjahr eintragen; Desktop: Speicherung über die lokale Datenbank (Nr. 73)
+  - [ ] „Über …“-Zwischenpunkt; Wegnetz-Kacheln aus der App ausliefern
   - [ ] Im echten Browser (Jan) durchspielen, auch Touch (langes Drücken)
 - [ ] **Mein Zuhause (Hub)** einmal festlegen (Adresse, Ort oder Haltestelle); danach zeigt jede Route ohne
       Filter: Luftlinie, Fahrzeit mit dem Auto, Reisezeit mit Bus und Bahn.
@@ -149,8 +153,8 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
       docs/research/taktische-karte.md
 - [ ] Fussweg Haltestelle → Startpunkt im Tagesplaner (heute nicht eingerechnet)
 - [ ] Öffnungszeiten von Hütten und Restaurants (heute nicht geprüft)
-- [ ] Desktop-App: GPX-Download und „Link öffnen“ im Tauri-Fenster prüfen (WebViews ignorieren `download` bzw.
-      neue Fenster) – bei Bedarf Tauri-Plugins `dialog`/`opener` (im Rust-Plan, Phase 1)
+- [x] Desktop-App: GPX speichern und „Link öffnen“ im Tauri-Fenster – `tauri-plugin-dialog`/`-opener` aus eigenen
+      Rust-Befehlen (Nr. 73); Dialog und Systembrowser noch von Hand prüfen
 - [ ] „Aufs Handy“: Tagesplan als Kalendereintrag (.ics) mit Abfahrt, Gleis und Rückfahrt
 - [ ] Echte 3D-Vegetation nur mit 3D-Daten prüfen (z. B. swisstopo 3D-Tiles) – 2D-Textur wurde verworfen
 - [ ] Fotorealistische Nahansicht: Luftbild auf dem Gelände bei Nahzoom als Standard? (Entscheid Jan)

@@ -18,6 +18,7 @@ import {
 } from "../src/ownroute/graph";
 import { chooseOptions, scoreOf, type Candidate } from "../src/ownroute/options";
 import { ascentDescent, figuresOf, profileOf, reversedProfile } from "../src/ownroute/stats";
+import { fitCamera } from "../src/ownroute/fit";
 import { buildIndex, lv95ToWgs, parseCoordinates, searchTargets } from "../src/ownroute/search";
 
 /* ---------- synthetic network ----------
@@ -353,6 +354,26 @@ describe("search", () => {
     expect(searchTargets(idx, "Gipfelkreuz", null).map((t) => t.name)).toEqual(["Faulhorn"]);
     expect(searchTargets(idx, "see bach", null).map((t) => t.kind)).toEqual(["lake"]);
   });
+  it("exact name: summit before the stations and villages named after it", () => {
+    const rows2: typeof rows = [
+      ["Zermatt (Matterhorn Talstat.)", 5, 7.75, 46.02, 1620, 5, "Zermatt", 0, 7.75, 46.02],
+      ["Klein Matterhorn", 0, 7.72, 45.94, 3883, -1, "Zermatt", 0],
+      // off the network (> 150 m), still the summit of that name
+      ["Mont Cervin / Monte Cervino / Matterhorn", 0, 7.66, 45.98, 4478, 1572, "Zermatt", 0],
+      ["Titlis", 5, 8.44, 46.77, 3028, 40, "Engelberg", 0, 8.44, 46.77],
+      ["Titlis", 0, 8.43, 46.77, 3238, 40, "Engelberg", 0, 8.43, 46.77],
+      ["Moléson-Village", 7, 7.02, 46.55, 1100, 5, "", 0, 7.02, 46.55],
+      ["Le Moléson", 0, 7.01, 46.55, 2002, 5, "", 0, 7.01, 46.55],
+    ];
+    const idx2 = buildIndex(rows2);
+    const first = (q: string, c: [number, number] | null = null) => searchTargets(idx2, q, c)[0];
+    expect(first("Matterhorn").name).toBe("Mont Cervin / Monte Cervino / Matterhorn");
+    expect(first("matterhorn", [7.75, 46.02]).kind).toBe("peak");
+    expect(first("Titlis", [8.44, 46.77]).kind).toBe("peak");
+    expect(first("Moléson").name).toBe("Le Moléson");
+    // the station is still found
+    expect(searchTargets(idx2, "Matterhorn Talstat", null)[0].kind).toBe("lift");
+  });
   it("parses WGS84 and LV95 coordinates", () => {
     expect(parseCoordinates("46.6234, 8.0512")).toEqual([8.0512, 46.6234]);
     const [lon, lat] = parseCoordinates("2'600'000 / 1'200'000")!;
@@ -447,5 +468,89 @@ describe.skipIf(!real)("real network (swissTLM3D)", () => {
     );
     expect(ms).toBeLessThan(300);
     expect(new Set(opts.map((o) => o.access.name)).size).toBe(opts.length);
+  });
+});
+
+/* ---------- 3D fit ("Wege hierher": all options visible in a tilted map) ---------- */
+
+describe("fitCamera", () => {
+  const pts: [number, number][] = [
+    [7.9, 46.55],
+    [8.05, 46.6],
+    [7.95, 46.7],
+    [8.1, 46.68],
+  ];
+  const base = {
+    points: pts,
+    width: 1000,
+    height: 700,
+    padding: { top: 70, bottom: 90, left: 40, right: 80 },
+    fov: 36.87,
+    maxZoom: 15,
+  };
+  // independent check: a pinhole camera in 3D (look-at), as MapLibre places it
+  function project(
+    p: [number, number],
+    c: { center: [number, number]; zoom: number },
+    pitch: number,
+    bearing: number,
+  ): [number, number] {
+    const m = ([lon, lat]: [number, number]) => {
+      const s = Math.sin((lat * Math.PI) / 180);
+      return [
+        ((lon + 180) / 360) * 512 * 2 ** c.zoom,
+        (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 512 * 2 ** c.zoom,
+      ];
+    };
+    const [px, py] = m(p);
+    const [cx, cy] = m(c.center);
+    // world: x east, y north, z up (pixels)
+    const P = [px - cx, -(py - cy), 0];
+    const d = base.height / 2 / Math.tan(((base.fov / 2) * Math.PI) / 180);
+    const t = (pitch * Math.PI) / 180;
+    const b = (bearing * Math.PI) / 180;
+    const fwd = [Math.sin(b) * Math.sin(t), Math.cos(b) * Math.sin(t), -Math.cos(t)];
+    const cam = fwd.map((v) => -v * d);
+    const right = [Math.cos(b), -Math.sin(b), 0];
+    const up = [
+      right[1] * fwd[2] - right[2] * fwd[1],
+      right[2] * fwd[0] - right[0] * fwd[2],
+      right[0] * fwd[1] - right[1] * fwd[0],
+    ];
+    const v = P.map((x, i) => x - cam[i]);
+    const dot = (a: number[], q: number[]) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
+    const depth = dot(v, fwd);
+    return [
+      base.width / 2 + (d * dot(v, right)) / depth,
+      base.height / 2 - (d * dot(v, up)) / depth,
+    ];
+  }
+  for (const [pitch, bearing] of [
+    [0, 0],
+    [60, 0],
+    [60, 35],
+    [45, -120],
+  ])
+    it(`all points inside the padded view at pitch ${pitch}, bearing ${bearing}`, () => {
+      const cam = fitCamera({ ...base, pitch, bearing })!;
+      const sc = pts.map((p) => project(p, cam, pitch, bearing));
+      for (const [x, y] of sc) {
+        expect(x).toBeGreaterThanOrEqual(base.padding.left - 1);
+        expect(x).toBeLessThanOrEqual(base.width - base.padding.right + 1);
+        expect(y).toBeGreaterThanOrEqual(base.padding.top - 1);
+        expect(y).toBeLessThanOrEqual(base.height - base.padding.bottom + 1);
+      }
+      // tight: one side touches the padded edge
+      const xs = sc.map((p) => p[0]);
+      const ys = sc.map((p) => p[1]);
+      const slack = Math.min(
+        base.width - base.padding.left - base.padding.right - (Math.max(...xs) - Math.min(...xs)),
+        base.height - base.padding.top - base.padding.bottom - (Math.max(...ys) - Math.min(...ys)),
+      );
+      expect(slack).toBeLessThan(3);
+    });
+  it("a single point: max zoom at that point", () => {
+    const c = fitCamera({ ...base, points: [[8, 46.6]], pitch: 60, bearing: 0 })!;
+    expect(c.zoom).toBe(15);
   });
 });

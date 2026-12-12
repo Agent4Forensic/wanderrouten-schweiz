@@ -24,5 +24,9 @@ tracing-subscriber = { workspace = true }
 tokio = { workspace = true }
 percent-encoding = { workspace = true }
 flate2 = "1"
+url = { workspace = true }
+# save dialog (GPX, export) and opening links in the system browser: used from own commands only
+tauri-plugin-dialog = "2.8"
+tauri-plugin-opener = "2.7"
 
 # release profile: see the workspace Cargo.toml (profiles of members are ignored)

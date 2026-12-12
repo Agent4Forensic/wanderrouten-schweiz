@@ -21,6 +21,8 @@ pub fn run() {
         .try_init()
         .ok();
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .register_asynchronous_uri_scheme_protocol(tiles::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -56,6 +58,11 @@ pub fn run() {
             commands::settings_set,
             commands::user_export,
             commands::user_import,
+            commands::own_routes_boot,
+            commands::own_routes_set,
+            commands::save_text_file,
+            commands::open_external,
+            commands::frontend_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Wanderrouten Schweiz");

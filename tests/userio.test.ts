@@ -35,6 +35,7 @@ describe("userio", () => {
         },
         "unknown-route": { wish: true, bookmarked: true },
       },
+      ownRoutes: [],
     });
   });
 
@@ -46,7 +47,7 @@ describe("userio", () => {
 
   it("drops empty values", () => {
     const res = parseUserImport(wrap({ a: { wish: false, note: "" }, b: { wish: true } }));
-    expect(res).toEqual({ ok: true, user: { b: { wish: true } } });
+    expect(res).toEqual({ ok: true, user: { b: { wish: true } }, ownRoutes: [] });
   });
 
   it.each([
@@ -71,5 +72,53 @@ describe("userio", () => {
     const res = parseUserImport(text);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.length).toBeGreaterThan(0);
+  });
+});
+
+describe("userio: own routes", () => {
+  const own = {
+    id: "own-mf2k3-abc",
+    name: "First – Faulhorn und zurück",
+    created: "2026-12-12T10:00:00.000Z",
+    a: { name: "First", lon: 8.05, lat: 46.66 },
+    b: { name: "Faulhorn", lon: 8.02, lat: 46.68 },
+    mode: "back" as const,
+    avoidAlpine: true,
+    walked: [
+      [8.05, 46.66, 2167],
+      [8.02, 46.68, 2680],
+    ] as [number, number, number][],
+    drawn: [],
+    bKm: 5.6,
+    km: 11.2,
+    minutes: 215,
+    up: 535,
+    down: 535,
+    high: 2681,
+    catKm: { wanderweg: 0, bergwanderweg: 11.2, alpinwanderweg: 0 },
+    network: "swissTLM3D Wanderwege 2026-07-28",
+  };
+
+  it("export carries own routes and their hikes; import returns them", () => {
+    const u: UserData = { [own.id]: { hikes: [{ date: "2026-08-01" }] } };
+    const text = exportUserData(u, new Date("2026-12-12T10:00:00Z"), [own]);
+    const doc = JSON.parse(text);
+    expect(doc.version).toBe(2);
+    expect(doc.ownRoutes[0].name).toBe(own.name);
+    const res = parseUserImport(text);
+    expect(res.ok && res.ownRoutes).toEqual([own]);
+    expect(res.ok && res.user[own.id].hikes).toEqual([{ date: "2026-08-01" }]);
+    // no own routes: no field
+    expect(JSON.parse(exportUserData({})).ownRoutes).toBeUndefined();
+    expect(parseUserImport(exportUserData({}))).toMatchObject({ ok: true, ownRoutes: [] });
+  });
+
+  it.each([
+    ["not a list", { ownRoutes: { a: 1 } }],
+    ["invalid route", { ownRoutes: [{ ...own, walked: [[8, 46]] }] }],
+    ["bad id", { ownRoutes: [{ ...own, id: "Own A" }] }],
+    ["twice", { ownRoutes: [own, own] }],
+  ])("rejects own routes: %s", (_n, extra) => {
+    expect(parseUserImport(wrap({}, extra)).ok).toBe(false);
   });
 });

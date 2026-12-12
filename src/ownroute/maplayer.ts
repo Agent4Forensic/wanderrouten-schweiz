@@ -1,6 +1,7 @@
 /** Map drawing for "Eigene Route": option lines, the planned route (once), hour marks, pins. */
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
+import { fitCamera } from "./fit";
 
 export const CAT_COLOR = ["#d9a300", "#d62828", "#2257d6"]; // Wanderweg gelb, Berg rot-weiss, Alpin blau-weiss
 const ALT_COLOR = "#5b6470";
@@ -197,15 +198,39 @@ export function clearOwn(): void {
   for (const k of [...pins.keys()]) setPin(k as "A", null);
 }
 
+/** steepest tilt for an overview: the far side of many lines would be tiny beyond that */
+const FIT_MAX_PITCH = 60;
+
+/**
+ * Show all coordinates, also in 3D: the zoom comes from a perspective projection (fit.ts), since
+ * `fitBounds` ignores the tilt and lets the near part of the lines run off the bottom edge.
+ */
 export function fitTo(coords: [number, number][], padLeft = 40): void {
   if (!map || !coords.length) return;
-  const b = new maplibregl.LngLatBounds();
-  for (const c of coords) b.extend(c);
-  map.fitBounds(b, {
-    padding: { top: 80, bottom: 60, left: padLeft, right: 80 },
-    maxZoom: 15,
-    pitch: map.getPitch(),
+  const canvas = map.getCanvas();
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const pitch = Math.min(map.getPitch(), FIT_MAX_PITCH);
+  // a tilted map shows less at the bottom edge (near) than the zoom suggests: keep more room there
+  const padding = { top: 70, bottom: pitch > 0 ? 90 : 60, left: padLeft, right: 80 };
+  const cam = fitCamera({
+    points: coords,
+    width,
+    height,
+    padding,
+    pitch,
     bearing: map.getBearing(),
+    fov: map.getVerticalFieldOfView(),
+    minZoom: map.getMinZoom(),
+    maxZoom: 15,
+  });
+  if (!cam) return;
+  map.easeTo({
+    center: cam.center,
+    zoom: cam.zoom,
+    pitch,
+    bearing: map.getBearing(),
+    padding: { top: 0, bottom: 0, left: 0, right: 0 },
     duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600,
   });
 }

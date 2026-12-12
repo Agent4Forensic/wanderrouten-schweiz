@@ -1,5 +1,6 @@
 import type { Hike, Route } from "../types";
 import { fmtOwnTime, isoDate, parseDurationH } from "../logic/hikelog";
+import { loadOwnRoutes, ownRouteById } from "../state/ownroutes";
 import { deleteHike, editHike, getState, logHike, routeById } from "../state/store";
 import { escapeHtml } from "./format";
 import { ICON } from "./icons";
@@ -26,6 +27,8 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 function routeLabel(r: Route): string {
   return `${r.name} (${r.region || r.canton.join(", ")})`;
 }
+
+const ownLabel = (name: string): string => `${name} (eigene Route)`;
 
 function build(): HTMLDialogElement {
   const d = document.createElement("dialog");
@@ -165,8 +168,9 @@ export function openHikeDialog(opts: HikeDialogOpts): void {
   const input = $<HTMLInputElement>(".hd-route");
   if (opts.routeId) {
     const r = routeById(opts.routeId);
+    const own = r ? undefined : ownRouteById(opts.routeId);
     fixed.hidden = false;
-    fixed.textContent = r ? routeLabel(r) : opts.routeId;
+    fixed.textContent = r ? routeLabel(r) : own ? ownLabel(own.name) : opts.routeId;
     input.hidden = true;
     input.required = false;
     input.value = "";
@@ -180,13 +184,16 @@ export function openHikeDialog(opts: HikeDialogOpts): void {
     // unique labels: add the km when two routes share name and region
     routeLabels = new Map();
     const seen = new Set<string>();
-    for (const r of routes) {
-      let l = routeLabel(r);
-      if (seen.has(l)) l += ` · ${r.distance_km ?? "?"} km`;
-      if (seen.has(l)) l += ` · ${r.id}`;
+    const add = (id: string, label: string, km: number | null) => {
+      let l = label;
+      if (seen.has(l)) l += ` · ${km ?? "?"} km`;
+      if (seen.has(l)) l += ` · ${id}`;
       seen.add(l);
-      routeLabels.set(r.id, l);
-    }
+      routeLabels.set(id, l);
+    };
+    // own routes first: few, and the ones just planned
+    for (const o of loadOwnRoutes()) add(o.id, ownLabel(o.name), Math.round(o.km * 10) / 10);
+    for (const r of routes) add(r.id, routeLabel(r), r.distance_km);
     $("#hd-routes").innerHTML = [...routeLabels.values()]
       .map((l) => `<option value="${escapeHtml(l)}"></option>`)
       .join("");

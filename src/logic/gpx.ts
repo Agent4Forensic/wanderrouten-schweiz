@@ -1,3 +1,4 @@
+import { saveTextFile, type SaveResult } from "../platform/files";
 import type { Profile, Route, TrackFeature } from "../types";
 
 export const GPX_ATTRIBUTION = "© OpenStreetMap-Mitwirkende (ODbL), Höhen © swisstopo";
@@ -94,20 +95,15 @@ export function buildGpx(route: Route, track: TrackFeature): string {
   return out.join("\n");
 }
 
-/** Save text as a file via a temporary <a download>. */
-export function downloadText(filename: string, text: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.style.display = "none";
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/**
+ * Save text as a file: browser download (`<a download>`), in the desktop app the system's save
+ * dialog (platform/files.ts). Throws a German message when the desktop app cannot write the file.
+ */
+export function downloadText(filename: string, text: string, mime: string): Promise<SaveResult> {
+  return saveTextFile(filename, text, mime);
 }
 
 /** Triggers a client-side download "<route.id>.gpx". */
-export function downloadGpx(route: Route, track: TrackFeature): void {
-  downloadText(`${route.id}.gpx`, buildGpx(route, track), "application/gpx+xml");
+export function downloadGpx(route: Route, track: TrackFeature): Promise<SaveResult> {
+  return downloadText(`${route.id}.gpx`, buildGpx(route, track), "application/gpx+xml");
 }

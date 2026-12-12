@@ -1,4 +1,6 @@
 import type { Hike, UserData, UserRouteData } from "../types";
+import { validOwnRoute, type OwnRoute } from "../state/ownroutes";
+import type { SaveResult } from "../platform/files";
 import { downloadText } from "./gpx";
 import {
   MAX_DURATION_H,
@@ -11,7 +13,11 @@ import {
 } from "./hikelog";
 
 export const USER_EXPORT_APP = "wanderrouten-schweiz";
-/** v2: `hikes` per route (several hikes, with note/rating/company/time). v1 files (only `doneOn`) still import. */
+/**
+ * v2: `hikes` per route (several hikes, with note/rating/company/time). v1 files (only `doneOn`) still
+ * import. Optional `ownRoutes` (own routes, "Meine Routen"); their hikes are in `user` under the
+ * route id. Older versions of the app ignore `ownRoutes`, so the version number stays 2.
+ */
 export const USER_EXPORT_VERSION = 2;
 const SUPPORTED_VERSIONS = [1, 2];
 /** Imports larger than this are rejected (a full export of all routes is a few kB). */
@@ -22,16 +28,25 @@ export interface UserExport {
   version: typeof USER_EXPORT_VERSION;
   exported: string;
   user: UserData;
+  ownRoutes?: OwnRoute[];
 }
 
-export type ImportResult = { ok: true; user: UserData } | { ok: false; error: string };
+export type ImportResult =
+  { ok: true; user: UserData; ownRoutes: OwnRoute[] } | { ok: false; error: string };
+
+/** as MAX_OWN_ROUTES in crates/wr-store/src/ownroutes.rs */
+export const MAX_OWN_ROUTES = 2000;
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
 const KNOWN_KEYS = new Set(["rating", "doneOn", "hikes", "wish", "bookmarked", "note"]);
 const HIKE_KEYS = new Set(["date", "note", "rating", "withWhom", "durationH"]);
 const MAX_NOTE = 5000;
 
-export function exportUserData(user: UserData, now: Date = new Date()): string {
+export function exportUserData(
+  user: UserData,
+  now: Date = new Date(),
+  ownRoutes: OwnRoute[] = [],
+): string {
   const doc: UserExport = {
     app: USER_EXPORT_APP,
     version: USER_EXPORT_VERSION,
@@ -45,6 +60,7 @@ export function exportUserData(user: UserData, now: Date = new Date()): string {
       }),
     ),
   };
+  if (ownRoutes.length) doc.ownRoutes = ownRoutes;
   return JSON.stringify(doc, null, 2) + "\n";
 }
 
@@ -148,7 +164,22 @@ export function parseUserImport(text: string): ImportResult {
     const norm = normalizeEntry(entry);
     if (Object.keys(norm).length) user[id] = norm;
   }
-  return { ok: true, user };
+  const ownRoutes: OwnRoute[] = [];
+  if (doc.ownRoutes !== undefined) {
+    if (!Array.isArray(doc.ownRoutes) || doc.ownRoutes.length > MAX_OWN_ROUTES)
+      return {
+        ok: false,
+        error: `Feld «ownRoutes» muss eine Liste sein (höchstens ${MAX_OWN_ROUTES}).`,
+      };
+    const ids = new Set<string>();
+    for (const r of doc.ownRoutes as unknown[]) {
+      if (!validOwnRoute(r)) return { ok: false, error: "Eine eigene Route ist ungültig." };
+      if (ids.has(r.id)) return { ok: false, error: `Eigene Route «${r.id}» doppelt.` };
+      ids.add(r.id);
+      ownRoutes.push(r);
+    }
+  }
+  return { ok: true, user, ownRoutes };
 }
 
 /** Imported fields override per route; hikes of both sides are united (no duplicates). Other routes stay untouched. */
@@ -158,11 +189,15 @@ export function mergeUserData(current: UserData, imported: UserData): UserData {
   return out;
 }
 
-export function downloadUserData(user: UserData, now: Date = new Date()): void {
+export function downloadUserData(
+  user: UserData,
+  ownRoutes: OwnRoute[] = [],
+  now: Date = new Date(),
+): Promise<SaveResult> {
   const day = now.toISOString().slice(0, 10);
-  downloadText(
+  return downloadText(
     `wanderrouten-meine-daten-${day}.json`,
-    exportUserData(user, now),
+    exportUserData(user, now, ownRoutes),
     "application/json",
   );
 }

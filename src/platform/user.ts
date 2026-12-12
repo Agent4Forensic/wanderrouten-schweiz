@@ -3,6 +3,7 @@ import { migrateUserData } from "../logic/hikelog";
 import { loadJson, saveJson } from "../logic/storage";
 import { exportUserData } from "../logic/userio";
 import { invoke, isTauri } from "./native";
+import { OWN_KEY } from "./ownroutes";
 
 /**
  * Persistence of personal data (lists, hikes, rating, notes) and settings.
@@ -17,7 +18,8 @@ import { invoke, isTauri } from "./native";
 // v2: hikes per route. v1 (only doneOn) is migrated on load; the v1 key stays untouched as a backup.
 export const USER_KEY = "wr.user.v2";
 export const USER_KEY_V1 = "wr.user.v1";
-const USER_KEYS = new Set([USER_KEY, USER_KEY_V1]);
+/** personal data with its own tables in user.db: not mirrored as settings */
+const USER_KEYS = new Set([USER_KEY, USER_KEY_V1, OWN_KEY]);
 /** set while the newest personal data is only in localStorage (user.db refused or missed a save) */
 const DIRTY_KEY = "wrsys.user-unsaved";
 const MAX_SETTING_CHARS = 200_000;
@@ -52,6 +54,7 @@ export async function bootUserData(): Promise<void> {
     const legacy = exportUserData(migrateUserData(legacyUser()));
     const boot = await invoke<Boot>("user_boot", { legacy });
     for (const [k, v] of Object.entries(boot.settings)) {
+      if (USER_KEYS.has(k)) continue; // older versions mirrored own routes as a setting
       try {
         globalThis.localStorage?.setItem(k, v);
       } catch {

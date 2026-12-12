@@ -12,8 +12,12 @@ import {
   statsOf,
   timeline,
   yearsWithHikes,
+  ownAsHiked,
+  type HikedRoute,
   type LoggedHike,
 } from "../logic/hikelog";
+import { closeOwnRoute, openOwnRoute } from "../ownroute/ui";
+import { loadOwnRoutes, onOwnRoutes } from "../state/ownroutes";
 import { getState, setFilters, setState, subscribe, routeById } from "../state/store";
 import { escapeHtml, fmtKm, fmtM, MONTHS } from "./format";
 import { openHikeDialog } from "./hikelog-form";
@@ -42,6 +46,12 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 const plural = (n: number, one: string, many: string) => `${nf0.format(n)} ${n === 1 ? one : many}`;
 
 type Metric = "count" | "km";
+
+/** Catalogue routes and own routes ("Meine Routen") – own routes looked up once per call. */
+function hikedFinder(): (id: string) => HikedRoute | undefined {
+  const own = new Map(loadOwnRoutes().map((r) => [r.id, ownAsHiked(r)]));
+  return (id) => routeById(id) ?? own.get(id);
+}
 
 export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLButtonElement): void {
   const workspace = document.querySelector<HTMLElement>(".workspace");
@@ -219,7 +229,7 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
     return `<li class="tl-item">
       <time class="tl-date" datetime="${h.date}">${escapeHtml(dayTxt)}</time>
       <div class="tl-main">
-        <button type="button" class="lg-link tl-route" data-route="${l.routeId}" data-fk="open-${fk}">${escapeHtml(r.name)}</button>
+        <button type="button" class="lg-link tl-route" ${r.own ? "data-own" : "data-route"}="${l.routeId}" data-fk="open-${fk}">${escapeHtml(r.name)}</button>${r.own ? ` <span class="lg-facts">eigene Route</span>` : ""}
         <span class="lg-facts">${facts.join(" · ")}</span>
         ${h.note ? `<p class="tl-note">${escapeHtml(h.note)}</p>` : ""}
       </div>
@@ -243,7 +253,7 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
   /* ---------- render ---------- */
   function render(): void {
     const { user, routes } = getState();
-    const all = loggedHikes(user, routeById);
+    const all = loggedHikes(user, hikedFinder());
     const years = yearsWithHikes(all);
     if (year === undefined)
       year = years.includes(new Date().getFullYear()) ? new Date().getFullYear() : null;
@@ -303,6 +313,7 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
   function open(): void {
     if (isOpen && visible()) return;
     isOpen = true;
+    closeOwnRoute(); // the planner and the log share the panel
     if (getState().selectedId) setState({ selectedId: null });
     if (!/route=/.test(location.hash)) history.replaceState(null, "", "#log");
     sync("title");
@@ -328,6 +339,13 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
 
   el.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
+    const ownBtn = t.closest<HTMLElement>("[data-own]");
+    if (ownBtn) {
+      // own route: shown in the planner (the log closes, like opening a catalogue route)
+      close(false);
+      if (!openOwnRoute(ownBtn.dataset.own!)) open();
+      return;
+    }
     const routeBtn = t.closest<HTMLElement>("[data-route]");
     if (routeBtn) {
       setState({ selectedId: routeBtn.dataset.route! });
@@ -386,7 +404,7 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
   /* ---------- state ---------- */
   function syncCount(): void {
     const { user, routes } = getState();
-    const n = loggedHikes(user, routeById).length;
+    const n = loggedHikes(user, hikedFinder()).length;
     void routes;
     countEl.textContent = String(n);
     btn.setAttribute("aria-label", `Mein Wanderjahr: ${plural(n, "Wanderung", "Wanderungen")}`);
@@ -413,6 +431,12 @@ export function mountHikelog(el: HTMLElement, listView: HTMLElement, btn: HTMLBu
       (s.user !== prev.user || s.routes !== prev.routes || s.filters.list !== prev.filters.list)
     )
       render();
+  });
+
+  // own routes renamed, deleted or imported
+  onOwnRoutes(() => {
+    syncCount();
+    if (visible()) render();
   });
 
   if (location.hash === "#log") open();

@@ -2,11 +2,15 @@
 
 use crate::state::{AppState, META_OFFLINE, META_TILE_CAP};
 use serde::Serialize;
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::time::Duration;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 use wr_net::Cached;
 use wr_store::cache::NetLogRow;
+use wr_store::ownroutes::OwnMigration;
 use wr_store::tiles::TileStats;
 use wr_store::user::{Counts, MigrationReport, UserData};
 
@@ -173,4 +177,158 @@ pub async fn user_import(state: State<'_, AppState>, json: String) -> Res<Counts
         .await
         .map_err(err)?
         .map_err(err)
+}
+
+/* ---------- own routes ("Meine Routen") ---------- */
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnBoot {
+    routes: Vec<Value>,
+    migration: OwnMigration,
+}
+
+/// Start: one-time move of the localStorage list (`legacy`), then the stored own routes.
+#[tauri::command]
+pub async fn own_routes_boot(state: State<'_, AppState>, legacy: Vec<Value>) -> Res<OwnBoot> {
+    let u = state.user.clone();
+    let (migration, routes) = tauri::async_runtime::spawn_blocking(move || {
+        let m = u.migrate_own_routes(legacy)?;
+        Ok::<_, wr_store::StoreError>((m, u.own_routes()?))
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    Ok(OwnBoot { routes, migration })
+}
+
+/// Replace all own routes (write-behind from src/state/ownroutes.ts).
+#[tauri::command]
+pub async fn own_routes_set(state: State<'_, AppState>, routes: Vec<Value>) -> Res<usize> {
+    let u = state.user.clone();
+    let n = tauri::async_runtime::spawn_blocking(move || u.set_own_routes(routes))
+        .await
+        .map_err(err)?
+        .map_err(err)?;
+    state.backup_if_due();
+    Ok(n)
+}
+
+/* ---------- files and links (WebViews ignore `download` and `target=_blank`) ---------- */
+
+const MAX_SAVE_BYTES: usize = 50_000_000;
+
+/// file extensions the app writes (GPX tracks, data export)
+fn save_filter(name: &str) -> Option<(&'static str, &'static str)> {
+    let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
+    match ext.as_str() {
+        "gpx" => Some(("GPX-Track", "gpx")),
+        "json" => Some(("JSON", "json")),
+        _ => None,
+    }
+}
+
+/// Ask where to save (system dialog) and write `text` there. `None` = cancelled.
+#[tauri::command]
+pub async fn save_text_file(app: AppHandle, name: String, text: String) -> Res<Option<String>> {
+    let (label, ext) = save_filter(&name).ok_or("Dateityp nicht erlaubt")?;
+    if text.len() > MAX_SAVE_BYTES {
+        return Err("Datei zu gross".into());
+    }
+    let file_name: String = name
+        .chars()
+        .filter(|c| !matches!(c, '/' | '\\' | '\0'))
+        .take(120)
+        .collect();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Speichern unter")
+        .set_file_name(&file_name)
+        .add_filter(label, &[ext]);
+    if let Ok(dir) = app.path().download_dir() {
+        dialog = dialog.set_directory(dir);
+    }
+    dialog.save_file(move |p| {
+        let _ = tx.send(p);
+    });
+    let Some(path) = rx.await.map_err(err)? else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(err)?;
+    tauri::async_runtime::spawn_blocking({
+        let path = path.clone();
+        move || std::fs::write(&path, text.as_bytes())
+    })
+    .await
+    .map_err(err)?
+    .map_err(|e| format!("Speichern fehlgeschlagen: {e}"))?;
+    tracing::info!(?path, "Datei gespeichert");
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+/// Only web links leave the app, nothing else (no files, no other schemes).
+pub fn external_url(url: &str) -> Option<String> {
+    if url.len() > 8000 {
+        return None;
+    }
+    let u = url::Url::parse(url).ok()?;
+    let ok = matches!(u.scheme(), "https" | "http")
+        && u.host_str().is_some_and(|h| !h.is_empty())
+        && u.username().is_empty()
+        && u.password().is_none();
+    ok.then(|| u.to_string())
+}
+
+/// Open a web link in the system browser.
+#[tauri::command]
+pub async fn open_external(app: AppHandle, url: String) -> Res<()> {
+    let url = external_url(&url).ok_or("Nur Web-Links (http/https) werden geöffnet")?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Link konnte nicht geöffnet werden: {e}"))
+}
+
+/// Warnings and errors of the frontend into the app log (WR_LOG), so problems in the WebView are
+/// visible without developer tools.
+#[tauri::command]
+pub fn frontend_log(level: String, message: String) {
+    let msg: String = message.chars().take(2000).collect();
+    if level == "error" {
+        tracing::error!(target: "frontend", "{msg}");
+    } else {
+        tracing::warn!(target: "frontend", "{msg}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_web_links_leave_the_app() {
+        assert!(
+            external_url("https://www.google.com/maps/dir/?api=1&destination=46.5,7.9").is_some()
+        );
+        assert!(external_url("http://example.ch/hütte").is_some());
+        for bad in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "tauri://localhost/index.html",
+            "https://user:pw@example.ch/",
+            "mailto:a@b.ch",
+            "not a url",
+        ] {
+            assert!(external_url(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn only_gpx_and_json_are_saved() {
+        assert_eq!(save_filter("route.gpx"), Some(("GPX-Track", "gpx")));
+        assert_eq!(save_filter("meine-daten.JSON"), Some(("JSON", "json")));
+        assert!(save_filter("x.sh").is_none());
+        assert!(save_filter("gpx").is_none());
+    }
 }

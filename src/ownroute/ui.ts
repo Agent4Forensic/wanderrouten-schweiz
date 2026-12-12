@@ -46,6 +46,7 @@ import { hourMarks, cumulativeMinutes } from "../logic/hikingtime";
 import { downloadText } from "../logic/gpx";
 import { escapeHtml, fmtDuration, fmtKm, fmtM } from "../ui/format";
 import { openPhoneDialogFor } from "../ui/phone";
+import { openHikeDialog } from "../ui/hikelog-form";
 import { showToast } from "../ui/toast";
 
 export const SNAP_MAX_M = 150;
@@ -201,8 +202,24 @@ export function mountOwnRoute(
   subscribe((s, prev) => {
     if (ownMode.active && s.selectedId && s.selectedId !== prev.selectedId) close(false);
   });
+  // hikes on own routes ("Mein Wanderjahr") live in the user data
+  subscribe((s, prev) => {
+    if (s.user === prev.user) return;
+    renderEntry();
+    if (ownMode.active && S.savedId && s.user[S.savedId] !== prev.user[S.savedId]) render();
+  });
   renderEntry();
   onOwnRoutes(renderEntry);
+}
+
+const hikeCount = (id: string): number => getState().user[id]?.hikes?.length ?? 0;
+const timesWalked = (n: number): string => (n === 1 ? "1× gelaufen" : `${n}× gelaufen`);
+
+/** Open a saved own route (e.g. from "Mein Wanderjahr"). false: not found. */
+export function openOwnRoute(id: string): boolean {
+  const r = loadOwnRoutes().find((x) => x.id === id);
+  if (r) openSaved(r);
+  return !!r;
 }
 
 /* ------------------------------------------------------------------ entry + saved list */
@@ -220,7 +237,7 @@ function renderEntry(): void {
         .map(
           (r) => `<li><button type="button" class="own-saved-item" data-own="${escapeHtml(r.id)}">
             <span class="own-saved-name">${escapeHtml(r.name)}</span>
-            <span class="own-saved-figs">${fmtKm(r.km)} · ${fmtDuration(r.minutes / 60)} · ↑ ${fmtM(r.up)}${r.mode === "back" ? " · hin und zurück" : ""}</span></button></li>`,
+            <span class="own-saved-figs">${fmtKm(r.km)} · ${fmtDuration(r.minutes / 60)} · ↑ ${fmtM(r.up)}${r.mode === "back" ? " · hin und zurück" : ""}${hikeCount(r.id) ? ` · ${timesWalked(hikeCount(r.id))}` : ""}</span></button></li>`,
         )
         .join("")}</ul></section>`
         : ""
@@ -275,6 +292,9 @@ export function open(step: Step = "target"): void {
   viewEl.closest(".panel")?.scrollTo({ top: 0 });
   qInput.focus();
 }
+
+/** Leave the planner (e.g. when "Mein Wanderjahr" opens). */
+export const closeOwnRoute = (): void => close(false);
 
 function close(focus = true): void {
   if (!ownMode.active) return;
@@ -882,8 +902,10 @@ function render(): void {
             <button type="button" class="btn btn-primary" data-act="save">${S.savedId ? "Änderungen speichern" : "In «Meine Routen» speichern"}</button>
             <button type="button" class="btn" data-act="gpx">GPX</button>
             <button type="button" class="btn" data-act="phone">Aufs Handy</button>
+            ${S.savedId ? `<button type="button" class="btn" data-act="hike">Gelaufen – eintragen</button>` : ""}
             ${S.savedId ? `<button type="button" class="btn own-del" data-act="delete">Löschen</button>` : ""}
           </div>
+          ${S.savedId && hikeCount(S.savedId) ? `<p class="own-small">${timesWalked(hikeCount(S.savedId))} – alle Einträge in «Mein Wanderjahr».</p>` : ""}
           ${S.stored ? "" : `<button type="button" class="btn btn-link own-link" data-act="choose">Andere Wahl ab B</button>`}
           <button type="button" class="btn btn-link own-link" data-act="new">Neue Route</button>
         </div>`;
@@ -972,7 +994,12 @@ function onContentClick(e: MouseEvent): void {
   } else if (act === "save") save();
   else if (act === "gpx") {
     const r = toOwnRoute();
-    if (r) downloadText(fileName(r.name), buildOwnGpx(r.name, r.walked), "application/gpx+xml");
+    if (r)
+      downloadText(fileName(r.name), buildOwnGpx(r.name, r.walked), "application/gpx+xml").then(
+        (res) => res === "saved" && showToast("GPX gespeichert."),
+        (err: unknown) =>
+          showToast(typeof err === "string" ? err : "GPX konnte nicht gespeichert werden."),
+      );
   } else if (act === "phone") {
     const r = toOwnRoute();
     if (r)
@@ -983,14 +1010,35 @@ function onContentClick(e: MouseEvent): void {
         coords: r.walked.map(lonlat),
         gpx: buildOwnGpx(r.name, r.walked),
       });
+  } else if (act === "hike") {
+    if (S.savedId)
+      openHikeDialog({
+        routeId: S.savedId,
+        opener: contentEl.querySelector<HTMLElement>("[data-act=hike]"),
+      });
   } else if (act === "delete") {
     const b = contentEl.querySelector<HTMLElement>("[data-act=delete]")!;
+    const id = S.savedId;
+    const n = id ? hikeCount(id) : 0;
     if (b.dataset.confirm !== "1") {
       b.dataset.confirm = "1";
-      b.textContent = "Wirklich löschen?";
+      b.textContent = n
+        ? `Wirklich löschen – mit ${n === 1 ? "1 Wanderung" : `${n} Wanderungen`} im Wanderjahr?`
+        : "Wirklich löschen?";
       return;
     }
-    if (S.savedId) deleteOwnRoute(S.savedId);
+    if (id) {
+      if (!deleteOwnRoute(id)) {
+        showToast("Löschen nicht möglich.");
+        return;
+      }
+      // its hikes go with it (they cannot be shown without the route)
+      if (getState().user[id]) {
+        const user = { ...getState().user };
+        delete user[id];
+        setState({ user });
+      }
+    }
     showToast("Route gelöscht.");
     close();
   }

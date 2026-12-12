@@ -1,8 +1,12 @@
+import { persistOwnRoutes, storedOwnRoutes } from "../platform/ownroutes";
+
 /**
- * Own routes ("Meine Routen"), planned on the swissTLM3D network. Stored only in this browser /
- * app (localStorage "wr.ownroutes.v1"); separate from the catalogue user data (store.ts).
+ * Own routes ("Meine Routen"), planned on the swissTLM3D network. Stored like the other personal
+ * data: localStorage "wr.ownroutes.v1" in the browser, user.db in the desktop app
+ * (platform/ownroutes.ts). Hikes on an own route are kept in the user data (store.ts) under the
+ * route's id, like hikes on catalogue routes.
  */
-export const OWN_KEY = "wr.ownroutes.v1";
+export { OWN_KEY } from "../platform/ownroutes";
 
 export interface OwnPoint {
   name: string;
@@ -40,35 +44,53 @@ export interface OwnRoute {
 type Listener = (routes: OwnRoute[]) => void;
 const listeners = new Set<Listener>();
 
-function valid(x: unknown): x is OwnRoute {
+const OWN_ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Shape every reader relies on (same rules as `check_own_route` in crates/wr-store/src/ownroutes.rs). */
+export function validOwnRoute(x: unknown): x is OwnRoute {
   const r = x as OwnRoute;
   return (
     !!r &&
+    typeof r === "object" &&
     typeof r.id === "string" &&
+    OWN_ID_RE.test(r.id) &&
     typeof r.name === "string" &&
+    r.name.trim() !== "" &&
+    r.name.length <= 200 &&
     Array.isArray(r.walked) &&
+    r.walked.every((p) => Array.isArray(p) && p.length === 3 && p.every(isNum)) &&
     Array.isArray(r.drawn) &&
-    typeof r.km === "number"
+    isNum(r.km)
   );
 }
 
 export function loadOwnRoutes(): OwnRoute[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(OWN_KEY) ?? "[]") as unknown;
-    return Array.isArray(raw) ? raw.filter(valid) : [];
-  } catch {
-    return [];
-  }
+  return storedOwnRoutes().filter(validOwnRoute);
+}
+
+/** true when an id belongs to an own route (not a catalogue route) */
+export const isOwnId = (id: string): boolean => id.startsWith("own-");
+
+export function ownRouteById(id: string): OwnRoute | undefined {
+  return isOwnId(id) ? loadOwnRoutes().find((r) => r.id === id) : undefined;
 }
 
 function save(list: OwnRoute[]): boolean {
-  try {
-    localStorage.setItem(OWN_KEY, JSON.stringify(list));
-  } catch {
-    return false;
-  }
+  if (!persistOwnRoutes(list)) return false;
   listeners.forEach((l) => l(list));
   return true;
+}
+
+/** Imported routes replace those with the same id and come first; the others keep their order. */
+export function mergeOwnRoutes(current: OwnRoute[], imported: OwnRoute[]): OwnRoute[] {
+  const ids = new Set(imported.map((r) => r.id));
+  return [...imported, ...current.filter((r) => !ids.has(r.id))];
+}
+
+/** Add or replace routes from an import file. */
+export function importOwnRoutes(imported: OwnRoute[]): boolean {
+  return imported.length ? save(mergeOwnRoutes(loadOwnRoutes(), imported)) : true;
 }
 
 /** insert or replace (same id); newest first */
