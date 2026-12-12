@@ -35,6 +35,12 @@ python3 -m venv .venv
 .venv/bin/ruff check pipeline
 ```
 
+## Desktop-App für Mac und Windows (Phase 7)
+
+Geplant: Tauri-2-App, gebaut per GitHub Actions, Download als `.dmg` (macOS) bzw. `.msi`/`.exe` (Windows)
+unter *Releases*. Die Apps sind zunächst unsigniert: Unter macOS beim ersten Start Rechtsklick → *Öffnen*,
+unter Windows bei SmartScreen *Weitere Informationen → Trotzdem ausführen*.
+
 ## Offline-Modus (Phase 6, optional)
 
 Noch nicht umgesetzt.

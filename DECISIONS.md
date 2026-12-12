@@ -32,10 +32,35 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 9. **Python-Pipeline** in `.venv` (nicht versioniert); Abhängigkeiten `requirements.txt`, Lint mit ruff.
 10. **Git:** lokales Repo; Push auf GitHub erst bei Meilensteinen.
 
+## Nach Phase 1 (2026-12-12, Entscheid Jan)
+
+11. **Release als Desktop-App mit Tauri 2** für macOS (`.dmg`, Universal: Apple Silicon + Intel) und Windows
+    (`.msi`/`.exe`). Gebaut über GitHub Actions auf `macos-latest` und `windows-latest`, veröffentlicht als
+    GitHub-Release (Push erst zu diesem Meilenstein). Die App bündelt Frontend und Daten; nur die Kartenkacheln
+    kommen aus dem Netz (mit Phase 6 auch offline). **Annahme:** zunächst unsigniert. Beim ersten Start
+    erscheint dann eine Warnung von Gatekeeper (Mac) bzw. SmartScreen (Windows). Signieren ist später möglich,
+    braucht aber einen Apple-Developer-Account bzw. ein Code-Signing-Zertifikat.
+    Folge für das Frontend: keine Annahmen über `http://localhost`; Daten relativ laden, `localStorage`
+    bleibt in der App-Webview erhalten. MapLibre läuft in WKWebView (Mac) und WebView2 (Windows).
+12. **Zusatzfunktionen in Phase 4/5 eingeplant:** eigene Sterne-Bewertung, Status „erledigt“ (mit Datum) und
+    „will ich noch“, beides lokal gespeichert mit JSON-Export/-Import. Je Route Links auf offizielle Seiten
+    (SchweizMobil, map.geo.admin.ch). Hütten und Restaurants entlang des Tracks aus OSM (Overpass, ODbL), in der
+    Pipeline vorberechnet. Keine fremden Fotos oder Bewertungen übernommen (Scraping ausgeschlossen), nur Links.
+
+## Phasenplan (ergänzt)
+
+| Phase | Inhalt |
+|---|---|
+| 1 | Gerüst, Tooling, Karte ✅ |
+| 2 | Pipeline: Seed, Overpass, Tracks, Report |
+| 3 | Pipeline: Höhenprofil, Distanz, Gehzeit, Abgleich, POIs (Hütten/Restaurants) |
+| 4 | Frontend: Funktionsparität Prototyp + Bewertung, Erledigt-/Wunschliste |
+| 5 | Frontend: Tracks, Höhenprofil, GPX, Quellenpanel, Vergleich, offizielle Links |
+| 6 (optional) | Offline-Modus (PMTiles) |
+| 7 | Release: Tauri-App Mac/Windows, CI-Build, GitHub-Release, README/.gitignore final |
+
 ## Offene Punkte
 
 - **Prototyp fehlt:** `wanderrouten-schweiz.html` liegt nicht im Projektordner. Die ~30 Seed-Routen,
   Richtwerte für den Abgleich (Phase 2/3) und die Referenz-UI (Phase 4) hängen davon ab.
-- **Wünsche aus der Beschreibung, die über den Auftrag hinausgehen** (eigene Bewertung, „schon gemacht“-Liste,
-  Links auf offizielle Routenseiten mit Fotos/Hütten/Restaurants): Vorschlag siehe Phasenbericht, noch nicht
-  entschieden.
+- GitHub-Repository (Name, öffentlich/privat) für das Release in Phase 7.

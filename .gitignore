@@ -5,3 +5,15 @@ __pycache__
 *.pyc
 .ruff_cache
 .pytest_cache
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+coverage
+.vscode/*
+!.vscode/extensions.json
+.idea
+# Tauri (Phase 7)
+src-tauri/target
+src-tauri/gen/schemas
