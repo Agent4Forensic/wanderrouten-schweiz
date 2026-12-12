@@ -106,7 +106,12 @@ def fetch_profile(coords: list[Coord]) -> Profile:
     body, retrieved = cached_post_json(
         PROFILE_URL, {"sr": "2056", "distinct_points": "true", "nb_points": len(pts)}, geom
     )
-    dist = [float(p["dist"]) for p in body]
+    # Distance = position along the original track (i·step, last point = full length). The API's
+    # "dist" and the chord lengths between 10 m samples cut corners on switchbacks and came out
+    # 2–3 % shorter than distance_km (eiger-trail: 6144 m vs 6291 m).
+    if len(body) != len(pts):
+        raise RuntimeError(f"profile.json returned {len(body)} points for {len(pts)}")
+    dist = [min(i * step, length) for i in range(len(pts) - 1)] + [length]
     ele = [float(p["alts"][COLUMN]) for p in body]
     lonlat = [_TO_WGS.transform(p["easting"], p["northing"]) for p in body]
     return Profile(dist, ele, [(round(x, 6), round(y, 6)) for x, y in lonlat], retrieved, step)

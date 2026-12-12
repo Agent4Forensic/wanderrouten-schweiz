@@ -546,9 +546,24 @@ function renderLegend(el: HTMLElement): void {
     </div>`;
   const btn = el.querySelector<HTMLButtonElement>(".legend-toggle")!;
   const body = el.querySelector<HTMLElement>(".legend-body")!;
-  btn.addEventListener("click", () => {
-    const open = btn.getAttribute("aria-expanded") !== "true";
+  const setOpen = (open: boolean) => {
     btn.setAttribute("aria-expanded", String(open));
     body.hidden = !open;
+  };
+  btn.addEventListener("click", () => setOpen(btn.getAttribute("aria-expanded") !== "true"));
+  // While a route is selected the legend would cover part of the track: collapse it, and restore
+  // the previous state when the selection is cleared.
+  let prevSel = getState().selectedId;
+  let openBeforeSelect = !small;
+  if (prevSel) setOpen(false); // deep link: a route is already selected at start
+  subscribe((st) => {
+    if (st.selectedId === prevSel) return;
+    if (!prevSel && st.selectedId) {
+      openBeforeSelect = btn.getAttribute("aria-expanded") === "true";
+      setOpen(false);
+    } else if (prevSel && !st.selectedId) {
+      setOpen(openBeforeSelect);
+    }
+    prevSel = st.selectedId;
   });
 }
