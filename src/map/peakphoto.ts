@@ -5,7 +5,9 @@ import { peakPhoto, type PhotoPlace } from "../logic/photos";
 import { ownMode } from "../ownroute/mode";
 import { photoOverlayContent } from "../ui/photos";
 import { prefersReducedMotion } from "./createMap";
-import { lookAround, lookEndedRecently, type LookTarget } from "./lookaround";
+import { isLookingAround, lookAround, lookEndedRecently, type LookTarget } from "./lookaround";
+import { attachSummitCrosses, summitHitAt } from "./peakcross";
+import { PHOTOS_SHOWN } from "../logic/photos";
 
 type MlMap = maplibregl.Map;
 
@@ -20,6 +22,8 @@ const PEAK_LAYERS = ["ov-peak", "ov-peak-label"];
 const ROUTE_LAYERS = ["sel-pois"];
 
 let mapRef: MlMap | null = null;
+/** map of the summit crosses (also without the photo overlay) */
+let lookMap: MlMap | null = null;
 let popup: maplibregl.Popup | null = null;
 
 interface PeakHit {
@@ -51,7 +55,17 @@ function hitAt(map: MlMap, pt: maplibregl.Point): PeakHit | null {
 
 /** True if a click at this point opens a peak overlay (map/layers.ts then keeps the selection). */
 export function peakHitAt(pt: maplibregl.Point): boolean {
+  if (isLookingAround() || summitHitAt(pt)) return true;
   return !!mapRef && !ownMode.active && !!hitAt(mapRef, pt);
+}
+
+/**
+ * Summit crosses on every named summit; click → stand there and look around (DECISIONS Nr. 102).
+ * Without the photo overlay, a click on a summit name opens a small info window.
+ */
+export function attachSummits(map: MlMap): void {
+  lookMap = map;
+  attachSummitCrosses(map, startLookAround, { labels: !PHOTOS_SHOWN });
 }
 
 export function attachPeakPhotos(map: MlMap): void {
@@ -119,7 +133,7 @@ function openOverlay(
 
 /** Close the info windows and start the look-around from a summit. */
 export function startLookAround(t: LookTarget): void {
-  const map = mapRef;
+  const map = mapRef ?? lookMap;
   if (!map) return;
   popup?.remove();
   for (const el of map.getContainer().querySelectorAll(".maplibregl-popup")) el.remove();

@@ -24,10 +24,13 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
       Bahn, Bus-/Bahnanbindung.
   - [ ] Auch die Wegwahl zwischen zwei Punkten nach Steilheit gewichten (Router), nicht nur zwischen Varianten.
   - [ ] Takt der Linien an Start/Ziel (Abfahrten pro Tag) statt nur Zahl der Linien.
-- [ ] **Gipfelkreuz an jedem Gipfel, hinstellen und umschauen** (Wunsch Jan, 2026-12-13): kleines animiertes 3D-Gipfelkreuz
-      auf jedem benannten Gipfelpunkt (dezent, nur nah sichtbar, ruhig für die Leistung); Klick → Kamera steht auf dem
-      Gipfel in Augenhöhe, Rundblick (vorhandenes `src/map/lookaround.ts`, bisher nur über die ausgeblendeten Fotos
-      erreichbar); frei umsehen mit Maus, Esc/Klick zurück. Gipfelname und Höhe dazu.
+- [x] **Gipfelkreuz an jedem Gipfel, hinstellen und umschauen** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 102):
+      kleines 3D-Gipfelkreuz auf jedem benannten Gipfelpunkt (ab Zoom 12,5, ruhig animiert); Klick → 1,7 m über dem
+      Gipfel, frei umsehen (Ziehen, Mausrad, Pfeiltasten), Esc/„Zurück“ exakt zur Ansicht davor; Name und Höhe.
+  - [ ] Im App-Fenster ansehen (Grösse/Farbe der Kreuze, Schimmer, Rundblick) – Jan
+  - [ ] Echte Gipfelkreuze (OSM `summit:cross=yes`, 222 in `targets.json.gz`) im Infofenster als „Gipfelkreuz
+        vorhanden (OSM)“ ausweisen bzw. anders zeichnen
+  - [ ] Kreuz-Klick prüft noch nicht, ob das Kreuz hinter einem Berg liegt (Klick auf verdeckte Kreuze möglich)
 - [ ] **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13): die grau gestrichelten
       Wege der Grundkarte (nicht im signalisierten Wanderwegnetz, z. B. bei „Schafsnase“, „GG“) deutlich
       hervorheben; je Gipfel prüfen, ob ein Weg/Pfad/Wegspur hinaufführt (swisstopo, OSM `sac_scale`/`trail_visibility`),

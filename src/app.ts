@@ -10,6 +10,7 @@ import "./styles/hikelog.css";
 import "./styles/ownroute.css";
 import "./styles/home.css";
 import "./styles/photos.css";
+import "./styles/summit.css";
 import { createMap } from "./map/createMap";
 import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
@@ -24,7 +25,7 @@ import { attachRouteLayers } from "./map/layers";
 import { attachLifts } from "./map/lifts";
 import { attachWeatherLayer } from "./ui/weathermap";
 import { attachStops } from "./map/stops";
-import { attachPeakPhotos } from "./map/peakphoto";
+import { attachPeakPhotos, attachSummits } from "./map/peakphoto";
 import { PHOTOS_SHOWN } from "./logic/photos";
 import { showToast } from "./ui/toast";
 import { mountOwnRoute } from "./ownroute/ui";
@@ -78,6 +79,7 @@ async function start(): Promise<void> {
     attachWeatherLayer(map);
     attachStops(map, $("legend"));
     if (PHOTOS_SHOWN) attachPeakPhotos(map);
+    attachSummits(map);
     mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));
     afterRoutes();
     // deep link: #route=<id>

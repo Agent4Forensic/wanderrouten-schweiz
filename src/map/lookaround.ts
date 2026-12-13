@@ -1,22 +1,32 @@
 import * as maplibregl from "maplibre-gl";
-import { EXAGGERATION_3D, isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
+import { isTerrainOn, prefersReducedMotion, setTerrainOn } from "./createMap";
 import {
-  lookAroundBearings,
+  centerDrop,
+  dragLook,
   LOOK_EYE_M,
+  LOOK_FOV,
+  LOOK_MAX_ZOOM,
   LOOK_PITCH,
+  LOOK_PITCH_MAX,
+  LOOK_PITCH_MIN,
   LOOK_RING_M,
-  LOOK_TURN_MS,
   ringPoints,
+  wheelFov,
+  type LookView,
 } from "../logic/lookaround";
+import { CROSS_PX, summitTitle } from "../logic/summit";
 
 type MlMap = maplibregl.Map;
 
 /**
- * „Hinspringen und umschauen“: the 3D camera flies to a summit, stands there at eye height above
- * the terrain and turns slowly once around (one turn in LOOK_TURN_MS). Visible peaks carry their
- * names (the base map's peak labels `ov-peak-label`, shown for the time of the look-around).
- * Any key, click, wheel or touch on the map stops it; with reduced motion there is no flight and
- * the view turns in 45° steps without animation.
+ * „Hinstellen und umschauen“ (Wunsch Jan, 2026-12-13, DECISIONS Nr. 102): the camera flies to a
+ * summit and stands there at eye height ({@link LOOK_EYE_M} above the highest drawn ground at the
+ * summit). Free look: drag = turn and tilt (the landscape follows the pointer), wheel = field of
+ * view, arrow keys turn/tilt, +/− field of view. Names of all summits around are shown (the base
+ * map's peak labels `ov-peak-label`, for the time of the look-around), crosses on the summits
+ * around too (map/peakcross.ts). Esc or „Zurück“ returns exactly to the view before.
+ * Without 3D relief the relief is switched on for the look-around and off again afterwards.
+ * Map input (pan, zoom, clicks on other things) is held back while standing.
  */
 export interface LookTarget {
   lon: number;
@@ -27,6 +37,8 @@ export interface LookTarget {
 }
 
 const LABEL_LAYERS = ["ov-peak", "ov-peak-label"];
+/** size of the summit names while standing, px */
+const LABEL_PX = 15;
 /** summit classes as in map/overlays.ts (not "saddle" = pass), with a name */
 const ALL_PEAKS: maplibregl.FilterSpecification = [
   "all",
@@ -39,15 +51,20 @@ const ALL_PEAKS: maplibregl.FilterSpecification = [
     false,
   ],
 ];
-let running: { stop: (why?: string) => void } | null = null;
+let running: { stop: () => void; target: LookTarget } | null = null;
 
 export function isLookingAround(): boolean {
   return running != null;
 }
 
+/** The summit being stood on (its own cross is not drawn). */
+export function lookingAt(): LookTarget | null {
+  return running?.target ?? null;
+}
+
 let endedAt = -Infinity;
 
-/** The click that just stopped the look-around must not also act on the map (deselect, popups). */
+/** The click that just ended the look-around must not also act on the map (deselect, popups). */
 export function lookEndedRecently(): boolean {
   return performance.now() - endedAt < 700;
 }
@@ -69,13 +86,13 @@ function waitIdle(map: MlMap, ms: number): Promise<void> {
 }
 
 /**
- * Drawn ground height at the summit (incl. relief boost): the highest of the point and a ring of
- * 8 points LOOK_RING_M around it (the name point of a summit is not always its top), at least the
- * summit height × boost – so the camera never ends up inside the mountain.
+ * Drawn ground height at the summit: the highest of the point and a ring of 8 points
+ * LOOK_RING_M around it (the name point of a summit is not always its top), at least the
+ * summit height – so the eye never ends up inside the mountain.
  */
 function groundAt(map: MlMap, t: LookTarget): number {
   const pts = ringPoints(t.lon, t.lat, LOOK_RING_M, 8);
-  let g = t.ele != null ? t.ele * EXAGGERATION_3D : 0;
+  let g = t.ele ?? 0;
   for (const p of [[t.lon, t.lat] as [number, number], ...pts]) {
     const e = map.queryTerrainElevation(p);
     if (e != null && e > g) g = e;
@@ -83,135 +100,311 @@ function groundAt(map: MlMap, t: LookTarget): number {
   return g;
 }
 
-/** Camera options for standing at the summit looking in direction `bearing`. */
-function cameraAt(map: MlMap, t: LookTarget, groundM: number, bearing: number) {
-  return map.calculateCameraOptionsFromCameraLngLatAltRotation(
-    [t.lon, t.lat],
-    groundM + LOOK_EYE_M,
-    bearing,
-    LOOK_PITCH,
-  );
+/** Stand at (lon, lat, alt) looking along `v`: centre plane dropped so the zoom stays allowed. */
+function standAt(map: MlMap, lon: number, lat: number, alt: number, v: LookView): void {
+  if (Math.abs(map.getVerticalFieldOfView() - v.fov) > 0.01) map.setVerticalFieldOfView(v.fov);
+  let drop = centerDrop(v.pitch);
+  let o: maplibregl.CameraOptions & { elevation?: number } = {};
+  for (let i = 0; i < 4; i++) {
+    map.jumpTo({ elevation: alt - drop } as maplibregl.JumpToOptions);
+    o = map.calculateCameraOptionsFromCameraLngLatAltRotation([lon, lat], alt, v.bearing, v.pitch);
+    if ((o.zoom ?? 0) <= LOOK_MAX_ZOOM) break;
+    drop *= 2 ** ((o.zoom ?? 0) - LOOK_MAX_ZOOM) * 1.1;
+  }
+  map.jumpTo(o);
 }
+
+interface SavedView {
+  center: maplibregl.LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  roll: number;
+  elevation: number;
+  fov: number;
+  clamped: boolean;
+  terrain: boolean;
+}
+
+function saveView(map: MlMap): SavedView {
+  return {
+    center: map.getCenter(),
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+    roll: map.getRoll(),
+    elevation: map.getCenterElevation(),
+    fov: map.getVerticalFieldOfView(),
+    clamped: map.getCenterClampedToGround(),
+    terrain: isTerrainOn(map),
+  };
+}
+
+function restoreView(map: MlMap, s: SavedView): void {
+  map.stop();
+  if (!s.terrain && isTerrainOn(map)) {
+    setTerrainOn(map, false, false);
+    map.stop();
+  }
+  map.setVerticalFieldOfView(s.fov);
+  map.setCenterClampedToGround(s.clamped);
+  map.jumpTo({
+    center: s.center,
+    zoom: s.zoom,
+    bearing: s.bearing,
+    pitch: s.pitch,
+    roll: s.roll,
+    ...(s.clamped ? {} : { elevation: s.elevation }),
+  } as maplibregl.JumpToOptions);
+}
+
+/** fly from the current camera down to the eye: share of the way at time f (0..1), eased */
+const ease = (f: number) => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
 
 export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
   running?.stop();
   const reduced = prefersReducedMotion();
+  const saved = saveView(map);
   let stopped = false;
   let raf = 0;
-  let timer = 0;
+  let ready = false;
   const shown: [string, string, maplibregl.FilterSpecification | null | undefined][] = [];
-  const status = statusBox(map, t.name ?? "Gipfel");
+  let textSize: maplibregl.DataDrivenPropertyValueSpecification<number> | undefined;
+  let textOffset: maplibregl.DataDrivenPropertyValueSpecification<[number, number]> | undefined;
+  const container = map.getContainer();
+  const canvas = map.getCanvas();
+  const status = statusBox(container, t, !saved.terrain);
+  container.classList.add("look-active");
 
-  const canvas = map.getCanvasContainer();
-  const onInput = (e: Event) => {
-    if (e instanceof KeyboardEvent) {
-      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-      // Esc ends the look-around only (elsewhere it would also close the route)
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    }
-    stop();
+  let view: LookView = { bearing: map.getBearing(), pitch: LOOK_PITCH, fov: LOOK_FOV };
+  let eye = 0;
+  const apply = () => {
+    if (ready && !stopped) standAt(map, t.lon, t.lat, eye, view);
   };
+
+  /* ---------- input while standing ---------- */
+  const mine = (e: Event) => status.contains(e.target as Node);
+  const lic = (e: Event) =>
+    (e.target as Element | null)?.closest?.(".maplibregl-ctrl-attrib") != null;
+  let drag: { id: number; x: number; y: number } | null = null;
+  const block = (e: Event) => {
+    if (mine(e) || lic(e)) return;
+    e.stopPropagation();
+    if (e.cancelable && e.type !== "touchstart") e.preventDefault();
+  };
+  const onDown = (e: PointerEvent) => {
+    if (mine(e) || lic(e)) return;
+    block(e);
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    container.setPointerCapture?.(e.pointerId);
+    container.classList.add("look-drag");
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopPropagation();
+    view = dragLook(view, e.clientX - drag.x, e.clientY - drag.y, canvas.clientHeight);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    apply();
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    container.releasePointerCapture?.(e.pointerId);
+    container.classList.remove("look-drag");
+  };
+  const onWheel = (e: WheelEvent) => {
+    if (mine(e) || lic(e)) return;
+    block(e);
+    view = { ...view, fov: wheelFov(view.fov, e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY) };
+    apply();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      // Esc ends the look-around only (elsewhere it would also close the route)
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      stop();
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, [contenteditable]")) return;
+    const step = e.shiftKey ? 15 : 5;
+    let v: LookView | null = null;
+    if (e.key === "ArrowLeft") v = { ...view, bearing: view.bearing - step };
+    else if (e.key === "ArrowRight") v = { ...view, bearing: view.bearing + step };
+    else if (e.key === "ArrowUp")
+      v = { ...view, pitch: Math.min(LOOK_PITCH_MAX, view.pitch + step) };
+    else if (e.key === "ArrowDown")
+      v = { ...view, pitch: Math.max(LOOK_PITCH_MIN, view.pitch - step) };
+    else if (e.key === "+" || e.key === "=") v = { ...view, fov: wheelFov(view.fov, -100) };
+    else if (e.key === "-") v = { ...view, fov: wheelFov(view.fov, 100) };
+    if (!v) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    view = v;
+    apply();
+  };
+  const onTerrain = (e: Event) => {
+    // relief switched off from outside: back
+    if ((e as CustomEvent<boolean>).detail === false) stop();
+  };
+  const BLOCKED = ["mousedown", "click", "dblclick", "contextmenu", "touchstart", "touchmove"];
+  for (const ev of BLOCKED) container.addEventListener(ev, block, { capture: true });
+  container.addEventListener("pointerdown", onDown, { capture: true });
+  container.addEventListener("pointermove", onMove, { capture: true });
+  container.addEventListener("pointerup", onUp, { capture: true });
+  container.addEventListener("pointercancel", onUp, { capture: true });
+  container.addEventListener("wheel", onWheel, { capture: true, passive: false });
+  document.addEventListener("keydown", onKey, true);
+  document.addEventListener("wr:terrain", onTerrain);
+
   const stop = () => {
     if (stopped) return;
     stopped = true;
     endedAt = performance.now();
     cancelAnimationFrame(raf);
-    window.clearTimeout(timer);
-    map.stop();
-    if (clamped != null) map.setCenterClampedToGround(clamped);
+    for (const ev of BLOCKED) container.removeEventListener(ev, block, { capture: true });
+    container.removeEventListener("pointerdown", onDown, { capture: true });
+    container.removeEventListener("pointermove", onMove, { capture: true });
+    container.removeEventListener("pointerup", onUp, { capture: true });
+    container.removeEventListener("pointercancel", onUp, { capture: true });
+    container.removeEventListener("wheel", onWheel, { capture: true });
+    document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("wr:terrain", onTerrain);
+    container.classList.remove("look-active", "look-drag");
     for (const [id, v, f] of shown) {
       if (!map.getLayer(id)) continue;
       map.setLayoutProperty(id, "visibility", v as "visible" | "none");
       map.setFilter(id, f);
-      if (id === "ov-peak-label" && textSize !== undefined)
-        map.setLayoutProperty(id, "text-size", textSize);
+      if (id === "ov-peak-label") {
+        if (textSize !== undefined) map.setLayoutProperty(id, "text-size", textSize);
+        if (textOffset !== undefined) map.setLayoutProperty(id, "text-offset", textOffset);
+      }
     }
-    document.removeEventListener("keydown", onInput, true);
-    for (const ev of ["mousedown", "wheel", "touchstart"] as const)
-      canvas.removeEventListener(ev, onInput, true);
     status.remove();
     running = null;
+    restoreView(map, saved);
   };
-  let textSize: maplibregl.DataDrivenPropertyValueSpecification<number> | undefined;
-  /** MapLibre keeps the view centre on the ground; off while standing on the summit */
-  let clamped: boolean | null = null;
-  running = { stop };
-  document.addEventListener("keydown", onInput, true);
-  for (const ev of ["mousedown", "wheel", "touchstart"] as const)
-    canvas.addEventListener(ev, onInput, { capture: true, passive: true });
+  running = { stop, target: t };
   status.querySelector("button")?.addEventListener("click", stop);
+  status.querySelector("button")?.focus({ preventScroll: true });
 
-  // peak names on (they may be switched off under "Ebenen")
+  // peak names on (they may be switched off under "Ebenen"), all named summits
   for (const id of LABEL_LAYERS) {
     if (!map.getLayer(id)) continue;
     const v = (map.getLayoutProperty(id, "visibility") as string | undefined) ?? "visible";
-    const f = map.getFilter(id) ?? null;
-    shown.push([id, v, f]);
+    shown.push([id, v, map.getFilter(id) ?? null]);
     map.setLayoutProperty(id, "visibility", "visible");
-    // all named summits, not only the main ones further out (the map shows those from zoom 11.5)
     map.setFilter(id, ALL_PEAKS);
     if (id === "ov-peak-label") {
       // far names shrink with the perspective: a little larger for the time of the look-around
       textSize = map.getLayoutProperty(id, "text-size") as typeof textSize;
-      map.setLayoutProperty(id, "text-size", 16);
+      textOffset = map.getLayoutProperty(id, "text-offset") as typeof textOffset;
+      map.setLayoutProperty(id, "text-size", LABEL_PX);
+      // names above the crosses (map/peakcross.ts)
+      map.setLayoutProperty(id, "text-offset", [0, -(CROSS_PX + 6) / LABEL_PX]);
     }
   }
 
-  if (!isTerrainOn(map)) setTerrainOn(map, true, false);
+  if (!saved.terrain) setTerrainOn(map, true, false);
   // 1. approach: summit in the middle, close enough for detailed terrain under it
-  const approach = { center: [t.lon, t.lat] as [number, number], zoom: 13.5, pitch: 60 };
+  const approach = {
+    center: [t.lon, t.lat] as [number, number],
+    zoom: 14,
+    pitch: 60,
+    bearing: saved.bearing,
+  };
   if (reduced) map.jumpTo(approach);
-  else map.flyTo({ ...approach, duration: 2500, essential: false });
-  await new Promise<void>((r) => (reduced ? r() : map.once("moveend", () => r())));
+  else map.flyTo({ ...approach, duration: 2200, essential: false });
+  if (!reduced) await new Promise<void>((r) => map.once("moveend", () => r()));
   if (stopped) return;
   await waitIdle(map, 4000);
   if (stopped) return;
-  // ground height as drawn (incl. relief boost); before the terrain arrives: summit height
-  const ground = groundAt(map, t);
-  const start = map.getBearing();
-  // with the centre held on the ground, MapLibre would flatten the steep view from the summit
-  clamped = map.getCenterClampedToGround();
+  eye = groundAt(map, t) + LOOK_EYE_M;
+  view = { bearing: map.getBearing(), pitch: LOOK_PITCH, fov: LOOK_FOV };
+  // with the centre held on the ground, MapLibre would flatten the view from the summit
   map.setCenterClampedToGround(false);
 
-  // 2. stand on the summit and turn once around
-  if (reduced) {
-    const steps = lookAroundBearings(start, 8);
-    let i = 0;
-    const next = () => {
-      if (stopped) return;
-      if (i >= steps.length) return stop();
-      map.jumpTo(cameraAt(map, t, ground, steps[i++]));
-      timer = window.setTimeout(next, 2500);
-    };
-    next();
+  // 2. down to eye height (≈ 1.5 s), then free look
+  const from = cameraNow(map);
+  const fovFrom = map.getVerticalFieldOfView();
+  if (reduced || !from) {
+    ready = true;
+    apply();
     return;
   }
-  map.jumpTo(cameraAt(map, t, ground, start));
   const t0 = performance.now();
+  const D = 1500;
   const frame = (now: number) => {
     if (stopped) return;
-    const f = Math.min(1, (now - t0) / LOOK_TURN_MS);
-    map.jumpTo(cameraAt(map, t, ground, start + 360 * f));
+    const f = Math.min(1, (now - t0) / D);
+    const e = ease(f);
+    const v: LookView = {
+      bearing: view.bearing,
+      pitch: from.pitch + (LOOK_PITCH - from.pitch) * e,
+      fov: fovFrom + (LOOK_FOV - fovFrom) * e,
+    };
+    standAt(
+      map,
+      from.lon + (t.lon - from.lon) * e,
+      from.lat + (t.lat - from.lat) * e,
+      from.alt + (eye - from.alt) * e,
+      v,
+    );
     if (f < 1) raf = requestAnimationFrame(frame);
-    else stop();
+    else {
+      ready = true;
+      apply();
+    }
   };
   raf = requestAnimationFrame(frame);
 }
 
-function statusBox(map: MlMap, name: string): HTMLElement {
+/** Current camera position (lon, lat, altitude m) and pitch, from MapLibre's camera maths. */
+function cameraNow(map: MlMap): { lon: number; lat: number; alt: number; pitch: number } | null {
+  const c = map.getCenter();
+  const pitch = map.getPitch();
+  const bearing = map.getBearing();
+  const h = map.getCanvas().clientHeight || 600;
+  const fov = (map.getVerticalFieldOfView() * Math.PI) / 180;
+  const focal = (0.5 * h) / Math.tan(fov / 2);
+  const mpm = 40_075_016.686 * Math.cos((c.lat * Math.PI) / 180);
+  const dist = focal / ((512 * 2 ** map.getZoom()) / mpm);
+  const p = (pitch * Math.PI) / 180;
+  const b = (bearing * Math.PI) / 180;
+  const back = dist * Math.sin(p);
+  const dLat = (-Math.cos(b) * back) / 111_195;
+  const dLon = (-Math.sin(b) * back) / (111_195 * Math.cos((c.lat * Math.PI) / 180));
+  const alt = map.getCenterElevation() + dist * Math.cos(p);
+  if (!Number.isFinite(alt)) return null;
+  return { lon: c.lng + dLon, lat: c.lat + dLat, alt, pitch };
+}
+
+function statusBox(container: HTMLElement, t: LookTarget, reliefOn: boolean): HTMLElement {
   const box = document.createElement("div");
   box.className = "look-status";
-  box.setAttribute("role", "status");
-  const p = document.createElement("span");
-  p.textContent = `Rundumblick vom ${name} – Taste oder Klick beendet`;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Rundblick vom Gipfel");
+  const text = document.createElement("div");
+  text.className = "look-text";
+  const title = document.createElement("strong");
+  title.textContent = summitTitle({ name: t.name ?? null, ele: t.ele ?? null });
+  const src = document.createElement("span");
+  src.className = "look-src";
+  src.textContent = "Name und Höhe: swisstopo · Relief: Mapzen Terrain Tiles";
+  const help = document.createElement("span");
+  help.className = "look-help";
+  help.textContent =
+    "Ziehen: umsehen · Mausrad: Bildwinkel · Pfeiltasten · Esc: zurück" +
+    (reliefOn ? " · 3D-Relief für den Rundblick eingeschaltet" : "");
+  text.append(title, src, help);
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "btn";
-  b.textContent = "Beenden";
-  box.append(p, b);
-  map.getContainer().append(box);
+  b.className = "btn btn-primary";
+  b.textContent = "Zurück";
+  box.append(text, b);
+  container.append(box);
   return box;
 }

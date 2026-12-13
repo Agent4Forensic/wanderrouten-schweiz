@@ -2017,6 +2017,48 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       - Interne MapLibre-Namen (`tileManagers`, `_updateRetainedTiles`, `_zoomLevelsToOverscale`) werden geprüft.
         Fehlen sie nach einem MapLibre-Update, bleibt die Karte beim alten Verhalten (Test vorhanden).
 
+102. **Gipfelkreuz an jedem Gipfel, hinstellen und umschauen** (Wunsch Jan, 2026-12-13: „Jedes Gipfelkreuz oder
+     jeder Gipfelpunkt soll mit einem kleinen animierten Gipfelkreuz ausgestattet sein, an dem ich mich hinstellen
+     kann und gucken kann, wie die Landschaft aussieht.“).
+     - **Gipfel:** die benannten Gipfelpunkte der swisstopo-Basiskarte (Vektorkacheln, Ebene `mountain_peak`,
+       Klassen wie die Gipfelnamen in `overlays.ts`, ohne Pässe) – genau die Punkte, die auf der Karte ihren
+       Namen tragen. Gelesen aus den geladenen Kacheln (`querySourceFeatures`, 0,1 ms), kein zusätzlicher
+       Download. Name und Höhe: swisstopo. Das Kreuz ist ein Symbol für den Gipfelpunkt, kein Nachweis eines
+       echten Kreuzes.
+     - **Darstellung** (`src/map/peakcross.ts`): eine WebGL-Ebene, alle Kreuze in einem einzigen instanzierten
+       Zeichenaufruf (Pfosten, Querbalken, Sockel; 15 Vierecke). Steht auf dem Gelände, wie es gezeichnet ist
+       (`queryTerrainElevation`, neu abgefragt, wenn Höhenkacheln nachkommen), hinter Bergen verdeckt. Ab Zoom
+       12,5 und bis 9 km von der Kamera (höher oben weiter), höchstens 400, die nächsten zuerst. Nah gleich
+       gross auf dem Bildschirm (22 px), nie kleiner als ein echtes Kreuz (4 m), zum Rand der Reichweite hin
+       kleiner werdend. In der flachen 2D-Karte liegt das Kreuz zum oberen Bildrand hin (sonst wäre es nur ein
+       Punkt). Gipfelnamen rücken ab Zoom 12,5 um eine Kreuzhöhe nach oben (Laufzeit-Einstellung der Ebene
+       `ov-peak-label`, darunter bleibt ihr eigener Abstand). Mit „Ebenen → Gipfel aus“ auch keine Kreuze.
+     - **Animation, ruhig:** ein neues Kreuz wächst in ½ s hoch; unter der Maus wird es golden, pulsiert kurz
+       und zeigt „Name, Höhe – Klick: hinstellen und umschauen“; ein schwacher Lichtschimmer läuft den Pfosten
+       hinauf, nur wenn die Karte ohnehin neu zeichnet. In Ruhe kein eigenes Neuzeichnen. Bei „Bewegung
+       reduzieren“ keine Animation.
+     - **Hinstellen und umschauen** (`src/map/lookaround.ts`, ersetzt die automatische Drehung): Klick aufs
+       Kreuz → Flug zum Gipfel, dann hinunter auf **1,7 m über dem höchsten gezeichneten Geländepunkt** am
+       Gipfel (Punkt und Ring 120 m; mindestens die swisstopo-Höhe). Frei umsehen: Ziehen = drehen/neigen (die
+       Landschaft folgt der Maus), Mausrad = Bildwinkel 15–75°, Pfeiltasten, +/−. Namen aller Gipfel ringsum,
+       Kreuze auf den Gipfeln bis 15 km. Oben: Name, Höhe, Quellen; **Esc oder „Zurück“ stellt exakt die
+       Ansicht von vorher her** (Mitte, Zoom, Drehung, Neigung, Bildwinkel, 3D an/aus). Kartenbedienung und
+       Klicks auf anderes sind während des Rundblicks gesperrt (Lizenz-Links bleiben klickbar).
+     - **2D:** Ohne 3D-Relief wird es für den Rundblick eingeschaltet (Hinweis im Fenster) und danach wieder
+       ausgeschaltet.
+     - Klick auf einen Gipfelnamen/-punkt (auch unter Zoom 12,5): kleines Fenster mit Name, Höhe, Quelle und
+       „Hinstellen und umschauen“ (nur solange die Fotos ausgeblendet sind; sonst das Foto-Fenster wie bisher).
+     - Technik: MapLibre setzt die Bildmitte auf eine Ebene in Höhe der Mitte; 1,7 m über dem Gipfel läge sie
+       wenige Meter vor dem Auge (Zoom über der Grenze). Die Ebene liegt deshalb so tief, dass die Mitte ≈ 8 km
+       voraus liegt – so blendet MapLibre Namen erst ab ≈ 40 km aus (Perspektiv-Grenze 0,6), das Gelände nah
+       am Auge bekommt trotzdem die feinsten Kacheln.
+     - Gemessen (Chromium, GPU, 1400 × 860, 3D bei Eiger/Mönch, 4 s Drehen und 4 s Schieben): Bildzeit
+       Median 16,7 ms und p90 16,7 ms mit und ohne Kreuze; Rechenzeit der Kreuze 0,09–0,15 ms je Bild
+       (25–65 Kreuze).
+     - Code: `src/logic/summit.ts` (rein, Tests `tests/summit.test.ts`), `src/map/peakcross.ts`,
+       `src/map/lookaround.ts`, `src/logic/lookaround.ts`, `src/styles/summit.css`; eingebunden über
+       `attachSummits` in `src/map/peakphoto.ts` und `src/app.ts`.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

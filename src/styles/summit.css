@@ -1,0 +1,59 @@
+/* Summit crosses (map/peakcross.ts) and standing on a summit (map/lookaround.ts), DECISIONS Nr. 102 */
+
+.summit-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md, 6px);
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: var(--shadow-1);
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.summit-tip span {
+  color: var(--c-text-muted, #666);
+}
+
+.summit-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.summit-src,
+.look-src {
+  color: var(--c-text-muted, #666);
+  font-size: var(--fs-xs, 12px);
+}
+
+.look-status .look-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.look-help {
+  font-size: var(--fs-xs, 12px);
+}
+
+/* while standing on a summit: the map is moved by the look-around only */
+.look-active .maplibregl-canvas-container .maplibregl-canvas {
+  cursor: grab !important;
+}
+.look-active.look-drag .maplibregl-canvas-container .maplibregl-canvas {
+  cursor: grabbing !important;
+}
+.look-active .maplibregl-ctrl-top-right,
+.look-active .maplibregl-ctrl-top-left,
+.look-active .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group,
+.look-active .summit-tip,
+.look-active .maplibregl-popup {
+  display: none;
+}
