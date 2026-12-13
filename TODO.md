@@ -321,6 +321,14 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
 - [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
+- [ ] Wege-Engine (Jan, 13.12.): alle begangenen Wege und Pfade in den Bergen finden, auch nicht erfasste; Quellen
+      zusammenführen (swissTLM3D, OSM, Landeskarte, SWISSIMAGE-Luftbild, Höhenmodell); erkannte Pfade anders gefärbt
+      und als „Schätzung“ mit Sicherheit gekennzeichnet; Untergrund (Fels, Geröll, Wiese, Gletscher), Steilheit, Höhe,
+      Ausgesetztheit einstufen; nur offene Lizenzen
+  - [ ] Stufe 1: Vektorquellen verschmelzen (TLM, OSM inkl. trail_visibility/sac_scale, Landeskarte)
+  - [ ] Stufe 2: Luftbild-Erkennung als Pilot in einer Region, gegen bekannte Wege geprüft (Trefferquote, Fehlalarme),
+        erst dann ausweiten
+  - [ ] Stufe 3: Einstufung Untergrund/Steilheit/Schwierigkeit (Schätzung T1–T6) aus Bodenbedeckung, Geologie, Höhe
 - [ ] Gipfelbuch (Jan, 13.12.): eigene Seite, auf der erklommene Gipfel mit Datum eingetragen werden; schön
       aufbereitet mit Berglinie (Höhe je Gipfel) und Zeitachse, wann man wo war; Daten nur lokal, Export/Import
   - [ ] Später, noch nicht umsetzen: gelaufene Wanderrouten ins Gipfelbuch eintragen
