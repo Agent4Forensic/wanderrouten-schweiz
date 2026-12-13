@@ -628,3 +628,12 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    Update geprüft werden.
 250. **Gipfelkreuz am Boden (Nr. 110):** Nicht geprüft: Dunkelmodus (die App hat keinen eigenen Kartendunkelmodus) und Überhöhung ≠ 1. Die Logik
    rechnet mit der Überhöhung, ein Bildtest dazu fehlt.
+251. **Flüssig (Nr. 113):** Simulator und Rundblick in der App ausprobieren: Wirkt es jetzt flüssig? (Erwartung: deutlich ruhiger, gleiche
+  Fernsicht.)
+252. **Flüssig (Nr. 113):** Kleine Folge: Die Linien „Wege nur OSM / nur swisstopo“ (Wege-Engine) werden in Augenhöhe nur noch im Umkreis
+  von etwa ±10 km um den Standpunkt gezeichnet. Weiter weg sind sie ohnehin unter einem Pixel.
+253. **Flüssig (Nr. 113):** Das Vorladen um die Ansicht beginnt jetzt 250 ms nach dem Halt statt sofort. Das ist nicht sichtbar, weil das
+  Vorladen ohnehin erst bei `idle` richtig startet.
+254. **Flüssig (Nr. 113):** „ResizeObserver loop completed with undelivered notifications“ erscheint auch in WebKit/Playwright. Die Warnung
+  des Browsers ist harmlos (nichts geht verloren, die Beobachtung folgt im nächsten Bild). Die Quelle ist nicht
+  eindeutig zugeordnet. Kandidat: `calmResize` setzt in ihrem Rückruf die Canvas-Grösse per CSS. Nicht geändert.

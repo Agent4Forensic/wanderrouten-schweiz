@@ -2767,6 +2767,44 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
      - Masse in Metern wie MapLibre (40'075'016.686 m / 360 je Grad). Vorher waren es 111'195 m/°, das gab
        ≈ 9 m Fehler auf 8 km.
 
+113. **Augenhöhe flüssig: keine Arbeit mehr bei jedem Bild, die nur beim Halt nötig ist** (TODO „Wandersimulator
+     flüssiger“, „Weg zum Abschluss“ Welle 3; Jan: „fotorealistisch, kein sichtbares Nachladen“).
+     - **Ursache (Profil, Chromium, Simulator Kaiseregg 20×):** Nicht das Zeichnen bis zum Horizont, sondern zwei
+       Arbeiten, die für den Halt der Karte gedacht sind. In Augenhöhe setzen Simulator und Rundblick die Kamera
+       in jedem Bild mit `jumpTo` (bis zu fünfmal je Bild). MapLibre meldet danach jedes Mal `moveend`.
+       - Das Vorladen um die Ansicht (`planAhead`, `src/logic/ahead.ts`) plante bei jedem `moveend` neu. Das
+         kostete 28 % der Rechenzeit des Hauptthreads. In der Desktop-App kam bei jedem Bild noch eine Anfrage
+         `tiles_missing` an Rust dazu.
+       - Die Wege-Engine (Nr. 108) übergab ihrer GeoJSON-Quelle rund 8-mal pro Sekunde alle Wege im Blick. Das
+         waren je ≈ 2,3 MB, die MapLibre serialisiert und im Worker neu zerlegt. Anteil: 23 % der Rechenzeit.
+       - Der Hauptthread war so zu 97 % belegt. Die Strahlen für die Nahebene (Nr. 110, `ground.ts`) brauchen
+         unter 1 %.
+     - **Änderungen:**
+       - `src/map/tilecache.ts`: Das Vorladen plant erst, wenn die Karte 250 ms still steht.
+       - `src/map/wayengine.ts`: Die Wege-Engine schickt nur neue Daten, wenn andere Zellen im Blick sind oder
+         neue angekommen sind. In Augenhöhe (`look-active`) nimmt sie die 3 × 3 Zellen um das Auge (≈ ±10 km).
+         Beim Drehen auf der Stelle bleiben die Daten deshalb gleich.
+       - `src/map/framewatch.ts` (Ruckel-Messung in Jans App): Es läuft nur noch eine Bild-Schleife zur Zeit.
+         Bisher startete jeder neue `movestart` vor dem nächsten Bild eine zweite Schleife. Paare im Abstand von
+         0 ms drückten dann den Median, daher im Log z. B. „284 Bilder, Median 0 ms“.
+     - **Messung** (1600 × 1000; Bilder > 33 ms / > 50 ms):
+
+       | Szene | Chromium vorher | Chromium nachher | WebKit (NVIDIA) vorher | WebKit nachher |
+       |---|---|---|---|---|
+       | Simulator Kaiseregg 20×, 20 s | 27,3 / 6,5 % (auch 27,7 und 25,0) | 0 / 0 % (2 Läufe) | 19,2 / 11,8 %, Median 21 ms | 0,7 / 0,1 %, Median 16 ms |
+       | Rundblick Niesen 360° (24 × 15°) | 19,9 / 4,2 % | 2,5–4,1 / 0,5 % | 22,4 / 5,7 % | 7,4 / 1,4 % |
+       | 3D-Schwenk Grindelwald (z13, 65°) | 0 / 0 % | 0–0,3 / 0 % | – | 1,1 / 0 % |
+
+       Bilder je 20 s im Simulator: 812 → 1194 (Chromium) und 736 → 1230 (WebKit). Gezeichnete Kacheln bleiben
+       gleich (≈ 575), also auch die Fernsicht.
+     - **Unverändert:** Sichtweite, Nebel, Detailstufen (LOD), Pixeldichte und Ebenen in Augenhöhe. Nach dem
+       Befund war hier kein Eingriff nötig. Das Ziel „mindestens ein Drittel weniger“ ist ohne Abstriche an der
+       Fernsicht erreicht.
+     - **Nicht gelöst:** Der Schwenk in 3D bei Zoom 15 in Jans App (Median 40 ms) ist eine normale Kartenbewegung.
+       Dort feuert `moveend` nur am Ende, die beiden Funde wirken also kaum. In Chromium und WebKit (Playwright,
+       NVIDIA) zeigt der Grindelwald-Schwenk kein Ruckeln. Die Ursache liegt vermutlich in WebKitGTK selbst oder
+       beim Zeichnen; siehe TODO.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

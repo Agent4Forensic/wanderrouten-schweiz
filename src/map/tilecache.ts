@@ -224,6 +224,8 @@ export function aheadLayers(terrain: boolean): AheadLayer[] {
 }
 
 let aheadRun = 0;
+/** the map stood still this long after a move: plan what to load ahead (ms) */
+const AHEAD_QUIET_MS = 250;
 /** New stop of the map: load ahead what this view needs next (replaces the previous plan). */
 async function planAhead(map: MlMap, focus: maplibregl.LngLat | null): Promise<void> {
   const run = ++aheadRun;
@@ -289,7 +291,13 @@ export function startPrefetch(map: MlMap): void {
   let focus: maplibregl.LngLat | null = null;
   map.on("mousemove", (e) => (focus = e.lngLat));
   map.getContainer().addEventListener("mouseleave", () => (focus = null));
-  map.on("moveend", () => void planAhead(map, focus));
+  // once the map has come to rest: a camera set every frame (walking simulator, look-around, Nr. 113)
+  // ends a "move" with every frame, and a plan costs a few milliseconds
+  let quiet = 0;
+  map.on("moveend", () => {
+    window.clearTimeout(quiet);
+    quiet = window.setTimeout(() => void planAhead(map, focus), AHEAD_QUIET_MS);
+  });
   void planAhead(map, null);
 }
 

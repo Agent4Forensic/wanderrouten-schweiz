@@ -46,17 +46,21 @@ export function watchFrames(map: MlMap, extra: () => string = () => ""): void {
   let last = 0;
   let intervals: number[] = [];
   let lastLog = 0;
+  // one frame callback at a time: a move that starts again before the last callback ran (a camera set
+  // every frame) started a second chain, and pairs of frames 0 ms apart pulled the median down (Nr. 113)
+  let raf = 0;
   const tick = (t: number) => {
+    raf = 0;
     if (last) intervals.push(t - last);
     last = t;
-    if (moving) requestAnimationFrame(tick);
+    if (moving) raf = requestAnimationFrame(tick);
   };
   map.on("movestart", () => {
     if (moving) return;
     moving = true;
     last = 0;
     intervals = [];
-    requestAnimationFrame(tick);
+    if (!raf) raf = requestAnimationFrame(tick);
   });
   map.on("moveend", () => {
     moving = false;

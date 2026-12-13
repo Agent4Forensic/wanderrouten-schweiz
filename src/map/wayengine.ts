@@ -20,6 +20,7 @@ import { SURF_LABEL, WAY_LABEL } from "../ownroute/ways";
 import type { EngineTileRequest, EngineTileResponse } from "./wayengine.worker";
 import { sectionAt, wayClassOf, wayClassRows } from "../logic/wayclass";
 import { nearestEdge } from "./tactical";
+import { cameraNow } from "./lookaround";
 
 const SRC = "wayengine";
 export const WAYENGINE_LAYERS = ["we-halo", "we-line", "we-hit"];
@@ -33,11 +34,27 @@ const tiles = new Map<string, EnginePiece[]>();
 const pending = new Set<string>();
 let popup: maplibregl.Popup | null = null;
 let timer = 0;
+/** tiles in view and the arrivals they were drawn with: the same again needs no new data (Nr. 113) */
+let drawnSig = "";
+let arrivals = 0;
 
 const tileUrl = (key: string) =>
   new URL(`./data/trailgraph/t/${key}.bin.gz`, document.baseURI).href;
 
 function keysInView(map: MlMap): string[] {
+  // at eye height: the cells around the eye, the same while turning on the spot (the view reaches to
+  // the horizon, a line of a few pixels is not seen beyond a few kilometres) (Nr. 113)
+  if (map.getContainer().classList.contains("look-active")) {
+    const eye = cameraNow(map);
+    if (eye) {
+      const ex = Math.floor(eye.lon * 10);
+      const ey = Math.floor(eye.lat * 10);
+      const near: string[] = [];
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++) near.push(`${ex + dx}_${ey + dy}`);
+      return near;
+    }
+  }
   const b = map.getBounds();
   const x0 = Math.floor(b.getWest() * 10);
   const x1 = Math.floor(b.getEast() * 10);
@@ -97,7 +114,13 @@ function refresh(): void {
       pending.add(k);
       getWorker().postMessage({ key: k, url: tileUrl(k) } satisfies EngineTileRequest);
     }
-  (map.getSource(SRC) as GeoJSONSource).setData(fc(keys));
+  // a camera set every frame (walking simulator) ends a move with every frame: hand the source new
+  // data only when other tiles are in view or new ones arrived (≈ 2 MB to the worker each time)
+  const sig = `${arrivals}|${[...keys].sort().join(",")}`;
+  if (sig !== drawnSig) {
+    drawnSig = sig;
+    (map.getSource(SRC) as GeoJSONSource).setData(fc(keys));
+  }
   // forget far tiles
   if (tiles.size > KEEP_TILES)
     for (const k of [...tiles.keys()]) {
@@ -120,6 +143,7 @@ function getWorker(): Worker {
     worker.onmessage = (ev: MessageEvent<EngineTileResponse>) => {
       pending.delete(ev.data.key);
       tiles.set(ev.data.key, ev.data.pieces);
+      arrivals++;
       schedule();
     };
   }
@@ -129,8 +153,10 @@ function getWorker(): Worker {
 /** Add the layers (below the signed network) and follow the view; visibility = "Wanderwegnetz". */
 export function attachWayEngine(map: MlMap, beforeId?: string): void {
   mapRef = map;
-  if (!map.getSource(SRC))
+  if (!map.getSource(SRC)) {
     map.addSource(SRC, { type: "geojson", data: fc([]), tolerance: 0.2, buffer: 16 });
+    drawnSig = "";
+  }
   if (map.getLayer("we-line")) return;
   const on = map.getLayer("tk-trail-hit")
     ? map.getLayoutProperty("tk-trail-hit", "visibility") !== "none"

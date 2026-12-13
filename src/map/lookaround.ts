@@ -817,3 +817,10 @@ function statusBox(container: HTMLElement, t: LookTarget, reliefOn: boolean): HT
   container.append(box);
   return box;
 }
+
+// dev server only: browser measurements start a look-around without clicking a cross
+if (import.meta.env.DEV)
+  (window as unknown as { __lookAt: unknown }).__lookAt = (t: LookTarget) => {
+    const map = (window as unknown as { __map?: MlMap }).__map;
+    if (map) void lookAround(map, t);
+  };

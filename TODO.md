@@ -30,7 +30,7 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
 - **Welle 1 (fertig)**
   - [x] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
   - [x] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
-    - [ ] Rucklerprüfung Umschauen:
+    - [x] Rucklerprüfung Umschauen (Nr. 113: Strahlen < 1 %, Ursache Wege-Engine; 360° Niesen 20 % → 2,5–4 %):
       - Seit Nr. 110 gibt es beim 360°-Drehen mehr Frames über 33 ms (vorher 6–29, jetzt 10–46 von ≈ 220).
       - Vermutete Ursachen: Strahlen für die Nahebene in jedem Frame (≈ 9 × 40 Bodenabfragen), feinere Kacheln zu
         Füssen.
@@ -60,8 +60,17 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
     - [ ] Im App-Fenster ansehen: Hinweis unten rechts ruhig genug? Wortlaut README/„Über diese App“ – Jan
     - [ ] README-Zahlen (Tests, Version) bei Version 1.0 nachführen (Welle 4)
 - **Welle 3: Flüssig und ohne Kanten**
-  - [ ] Augenhöhe flüssiger (Simulator ≈ 30 % > 33 ms), 3D-Schwenk Grindelwald, harte Wechsel zwischen
-        Detailstufen überblenden, 3D unter Zoom 13; in WebKit messen; Speicher (RSS) nach einer Stunde
+  - [x] Augenhöhe flüssiger (Nr. 113): Bilder > 33 ms im Simulator 27 % → 0 % (Chromium) bzw. 19 % → 0,7 %
+        (WebKit), Rundblick 360° 20 % → 2,5–4 %. Ursache: Arbeit bei jedem Bild (Vorladen planen, Wege-Engine), nicht
+        die Sichtweite. Fehler im Ruckel-Log (doppelte Bild-Schleife) behoben
+    - [ ] In Jans App nachmessen: Simulator und Rundblick
+    - [ ] Nach 1.0: 3D-Schwenk bei z15 in WebKitGTK (Median 40 ms in Jans App, 16,7 ms in Chromium) – Profil in der App,
+          pixelRatio, Hillshade/Schatten/Bäume einzeln abschalten
+    - [ ] Nach 1.0: Rundblick lädt beim Drehen ≈ 1000 Kacheln je 360° (Relief/Hillshade nicht rundum vorgeladen)
+    - [ ] Nach 1.0: heller Streifen unten bei Neigung 80° (Zermatt, nicht nachgestellt; Nahebene aus Nr. 110 auch in
+          3D ab ≈ 75°)
+    - [ ] Nach 1.0: Überblenden zwischen Detailstufen müsste in MapLibre selbst gebaut werden (keine Einstellung)
+    - [ ] Nach 1.0: Speicher (JS-Heap 380–800 MB), RSS in Jans App nach einer Stunde
   - [x] Kleine Kartenfehler (Nr. 114): Info-Fenster der Bahnen bleibt in der Karte (auch dunkel lesbar); Gipfelklick
         im Planer; Wege nur OSM sind auf der Karte (seit Nr. 108); Massstab nicht mehr verdeckt
     - [ ] Nahe am Gelände (Neigung 80°, Zermatt) heller, verschmierter Streifen am unteren Kartenrand – Helfer „Flüssig“
