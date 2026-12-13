@@ -524,3 +524,7 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 202. **Wege-Engine (Nr. 108):** **Schalter Standard „ein“**, wie vorgegeben. Mit „aus“ plant der Planer nur auf dem signalisierten Netz und findet in den Bergen dann manchmal keine Route.
 203. **Wege-Engine (Nr. 108):** **Datenmenge**: Der Graph wächst von 36,6 MB auf 40,9 MB. `data/wayclass` kommt mit 6,9 MB hinzu (451 Kacheln, nur bei Klick geladen).
 204. **Wege-Engine (Nr. 108):** Rohdaten im Cache (nicht versioniert, `.gitignore` ergänzt): `pipeline/cache/tlmfull/` 5,8 GB (entpackte Dateien plus Umwandlungs-Cache), `pipeline/cache/aerial/18` 220 MB, `pipeline/cache/alti` 72 MB. Löschen, wenn Platz knapp wird; alles lässt sich neu laden.
+205. **Wege-Engine, Jans Antwort (13.12.):** Die eigene T1–T6-Schätzung ist ausgeblendet; beim Klick stehen nur
+     Untergrund, Gelände und Höhe (eine SAC-Angabe aus OSM bleibt sichtbar). Nicht signalisierte Wege, die Landeskarte
+     und OpenStreetMap beide kennen, sind jetzt orange (vorher dunkelgrau) – neben petrol (nur OSM) und pflaume (nur
+     Landeskarte).

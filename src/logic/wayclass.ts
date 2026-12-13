@@ -76,15 +76,9 @@ export function wayClassRows(s: WaySection | null, sac = 0): [string, string, bo
     false,
   ]);
   rows.push(["Höhe", s[11] === s[12] ? `${nf(s[11])} m` : `${nf(s[11])}–${nf(s[12])} m`, false]);
-  const why = reasonsText(s[14]);
-  const est = `T${s[13]} (Schätzung${why ? `: ${why}` : ""}; Sicherheit ${CONF_LABEL[s[16]] ?? "ungeprüft"})`;
-  if (sac)
-    rows.push([
-      "Schwierigkeit",
-      `${SAC_LABEL[sac]} laut OpenStreetMap (gilt); eigene Schätzung ${est}`,
-      false,
-    ]);
-  else rows.push(["Schwierigkeit", est, false]);
+  // own T1–T6 estimate hidden for now (Jan, 13.12.: "erstmal nur der Untergrund vom Gelände");
+  // a SAC grade tagged in OpenStreetMap is still shown
+  if (sac) rows.push(["Schwierigkeit", `${SAC_LABEL[sac]} laut OpenStreetMap`, false]);
   return rows;
 }
 

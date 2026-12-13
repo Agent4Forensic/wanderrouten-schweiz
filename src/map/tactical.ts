@@ -102,7 +102,8 @@ const TRAIL_MIN = 11;
  * base map draws them thin, grey and – across rock and scree (`mask_terrain`) – not at all; here
  * they get a dark warm grey with a light halo, graded by kind, thinner than the signed network.
  */
-export const UNSIGNED_COLOR = "#4a4339";
+/** unsigned ways known to both swisstopo and OpenStreetMap: orange (Jan, 13.12.: should have a colour) */
+export const UNSIGNED_COLOR = "#d9650f";
 const notSigned = ["!", ["has", "sac_scale"]];
 const unsignedOpacity = ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.5, 13.6, 0.8];
 const UNSIGNED_MIN = 12;
@@ -764,7 +765,7 @@ export function tacticalLegendHtml(): string {
       <li>${legendLine(grey, ";stroke-dasharray:0.2 4;stroke-linecap:round")}Wegspur</li>
       <li class="legend-note">Klick auf einen Weg: Belag, Steigung, Umgebung</li>
     </ul>
-    <p class="legend-head" id="legend-unsigned">Nicht signalisiert (ab Zoom ${UNSIGNED_MIN + 0.5})</p>
+    <p class="legend-head" id="legend-unsigned">Nicht signalisiert (ab Zoom ${UNSIGNED_MIN + 0.5}); orange = Landeskarte und OpenStreetMap</p>
     <ul class="legend-list legend-styles" aria-labelledby="legend-unsigned">
       <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.6;stroke-dasharray:5 3")}Fussweg / Pfad</li>
       <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.6;stroke-dasharray:2 2.4")}Pfad über Fels / Geröll</li>

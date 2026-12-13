@@ -229,14 +229,13 @@ describe("estimated classification texts", () => {
     ).toEqual([0.5, 1]);
   });
 
-  it("always says Schätzung and gives OSM sac_scale precedence", () => {
+  it("shows ground and terrain only; own difficulty estimate hidden, OSM sac_scale kept", () => {
     const rows = wayClassRows(sec, 0);
-    const diff = rows.find((r) => r[0] === "Schwierigkeit")![1];
-    expect(diff).toContain("T3 (Schätzung");
-    expect(diff).toContain("Sicherheit niedrig");
-    expect(diff).toContain("steiles Gelände, Fels, Geröll, ausgesetzt");
+    expect(rows.find((r) => r[0] === "Schwierigkeit")).toBeUndefined();
+    expect(rows.find((r) => r[0].startsWith("Untergrund"))![1]).toContain("Bodenbedeckung");
+    expect(rows.find((r) => r[0].startsWith("Gelände"))).toBeDefined();
     const withSac = wayClassRows(sec, 4).find((r) => r[0] === "Schwierigkeit")![1];
-    expect(withSac).toMatch(/laut OpenStreetMap \(gilt\)/);
+    expect(withSac).toMatch(/laut OpenStreetMap$/);
     expect(wayClassRows(null)[0][1]).toMatch(/^ungeprüft/);
   });
 });
