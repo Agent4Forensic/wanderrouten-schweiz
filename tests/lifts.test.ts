@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   cableHeights,
+  clampToRelief,
   distM,
   indexLifts,
   isLiftsData,
+  isRideable,
+  isSkiLift,
+  liftRemarks,
   liftFacts,
   liftsForRoute,
   liftsNear,
@@ -35,7 +39,7 @@ const funi: LiftRecord = {
   st: [{ c: [8.1, 46.1] }],
 };
 const data: LiftsData = {
-  version: 1,
+  version: 2,
   source: {
     osm: "OSM ODbL",
     osm_date: "2026-12-11T21:21:20Z",
@@ -155,6 +159,59 @@ describe("timetable", () => {
   });
 });
 
+describe("check against swissTLM3D / BAV (Nr. 106)", () => {
+  const cs: [number, number][] = [
+    [8.0, 46.0],
+    [8.002, 46.0],
+  ];
+  it("a straight span that would cut into the relief is drawn just above it", () => {
+    // supports at 1000 m and 1000 m, a ridge of 1050 m in the middle (exaggeration 1)
+    const ridge = (c: [number, number]) => (Math.abs(c[0] - 8.001) < 0.0003 ? 1050 : 990);
+    const pts = clampToRelief(cs, [1000, 1000], [0, 0], ridge, 1);
+    expect(pts.length).toBeGreaterThan(4);
+    expect(pts[0]).toEqual([8.0, 46.0, 1000, 0]);
+    expect(pts[pts.length - 1]).toEqual([8.002, 46.0, 1000, 0]);
+    for (const [lon, , g, h] of pts) {
+      const drawn = g + h;
+      if (Math.abs(lon - 8.001) < 0.0003) expect(drawn).toBeCloseTo(1051, 6);
+      else expect(drawn).toBeCloseTo(1000, 6); // above the relief: straight, untouched
+    }
+  });
+  it("relief exaggeration: compared in drawn metres, ground kept raw", () => {
+    const pts = clampToRelief(cs, [1000, 1000], [10, 10], () => 2100, 2);
+    for (const [, , g, h] of pts.slice(1, -1)) {
+      expect(g).toBeCloseTo(1050, 6);
+      expect(h).toBe(1);
+    }
+  });
+  it("no relief data: the straight line stays", () => {
+    const pts = clampToRelief(cs, [1000, 1200], [0, 0], () => null, 1);
+    expect(pts[1][2]).toBeGreaterThan(1000);
+    expect(pts[1][3]).toBe(0);
+  });
+  it("ski lifts and lifts without passengers are not offered at a route or as a ride", () => {
+    expect(isSkiLift("t-bar")).toBe(true);
+    expect(isSkiLift("chair_lift")).toBe(false);
+    expect(isRideable({ k: "t-bar" })).toBe(false);
+    expect(isRideable({ k: "cable_car", pub: 0 })).toBe(false);
+    expect(isRideable({ k: "cable_car", oos: 1 })).toBe(false);
+    expect(isRideable({ k: "gondola" })).toBe(true);
+    const ski: LiftRecord = { ...gondola, id: "w9", k: "t-bar", n: "Bügel" };
+    const ix = indexLifts({ ...data, lifts: [gondola, ski] });
+    expect(ix.byId.has("w9")).toBe(true); // still found by id (bubble)
+    expect(liftsNear(ix, 8.0, 46.0, 300).map((n) => n.lift.id)).toEqual(["w1"]);
+  });
+  it("remarks name the source and the doubts", () => {
+    expect(liftRemarks(gondola)).toEqual([]);
+    const r: LiftRecord = { ...gondola, kt: "Luftseilbahn", pub: 0, gs: "swisstopo" };
+    const t = liftRemarks(r).join(" ");
+    expect(t).toContain("Mitfahrt ungeprüft");
+    expect(t).toContain("Art laut swisstopo: Luftseilbahn");
+    expect(t).toContain("swissTLM3D");
+    expect(liftFacts(r).some((f) => f.label === "Hinweis")).toBe(true);
+  });
+});
+
 // node:fs without @types/node (tests only), as in overview.test.ts
 type Fs = { existsSync(p: string): boolean; readFileSync(p: string, enc: string): string };
 const fsName = "node:fs";
@@ -174,5 +231,18 @@ describe("real data", () => {
     // Gornergrat area: the route detail finds lifts near Zermatt
     const near = liftsNear(indexLifts(ld), 7.7486, 46.0237, 300);
     expect(near.length).toBeGreaterThan(0);
+    expect(near.every((n) => isRideable(n.lift))).toBe(true);
+    // ski lifts are in the data (ski layer), cables with swissTLM3D heights have them at both ends
+    expect(ld.lifts.filter((l) => isSkiLift(l.k)).length).toBeGreaterThan(900);
+    const byId = new Map(ld.lifts.map((l) => [l.id, l]));
+    for (const f of ld.geo.features) {
+      if (byId.get(f.properties.id)?.gs !== "swisstopo") continue;
+      const n = f.geometry.coordinates.length;
+      for (const [i, h] of Object.entries(f.properties.h ?? {})) {
+        expect(Number(i)).toBeLessThan(n);
+        expect(h).toBeGreaterThanOrEqual(0);
+        expect(h).toBeLessThanOrEqual(200);
+      }
+    }
   });
 });

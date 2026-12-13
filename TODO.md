@@ -343,9 +343,15 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
       Messung von 1,9 auf 8,5 GB über 18 Fahrten.
 - [ ] Hart wirkender Wechsel zwischen Detailstufen: Überblenden (raster-fade-duration / Symbol-Fade) bewusst
       einstellen, sobald genug Kacheln im Speicher sind.
-- [ ] Seilbahnen vollständig und richtig (Jan, 13.12.: „nicht jede Seilbahn korrekt eingezeichnet“): Abgleich OSM ↔
-      swissTLM3D-Seilbahnen und BAV-Liste, fehlende/falsch verlaufende/falsche Stationen finden und beheben; im
-      Ski-Modus auch Skilifte
+- [x] Seilbahnen vollständig und richtig (Jan, 13.12., DECISIONS Nr. 106): Abgleich OSM ↔ swissTLM3D „Übrige Bahnen“
+      ↔ BAV-Haltestellen (`python -m pipeline.lifts`, Bericht `pipeline/cache/lifts/check.json`); 807 Seilbahnen
+      mit vermessenen Stützen und Seilhöhen, Seil unter Gelände 307 → 15 Bahnen; Skilifte im Ski-Modus (1'160)
+  - [ ] Offen: 4 Bahnen in OSM stillgelegt, in swissTLM3D/BAV in Betrieb (Braunwald Gumenbahn, Seblengrat,
+        Niederschlacht–Hüttenberg; Verbier Savoleyres) – Betreiber prüfen
+  - [ ] Offen: 3 Verläufe weichen > 45 m von swissTLM3D ab (Wixi–Fallboden 74 m, Les Esserts–Les Planards 62 m,
+        Télésiège des Joux) – OSM gezeigt, ungeprüft
+  - [ ] Offen: Info-Fenster der Bahnen kann oben aus der Karte ragen (Station nahe am oberen Rand)
+  - [x] „Offen: Masthöhen fehlen in OSM“ (Nr. 75) erledigt durch swissTLM3D-Seilhöhen
 - [ ] Wege-Engine (Jan, 13.12.): alle begangenen Wege und Pfade in den Bergen finden, auch nicht erfasste; Quellen
       zusammenführen (swissTLM3D, OSM, Landeskarte, SWISSIMAGE-Luftbild, Höhenmodell); erkannte Pfade anders gefärbt
       und als „Schätzung“ mit Sicherheit gekennzeichnet; Untergrund (Fels, Geröll, Wiese, Gletscher), Steilheit, Höhe,

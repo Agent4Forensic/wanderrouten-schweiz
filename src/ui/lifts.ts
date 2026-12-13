@@ -5,7 +5,9 @@
 import { cachedJson, DAY, HOUR } from "../data/apicache";
 import {
   LIFT_KIND_LABEL,
+  isSkiLift,
   liftName,
+  liftRemarks,
   liftsForRoute,
   liftDepartures,
   locationsUrl,
@@ -78,8 +80,23 @@ export function liftBubbleContent(r: LiftRecord, onClose: () => void): HTMLEleme
     row("Bis", stationName(r.st[r.st.length - 1]));
   }
   const dur = plausibleDur(r);
-  row("Fahrzeit", dur != null ? `${nf1.format(dur)} min` : "nicht erfasst", dur == null);
+  if (!isSkiLift(r.k))
+    row("Fahrzeit", dur != null ? `${nf1.format(dur)} min` : "nicht erfasst", dur == null);
   root.append(dl);
+  // check against swissTLM3D / BAV (DECISIONS Nr. 106): source and doubts stay visible
+  const remarks = liftRemarks(r);
+  if (remarks.length) {
+    const ul = el("ul", "lift-remarks");
+    for (const t of remarks) ul.append(el("li", undefined, t));
+    root.append(ul);
+  }
+  if (isSkiLift(r.k)) {
+    // ski lifts are not in the timetable: no request, nothing guessed
+    root.append(
+      el("p", "lift-status lift-status-unknown", "Betrieb ungeprüft (Skilift, kein Fahrplan)"),
+    );
+    return root;
+  }
 
   const status = el("p", "lift-status lift-status-wait", "Betrieb wird geprüft …");
   status.setAttribute("aria-live", "polite");
@@ -124,10 +141,11 @@ async function liftStatus(r: LiftRecord): Promise<LiftStatus> {
 
 export function liftLegendHtml(fromZoom: number): string {
   return `<div class="legend-lifts">
-    <p class="legend-head" id="legend-lifts">Bergbahnen (ab Zoom ${fromZoom}, OSM)</p>
+    <p class="legend-head" id="legend-lifts">Bergbahnen (ab Zoom ${fromZoom}, OSM, geprüft mit swisstopo und BAV)</p>
     <ul class="legend-list legend-styles" aria-labelledby="legend-lifts">
       <li><svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:#2f3b48"/></svg>Seilbahn, Gondel, Sessel (3D: am Seil zwischen Stationen und Masten)</li>
       <li><svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:#2f3b48" stroke-dasharray="7.5 1.8"/></svg>Standseil- und Zahnradbahn</li>
+      <li class="legend-ski-lifts" hidden><svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:#2f3b48;stroke-width:1.2" stroke-dasharray="1 2.5"/></svg>Skilift, Förderband (nur mit „Pisten und Skigebiete“)</li>
       <li><span class="legend-lift-st" aria-hidden="true"></span>Station – klicken für Infos</li>
       <li><svg class="legend-line" viewBox="0 0 32 8" aria-hidden="true"><line x1="2" y1="4" x2="30" y2="4" style="stroke:#0e7490;stroke-width:6;opacity:.45"/></svg>Bahn am Start oder Ziel der gewählten Route</li>
     </ul>

@@ -46,3 +46,5 @@ pipeline/cache/osm/huts_*.json.gz
 pipeline/cache/dem/
 pipeline/cache/wild/
 pipeline/cache/aerial/
+# lifts check: swissTLM3D aerial lifts and BAV stops (pipeline/lifts_ref.py, DECISIONS Nr. 106)
+pipeline/cache/lifts/

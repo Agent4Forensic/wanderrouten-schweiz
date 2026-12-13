@@ -37,6 +37,7 @@ import {
   type TourSegProps,
 } from "../logic/ski";
 import { TRAIL_LAYERS } from "./tactical";
+import { liftHitAt, setSkiLiftsVisible } from "./lifts";
 import "../styles/ski.css";
 
 export type WinterKey = "pistes" | "skitours" | "wildlife";
@@ -400,6 +401,7 @@ export function attachSki(
       );
       if (leg) leg.hidden = !on;
     }
+    setSkiLiftsVisible(shown("pistes")); // ski lifts with the pistes (DECISIONS Nr. 106)
     if (!shown("pistes") && !shown("skitours")) popup?.remove();
     if (map.getLayer("ski-tour-hl"))
       map.setFilter("ski-tour-hl", [
@@ -460,6 +462,8 @@ export function attachSki(
     const area = f ? undefined : areaHit(e.point);
     if (!f && !area) return;
     const at = e.lngLat;
+    // a lift (also a ski lift) opens its own bubble, which is no pop-up: it wins (Nr. 106)
+    if (liftHitAt(e.point)) return;
     // other click targets (route, lift, stop) open their own window first: let them win. A
     // summer trail under a drawn piste or tour piece does not: the winter line lies on top.
     setTimeout(() => {

@@ -6,8 +6,13 @@ on disk, has a known data date and keeps all OSM-derived files on one data state
 
 What is taken (OSM tags, nothing estimated):
 
-* ``aerialway=cable_car|gondola|chair_lift|mixed_lift|funitel`` – ways. Ski drag lifts, goods
-  lifts and zip lines are left out (not transport for hikers).
+* ``aerialway=cable_car|gondola|chair_lift|mixed_lift|funitel`` – ways; ski lifts
+  (``drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet``) too, shown only with the ski layer.
+  Goods lifts, zip lines and disused lifts are read only for the check, never shown.
+* check against swissTLM3D „Übrige Bahnen“ and the BAV stop list (``pipeline/lifts_ref.py``,
+  DECISIONS Nr. 106): surveyed pylons and cable heights, missing and out-of-service lifts,
+  works lifts, kind differences, station names (``merge_reference``; report in
+  ``pipeline/cache/lifts/check.json``).
 * ``railway=funicular`` – ways; consecutive ways of one funicular are joined.
 * rack railways: ``railway=rail|narrow_gauge`` ways with ``rack=*`` (not ``no``), grouped by the
   ``route=railway|train`` relation they belong to (name, operator from there).
@@ -31,12 +36,22 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 
-from .config import DATA, HTTP_CACHE_BULK, OSM_DIR, PBF_FILE, PROFILE_URL
+from .config import CACHE, DATA, HTTP_CACHE_BULK, OSM_DIR, PBF_FILE, PROFILE_URL
 
-LIFTS_VERSION = 1
+CACHE_DIR_LIFTS = CACHE / "lifts"
+
+LIFTS_VERSION = 2
+# raw extract cache format (bump when read_raw keeps more)
+RAW_VERSION = 2
 OUT_FILE = DATA / "lifts.json"
+CHECK_FILE = CACHE_DIR_LIFTS / "check.json"
 
 AERIAL_KINDS = ("cable_car", "gondola", "chair_lift", "mixed_lift", "funitel")
+# surface lifts of ski areas (DECISIONS Nr. 106): only in the ski layer of the app, never in the
+# hiking view; magic carpets (conveyor belts) and rope tows count too, goods lifts and zip lines not
+SKI_KINDS = ("drag_lift", "t-bar", "j-bar", "platter", "rope_tow", "magic_carpet")
+# OSM lifecycle prefixes: a way tagged like this is out of service (kept only for the check report)
+DEAD_PREFIXES = ("disused", "abandoned", "razed", "demolished", "removed", "was")
 KIND_LABEL = {
     "cable_car": "Luftseilbahn",
     "gondola": "Gondelbahn",
@@ -45,6 +60,12 @@ KIND_LABEL = {
     "funitel": "Funitel",
     "funicular": "Standseilbahn",
     "rack": "Zahnradbahn",
+    "drag_lift": "Skilift",
+    "t-bar": "Skilift (Bügel)",
+    "j-bar": "Skilift (Anker)",
+    "platter": "Skilift (Teller)",
+    "rope_tow": "Seillift",
+    "magic_carpet": "Förderband",
 }
 RAIL_STOPS = {"station", "halt", "stop"}
 ROUTE_TYPES = ("railway", "train", "funicular", "aerialway", "light_rail")
@@ -163,8 +184,26 @@ def _rack(tags: dict[str, str]) -> bool:
     return bool(v) and v != "no"
 
 
+def _dead_kind(tags: dict[str, str]) -> str | None:
+    """``"x:<value>"`` for aerial ways that are not shown: lifecycle-prefixed or ``disused=yes``
+    lifts, goods lifts and zip lines (kept in the raw cache so the check can tell "stillgelegt in
+    OSM" from "fehlt in OSM")."""
+    for p in DEAD_PREFIXES:
+        v = tags.get(f"{p}:aerialway")
+        if v and v not in ("station", "pylon"):
+            return f"x:{v}"
+    aw = tags.get("aerialway")
+    if aw in ("goods", "zip_line", "yes", "construction", "proposed"):
+        return f"x:{aw}"
+    if (aw in AERIAL_KINDS + SKI_KINDS) and (
+        tags.get("disused") == "yes" or tags.get("abandoned") == "yes"
+    ):
+        return f"x:{aw}"
+    return None
+
+
 def _lift_kind(tags: dict[str, str]) -> str | None:
-    if tags.get("aerialway") in AERIAL_KINDS:
+    if tags.get("aerialway") in AERIAL_KINDS + SKI_KINDS:
         return tags["aerialway"]
     if tags.get("railway") == "funicular":
         return "funicular"
@@ -183,7 +222,8 @@ def read_raw(path=PBF_FILE) -> dict:
     stations or pylons, station areas, and route relations with their way members."""
     import osmium
 
-    flt = osmium.filter.KeyFilter("aerialway", "railway", "route", "public_transport")
+    flt = osmium.filter.KeyFilter("aerialway", "railway", "route", "public_transport",
+                                  *(f"{p}:aerialway" for p in DEAD_PREFIXES))
     fp = osmium.FileProcessor(str(path)).with_locations().with_filter(flt)
     nodes: dict[int, dict] = {}
     ways: list[dict] = []
@@ -205,6 +245,9 @@ def read_raw(path=PBF_FILE) -> dict:
                     continue
         elif obj.is_way():
             kind = _lift_kind(tags)
+            dead = _dead_kind(tags)
+            if dead:  # disused/abandoned lift or goods lift: for the check report only
+                kind = dead
             if kind is None and tags.get("aerialway") != "station":
                 continue
             try:
@@ -230,7 +273,7 @@ def read_raw(path=PBF_FILE) -> dict:
 
 
 def cached_raw(checksum: str) -> dict:
-    path = OSM_DIR / f"lifts_{checksum[:12]}_v{LIFTS_VERSION}.json.gz"
+    path = OSM_DIR / f"lifts_{checksum[:12]}_v{RAW_VERSION}.json.gz"
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8") as f:
             raw = json.load(f)
@@ -259,6 +302,7 @@ class Station:
     ele: float | None = None
     ele_src: str | None = None  # "osm" | "swisstopo"
     osm: str | None = None
+    name_src: str | None = None  # None = OSM; "bav" = name of the BAV stop ≤ 80 m away
 
 
 @dataclass
@@ -273,6 +317,15 @@ class Lift:
     tunnels: list[bool] = field(default_factory=list)
     stations: list[Station] = field(default_factory=list)
     rel: int | None = None  # OSM relation the name/operator came from (railway lines)
+    # --- check against swissTLM3D / BAV (DECISIONS Nr. 106) ---
+    src: str = "osm"  # "osm" | "swisstopo" (lift missing in OSM, taken from swissTLM3D)
+    gs: str | None = None  # "swisstopo": supports and cable heights from swissTLM3D
+    # per line: vertex index → (TLM vertex, cable height m ü. M.) – turned into heights above ground
+    tlm_z: list[dict[int, tuple[Coord, float]]] = field(default_factory=list)
+    tlm_kind: str | None = None  # TLM OBJEKTART when it does not fit the OSM kind
+    public: bool | None = None  # False: works/goods lift per swissTLM3D and no BAV stop
+    oos: bool = False  # out of service per swissTLM3D (OSM still maps it in use)
+    note: str | None = None  # how the lift got into the data when not plainly from OSM
 
 
 def components(ways: list[dict]) -> list[list[dict]]:
@@ -330,6 +383,8 @@ def _nearest_name(c: Coord, cands: list[tuple[Coord, dict]], radius: float) -> s
 
 def _usable(w: dict) -> bool:
     t = w["t"]
+    if str(w["kind"]).startswith("x:"):
+        return False
     if t.get("disused") == "yes" or t.get("abandoned") or t.get("razed"):
         return False
     # depot and siding tracks of rack railways are not part of the line
@@ -354,7 +409,7 @@ def build_lifts(raw: dict) -> list[Lift]:
     lifts: list[Lift] = []
     # aerial lifts: one lift per way (each section of a lift is its own way in OSM)
     for w in ways:
-        if w["kind"] in AERIAL_KINDS:
+        if w["kind"] in AERIAL_KINDS + SKI_KINDS:
             lifts.append(_aerial_lift(w, nodes, rel_of.get(w["id"], []), cands))
 
     # funiculars: connected ways (passing loop, bridges) form one funicular
@@ -492,6 +547,312 @@ def _rail_lift(kind: str, ws: list[dict], nodes: dict, rels: list[dict], cands: 
 
 
 # ---------------------------------------------------------------------------------------------
+# 2b. check against swissTLM3D and the BAV stop list, merge (DECISIONS Nr. 106)
+# ---------------------------------------------------------------------------------------------
+
+# TLM classes that can be the same cable as an OSM passenger lift / an OSM ski lift
+TLM_FOR_AERIAL = ("Luftseilbahn", "Gondelbahn", "Sesselbahn", "Transportseil")
+TLM_FOR_SKI = ("Skilift",)
+# OSM line must lie this much along the TLM line(s), and both ends near a TLM vertex, to take the
+# supports and cable heights from swissTLM3D
+GEOM_SHARE = 0.9
+END_TOL_M = 45.0  # station buildings of large gondolas are 40–60 m long
+# a TLM vertex counts as a support of the OSM line within this distance of it
+SUPPORT_TOL_M = 25.0
+# a TLM line counts as already mapped in OSM above this share near any OSM lift line
+MAPPED_SHARE = 0.3
+# BAV stop of the lift's means of transport near an end (metres)
+BAV_STOP_M = 100.0
+BAV_NAME_M = 80.0
+# a TLM lift not in OSM is not added if one of its ends lies this close to an OSM lift TLM lacks
+REPLACED_M = 100.0
+# plausible cable height above ground at a support (m): TLM minus height model outside → not used
+H_MIN, H_MAX = -3.0, 200.0
+OOS_NAME = re.compile(r"hors[ -]service|ausser betrieb|stillgelegt|désaffect|abandon", re.IGNORECASE)
+BAV_MODES = {"funicular": {"Standseilbahn"}, "rack": {"Zahnradbahn"}}
+BAV_MODES.update({k: {"Kabinenbahn", "Sesselbahn"} for k in AERIAL_KINDS})
+
+
+@dataclass
+class RefReport:
+    """Counts and examples of the check (printed and written to ``lifts-check.json``)."""
+
+    counts: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    examples: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+
+    def add(self, key: str, text: str | None = None) -> None:
+        self.counts[key] += 1
+        if text and len(self.examples[key]) < 40:
+            self.examples[key].append(text)
+
+
+def _lname(lf: Lift) -> str:
+    return f"{lf.tags.get('name') or '(ohne Namen)'} [{lf.osm[0] if lf.osm else lf.id}]"
+
+
+def _bav_near(stops: list, c: Coord, modes: set[str], radius: float) -> list:
+    from .lifts_ref import stops_near
+
+    return stops_near(stops, c, radius, modes)
+
+
+def tlm_supports(
+    line: list[Coord], mids: set[int], tlms: list, others: list[list[Coord]] | None = None
+) -> tuple[list[Coord], dict[int, tuple[Coord, float]], set[int]] | None:
+    """New vertex list of an OSM aerial line with the supports of the matching TLM line(s).
+
+    Keeps the OSM ends and intermediate stations; takes every TLM vertex within
+    ``SUPPORT_TOL_M`` of the line strictly between the ends as a support at its surveyed position.
+    A TLM vertex next to an OSM end or station gives that point its cable height. Returns the new
+    line, vertex index → (TLM vertex, cable height) and the indices of the stations kept; None if
+    the ends do not meet a TLM vertex (then the lines are not the same lift section). A TLM vertex
+    nearer to one of ``others`` (OSM lifts running alongside) belongs to that lift."""
+    from .lifts_ref import line_dist_m, line_length_m, seg_dist_m
+
+    verts = [(c, z) for t in tlms for c, z in zip(t.c, t.z, strict=True)]
+    if not verts:
+        return None
+    # position along the OSM line (m) of a point near it
+    cum = [0.0]
+    for a, b in itertools.pairwise(line):
+        cum.append(cum[-1] + dist_m(a, b))
+    total = cum[-1]
+
+    def along(p: Coord) -> float:
+        best = (math.inf, 0.0)
+        for i, (a, b) in enumerate(itertools.pairwise(line)):
+            d, t = seg_dist_m(p, a, b)
+            if d < best[0]:
+                best = (d, cum[i] + t * (cum[i + 1] - cum[i]))
+        return best[1]
+
+    keep = [0, len(line) - 1, *sorted(mids)]
+    fixed = {i: (along(line[i]) if 0 < i < len(line) - 1 else (0.0 if i == 0 else total), line[i])
+             for i in keep}
+    zat: dict[int, tuple[Coord, float]] = {}
+    for i, (_, c) in fixed.items():
+        near = min(verts, key=lambda v: dist_m(v[0], c))
+        if dist_m(near[0], c) <= END_TOL_M:
+            zat[i] = near
+        elif i in (0, len(line) - 1):
+            return None
+    pts: list[tuple[float, Coord, tuple[Coord, float] | None, bool]] = [
+        (pos, c, zat.get(i), i in mids) for i, (pos, c) in fixed.items()]
+    used = {id(v) for v in zat.values()}
+    for v in verts:
+        d = line_dist_m(v[0], line)
+        if id(v) in used or d > SUPPORT_TOL_M:
+            continue
+        if others and any(line_dist_m(v[0], o) < d for o in others):
+            continue
+        pos = along(v[0])
+        if pos <= END_TOL_M / 2 or pos >= total - END_TOL_M / 2:
+            continue
+        if any(abs(pos - f[0]) < END_TOL_M and f[3] for f in pts):
+            continue  # next to an intermediate station: that station is the support
+        pts.append((pos, v[0], v, False))
+    pts.sort(key=lambda t: t[0])
+    # identical TLM vertices of two adjoining TLM lines appear once
+    out: list[tuple[float, Coord, tuple[Coord, float] | None, bool]] = []
+    for t in pts:
+        if out and dist_m(out[-1][1], t[1]) < 1.0:
+            continue
+        out.append(t)
+    new_line = [c for _, c, _, _ in out]
+    z = {i: t[2] for i, t in enumerate(out) if t[2] is not None}
+    new_mids = {i for i, t in enumerate(out) if t[3]}
+    if line_length_m(new_line) < 0.5 * total:
+        return None
+    return new_line, z, new_mids
+
+
+def merge_reference(lifts: list[Lift], raw: dict, tlm: list, bav: list,
+                    in_ch=lambda c: True) -> RefReport:
+    """Check the OSM lifts against swissTLM3D and the BAV stops and merge in place.
+
+    * OSM aerial lift matching a TLM line (``GEOM_SHARE``, ends ≤ ``END_TOL_M`` from TLM vertices):
+      supports at the surveyed TLM positions, cable heights from TLM (turned into heights above
+      the ground in ``assign_heights``). Otherwise OSM stays and the difference is reported.
+    * Class differs (e.g. OSM chair lift, TLM Luftseilbahn): OSM kind kept, TLM class shown.
+    * Only works/goods cable in TLM and no BAV stop at an end: ``public=False``.
+    * Out of service in TLM and no BAV stop, or "hors service" in the OSM name: dropped.
+    * TLM passenger or ski lift in service with nothing in OSM near it (inside CH): added from TLM.
+      Where OSM maps a disused lift there, nothing is added (conflict, reported).
+    * OSM goods cable with a TLM passenger class and a BAV cable car stop at an end: added.
+    * Unnamed station ends: the BAV stop name ≤ ``BAV_NAME_M`` (same means of transport).
+    """
+    from .lifts_ref import TLM_COMPAT, TLM_KIND, coverage, match_lines, max_offset_m
+
+    rep = RefReport()
+    aerial = [lf for lf in lifts if lf.kind in AERIAL_KINDS + SKI_KINDS]
+    tlm_use = [t for t in tlm if t.art in TLM_FOR_AERIAL + TLM_FOR_SKI]
+    res = match_lines([lf.lines[0] for lf in aerial], [t.c for t in tlm_use])
+    by_lift: dict[int, list] = defaultdict(list)
+    for m in res.pairs:
+        lf = aerial[m.osm]
+        t = tlm_use[m.tlm]
+        if (lf.kind in SKI_KINDS) == (t.art in TLM_FOR_SKI):
+            by_lift[m.osm].append((m, t))
+    drop: set[str] = set()
+    new_osm: list[list[Coord]] = []  # OSM lifts swissTLM3D does not know (yet): new or rebuilt
+    from .lifts_ref import LineIndex, bbox
+
+    aix = LineIndex([lf.lines[0] for lf in aerial], pad_m=SUPPORT_TOL_M)
+    for i, lf in enumerate(aerial):
+        ms = by_lift.get(i, [])
+        ski = lf.kind in SKI_KINDS
+        if not ms:
+            rep.add("ski_ohne_tlm" if ski else "osm_ohne_tlm", _lname(lf))
+            if not ski:
+                new_osm.append(lf.lines[0])
+            continue
+        _best_m, best = max(ms, key=lambda mt: min(mt[0].cov_osm, mt[0].cov_tlm))
+        ends = [lf.stations[0].c, lf.stations[-1].c] if lf.stations else []
+        bav_here = [s for c in ends for _, s in _bav_near(bav, c, BAV_MODES.get(lf.kind, set()),
+                                                          BAV_STOP_M)]
+        if not ski:
+            if OOS_NAME.search(lf.tags.get("name", "")):
+                drop.add(lf.id)
+                rep.add("stillgelegt_name", _lname(lf))
+                continue
+            if best.out_of_service and not bav_here:
+                drop.add(lf.id)
+                rep.add("stillgelegt_tlm", f"{_lname(lf)} – swissTLM3D: {best.art} „{best.name}“ "
+                                           "ausser Betrieb, keine BAV-Haltestelle")
+                continue
+            if best.out_of_service:
+                lf.oos = True
+                rep.add("ausser_betrieb_tlm_aber_bav", _lname(lf))
+            if best.art in TLM_COMPAT and lf.kind not in TLM_COMPAT[best.art]:
+                lf.tlm_kind = best.art
+                rep.add("typ", f"{_lname(lf)}: OSM {lf.kind}, swissTLM3D {best.art}")
+            if all(t.service or t.art == "Transportseil" for _, t in ms) and not bav_here:
+                lf.public = False
+                rep.add("nicht_oeffentlich", f"{_lname(lf)} – swissTLM3D: {best.art}"
+                                             f"{' (Betriebsbahn)' if best.service else ''}")
+        tl = [t for _, t in ms]
+        cov = coverage(lf.lines[0], [t.c for t in tl], 25.0)
+        if ski:
+            rep.add("ski_mit_tlm")
+            continue
+        line = lf.lines[0]
+        mids = _station_idx(lf, line) - {0, len(line) - 1}
+        others = [aerial[k].lines[0] for k in aix.near(bbox(line, SUPPORT_TOL_M)) if k != i
+                  and aerial[k].kind not in SKI_KINDS]
+        got = tlm_supports(line, mids, tl, others) if cov >= GEOM_SHARE else None
+        if got is None:
+            off = max(min(dist_m(e, v) for t in tl for v in t.c) for e in (line[0], line[-1]))
+            rep.add("geometrie_abweichend",
+                    f"{_lname(lf)}: {cov:.0%} am swissTLM3D-Verlauf, Endpunkt bis {off:.0f} m, "
+                    f"Abweichung bis {max_offset_m(line, tl[0].c):.0f} m – OSM bleibt")
+            continue
+        new_line, zat, new_mids = got
+        old_py = len(lf.supports[0]) - 2
+        lf.lines[0] = new_line
+        lf.supports[0] = {k: None for k in range(len(new_line))
+                          if k in (0, len(new_line) - 1) or k in new_mids or k in zat}
+        # intermediate stations keep their place; pylons are now the TLM supports
+        lf.tlm_z = [zat]
+        lf.gs = "swisstopo"
+        rep.add("stuetzen_tlm")
+        if len(lf.supports[0]) - 2 > old_py:
+            rep.add("mehr_stuetzen", f"{_lname(lf)}: {old_py} → {len(lf.supports[0]) - 2}")
+    # dropped lifts still count as mapped below (OSM knows them, they are just not shown)
+    gone = [lf.lines[0] for lf in lifts if lf.id in drop]
+    lifts[:] = [lf for lf in lifts if lf.id not in drop]
+
+    # TLM lifts not in OSM: first the lifts shown, then the ways OSM maps as disused/goods/zip line
+    shown = [lf.lines[0] for lf in lifts if lf.kind in AERIAL_KINDS + SKI_KINDS] + gone
+    osm_dead = [w for w in raw["ways"] if str(w["kind"]).startswith("x:")]
+    ix = LineIndex(shown, pad_m=25.0)
+    dix = LineIndex([w["c"] for w in osm_dead], pad_m=25.0)
+    added: set[int] = set()
+    for t in tlm:
+        kind = TLM_KIND.get(t.art)
+        if kind is None or t.out_of_service:
+            continue
+        near = [shown[k] for k in ix.near(bbox(t.c, 25.0))]
+        if near and coverage(t.c, near, 25.0) >= MAPPED_SHARE:
+            continue
+        dead = sorted(((coverage(t.c, [osm_dead[k]["c"]], 25.0), osm_dead[k])
+                       for k in dix.near(bbox(t.c, 25.0))), key=lambda x: -x[0])
+        dead = [w for cv, w in dead if cv >= MAPPED_SHARE]
+        if dead:
+            if any(w["id"] in added for w in dead):
+                continue
+            w = dead[0]
+            # BAV cable car stops at both ends: a passenger lift (one end could be the stop of
+            # another lift starting at the same place)
+            at = [_bav_near(bav, c, {"Kabinenbahn"}, BAV_STOP_M) for c in (w["c"][0], w["c"][-1])]
+            stops = [s for near in at for _, s in near] if all(at) else []
+            if w["kind"] == "x:goods" and t.art in ("Luftseilbahn", "Gondelbahn") and stops:
+                lf = _aerial_lift({**w, "kind": "cable_car"}, raw["nodes"], [], [])
+                lf.note = ("in OSM als Materialseilbahn erfasst; swissTLM3D Luftseilbahn und "
+                           f"BAV-Haltestelle „{stops[0].name}“ – als Personenbahn gezeigt")
+                lifts.append(lf)
+                added.add(w["id"])
+                rep.add("osm_material_aber_bav", f"{_lname(lf)} – swissTLM3D {t.art} "
+                                                  f"„{t.name}“, BAV „{stops[0].name}“")
+            elif not t.service and t.art != "Skilift":
+                rep.add("konflikt_osm_stillgelegt",
+                        f"swissTLM3D {t.art} „{t.name or 'ohne Namen'}“ in Betrieb, OSM: "
+                        + ", ".join(f"{x['kind'][2:]} „{x['t'].get('name', '')}“ way/{x['id']}"
+                                    for x in dead[:2]))
+            continue
+        if t.service:
+            continue  # works lift not in OSM: not added (no passengers known)
+        # a station shared with an OSM lift that swissTLM3D lacks: most likely the TLM lift was
+        # replaced by that newer one (e.g. Greppon Blanc 3 → Les Chottes–La Meina–Greppon Blanc)
+        if any(dist_m(e, v) <= REPLACED_M for e in (t.c[0], t.c[-1]) for ln in new_osm for v in ln):
+            rep.add("tlm_vermutlich_ersetzt", f"{t.art} „{t.name or 'ohne Namen'}“ "
+                                              f"({t.c[0][1]:.4f}, {t.c[0][0]:.4f})")
+            continue
+        if not in_ch(t.c[0]) or not in_ch(t.c[-1]):
+            rep.add("tlm_ausserhalb_ch", f"{t.art} „{t.name or 'ohne Namen'}“")
+            continue
+        lf = _tlm_lift(t, kind, bav)
+        lifts.append(lf)
+        rep.add("ergaenzt_aus_tlm", f"{t.art} „{t.name or 'ohne Namen'}“ ({lf.id}, "
+                                    f"{t.c[0][1]:.4f}, {t.c[0][0]:.4f})")
+
+    # station names from the BAV list
+    for lf in lifts:
+        modes = BAV_MODES.get(lf.kind)
+        if not modes:
+            continue
+        for st in lf.stations:
+            if st.name:
+                continue
+            near = _bav_near(bav, st.c, modes, BAV_NAME_M)
+            if near:
+                st.name, st.name_src = near[0][1].name, "bav"
+                rep.add("stationsname_bav", f"{_lname(lf)}: „{st.name}“")
+    return rep
+
+
+def _tlm_lift(t, kind: str, bav: list) -> Lift:
+    """A lift that is in swissTLM3D but not in OSM: TLM line, all inner vertices supports."""
+    cs = list(t.c)
+    stations = []
+    for c in (cs[0], cs[-1]):
+        near = _bav_near(bav, c, BAV_MODES.get(kind, {"Kabinenbahn", "Sesselbahn"}), BAV_NAME_M)
+        st = Station(near[0][1].name if near else None, c)
+        if near:
+            st.name_src = "bav"
+        stations.append(st)
+    tags = {"name": t.name} if t.name else {}
+    lf = Lift(f"t{t.uuid.replace('-', '')[:10].lower()}", kind, tags, [cs], [],
+              [{i: None for i in range(len(cs))}] if kind in AERIAL_KINDS else [{0: None, len(cs) - 1: None}],
+              [False], stations)
+    lf.src = "swisstopo"
+    if kind in AERIAL_KINDS:
+        lf.gs = "swisstopo"
+        lf.tlm_z = [{i: (c, z) for i, (c, z) in enumerate(zip(t.c, t.z, strict=True))}]
+    lf.note = "nicht in OpenStreetMap, aus swissTLM3D (swisstopo) ergänzt"
+    return lf
+
+
+# ---------------------------------------------------------------------------------------------
 # 3. heights and output
 # ---------------------------------------------------------------------------------------------
 
@@ -556,11 +917,25 @@ def lift_record(lf: Lift) -> dict[str, Any]:
         put("rack", t["rack"])
     put("len", round(sum(line_length_m(ln) for ln in lf.lines)))
     # link target: the line relation if the name came from one, else the (first) way
-    put("osm", f"relation/{lf.rel}" if lf.rel else lf.osm[0])
+    if lf.osm:
+        put("osm", f"relation/{lf.rel}" if lf.rel else lf.osm[0])
     if lf.tags.get("access") in ("private", "no"):
         put("priv", 1)
+    # check against swissTLM3D / BAV (DECISIONS Nr. 106)
+    if lf.src != "osm":
+        put("src", lf.src)
+    if lf.gs:
+        put("gs", lf.gs)
+    if lf.tlm_kind:
+        put("kt", lf.tlm_kind)
+    if lf.public is False:
+        put("pub", 0)
+    if lf.oos:
+        put("oos", 1)
+    if lf.note:
+        put("note", lf.note)
     put("st", [
-        {k: v for k, v in (("n", s.name), ("c", _r(s.c)),
+        {k: v for k, v in (("n", s.name), ("ns", s.name_src), ("c", _r(s.c)),
                            ("z", round(s.ele) if s.ele is not None else None),
                            ("zs", s.ele_src), ("osm", s.osm)) if v is not None}
         for s in lf.stations
@@ -599,16 +974,28 @@ def _station_idx(lf: Lift, line: list[Coord]) -> set[int]:
 
 
 def assign_heights(lifts: list[Lift], heights_fn=fetch_heights) -> int:
-    """Fill missing station heights from the height model; returns how many were looked up."""
+    """Fill missing station heights from the height model; returns how many were looked up.
+
+    In the same request: the ground under each swissTLM3D support, so that the surveyed cable
+    height becomes a height above the ground (``supports``), which the app adds to its relief.
+    A value outside ``H_MIN``…``H_MAX`` (TLM and height model disagree) is left out."""
     todo = [s for lf in lifts for s in lf.stations if s.ele is None]
-    if not todo:
+    sup = [(lf, li, i, c, z) for lf in lifts for li, zat in enumerate(lf.tlm_z)
+           for i, (c, z) in sorted(zat.items())]
+    if not todo and not sup:
         return 0
-    hs = heights_fn([s.c for s in todo])
+    hs = heights_fn([s.c for s in todo] + [t[3] for t in sup])
     n = 0
-    for s, h in zip(todo, hs, strict=True):
+    for s, h in zip(todo, hs[: len(todo)], strict=True):
         if h is not None:
             s.ele, s.ele_src = h, "swisstopo"
             n += 1
+    for (lf, li, i, _, z), g in zip(sup, hs[len(todo):], strict=True):
+        if g is None:
+            continue
+        h = z - g
+        if H_MIN <= h <= H_MAX:
+            lf.supports[li][i] = round(max(0.0, h), 1)
     return n
 
 
@@ -621,6 +1008,8 @@ def build_output(lifts: list[Lift], data_date: str | None, retrieved: str) -> di
             "osm": "OpenStreetMap-Mitwirkende, ODbL 1.0 (Geofabrik-Auszug Schweiz)",
             "osm_date": data_date,
             "heights": "Stationshöhen: OSM ele, sonst swisstopo Höhenmodell (swissALTI3D/DHM25)",
+            "tlm": "swissTLM3D Übrige Bahnen (swisstopo OGD): Stützen, Seilhöhen, fehlende Bahnen",
+            "bav": "öV-Haltestellen Bundesamt für Verkehr BAV (O-BY): Stationsnamen, Betrieb",
             "retrieved": retrieved,
         },
         "kinds": KIND_LABEL,
@@ -632,10 +1021,20 @@ def build_output(lifts: list[Lift], data_date: str | None, retrieved: str) -> di
 def main() -> None:
     import datetime as dt
 
+    from . import lifts_ref
     from .osm_extract import pbf_checksum, pbf_timestamp
 
     raw = cached_raw(pbf_checksum())
     lifts = build_lifts(raw)
+    lifts_ref.fetch_tlm()
+    lifts_ref.fetch_bav()
+    rep = merge_reference(lifts, raw, lifts_ref.load_tlm(), lifts_ref.load_bav(),
+                          lifts_ref.in_switzerland)
+    for k in sorted(rep.counts):
+        print(f"  Abgleich {k}: {rep.counts[k]}")
+    CHECK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CHECK_FILE.write_text(json.dumps({"counts": rep.counts, "examples": rep.examples},
+                                     ensure_ascii=False, indent=1), encoding="utf-8")
     n = assign_heights(lifts)
     out = build_output(lifts, pbf_timestamp() or None, dt.date.today().isoformat())
     OUT_FILE.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

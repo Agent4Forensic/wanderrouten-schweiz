@@ -8,8 +8,17 @@
 import type { Route } from "../types";
 import { fmtMin, outOfSeason, parseOpeningHours, spansOn, spansText } from "./openinghours";
 
+export type SkiLiftKind = "drag_lift" | "t-bar" | "j-bar" | "platter" | "rope_tow" | "magic_carpet";
+
 export type LiftKind =
-  "cable_car" | "gondola" | "chair_lift" | "mixed_lift" | "funitel" | "funicular" | "rack";
+  | "cable_car"
+  | "gondola"
+  | "chair_lift"
+  | "mixed_lift"
+  | "funitel"
+  | "funicular"
+  | "rack"
+  | SkiLiftKind;
 
 export const LIFT_KIND_LABEL: Record<LiftKind, string> = {
   cable_car: "Luftseilbahn",
@@ -19,7 +28,34 @@ export const LIFT_KIND_LABEL: Record<LiftKind, string> = {
   funitel: "Funitel",
   funicular: "Standseilbahn",
   rack: "Zahnradbahn",
+  drag_lift: "Skilift",
+  "t-bar": "Skilift (Bügel)",
+  "j-bar": "Skilift (Anker)",
+  platter: "Skilift (Teller)",
+  rope_tow: "Seillift",
+  magic_carpet: "Förderband",
 };
+
+/**
+ * Surface lifts of ski areas (DECISIONS Nr. 106): drawn only with the ski layer ("Pisten und
+ * Skigebiete"), on the ground, never offered as a ride or as a lift at a hiking route.
+ */
+export const SKI_KINDS: ReadonlySet<LiftKind> = new Set<LiftKind>([
+  "drag_lift",
+  "t-bar",
+  "j-bar",
+  "platter",
+  "rope_tow",
+  "magic_carpet",
+]);
+export const isSkiLift = (k: LiftKind): boolean => SKI_KINDS.has(k);
+
+/**
+ * A lift a hiker can plan with: not a ski lift, not out of service per swisstopo, not a works or
+ * goods lift without a public stop (`pub: 0`). Private lifts (OSM access) are left out by the caller.
+ */
+export const isRideable = (r: Pick<LiftRecord, "k" | "oos" | "pub">): boolean =>
+  !isSkiLift(r.k) && !r.oos && r.pub !== 0;
 
 /** Kinds that hang on a cable (drawn in the air in 3D); the others run on rails on the ground. */
 export const AERIAL: ReadonlySet<LiftKind> = new Set([
@@ -39,6 +75,8 @@ export interface LiftStation {
   z?: number;
   zs?: "osm" | "swisstopo";
   osm?: string;
+  /** "bav": name of the official stop (BAV list) nearby, OSM had none */
+  ns?: "bav";
 }
 
 export interface LiftRecord {
@@ -65,6 +103,18 @@ export interface LiftRecord {
   osm: string;
   /** access=private|no in OSM */
   priv?: 1;
+  /** "swisstopo": lift missing in OSM, taken from swissTLM3D (DECISIONS Nr. 106) */
+  src?: "swisstopo";
+  /** "swisstopo": pylons and cable heights from swissTLM3D */
+  gs?: "swisstopo";
+  /** swissTLM3D class when it does not fit the OSM kind (e.g. "Luftseilbahn") */
+  kt?: string;
+  /** 0: works or goods lift per swissTLM3D, no public stop in the BAV list */
+  pub?: 0;
+  /** out of service per swissTLM3D, but OSM and the BAV list still have it */
+  oos?: 1;
+  /** how the lift got into the data when not plainly from OSM */
+  note?: string;
   st: LiftStation[];
 }
 
@@ -76,7 +126,10 @@ export interface LiftLineProps {
   py?: number[];
   /** vertex indices of intermediate stations (aerial lifts) */
   ms?: number[];
-  /** pylon height by vertex index, only where OSM has `height` */
+  /**
+   * height of the cable above the ground by vertex index (m): OSM `height` of a pylon, or with
+   * `gs: "swisstopo"` the swissTLM3D cable height minus the swisstopo height model (also at the ends)
+   */
   h?: Record<string, number>;
 }
 
@@ -84,7 +137,14 @@ export type LiftLine = GeoJSON.Feature<GeoJSON.LineString, LiftLineProps>;
 
 export interface LiftsData {
   version: number;
-  source: { osm: string; osm_date: string | null; heights: string; retrieved: string };
+  source: {
+    osm: string;
+    osm_date: string | null;
+    heights: string;
+    retrieved: string;
+    tlm?: string;
+    bav?: string;
+  };
   lifts: LiftRecord[];
   geo: { type: "FeatureCollection"; features: LiftLine[] };
 }
@@ -93,7 +153,7 @@ export function isLiftsData(d: unknown): d is LiftsData {
   const o = d as Partial<LiftsData> | null;
   return (
     !!o &&
-    o.version === 1 &&
+    o.version === 2 &&
     Array.isArray(o.lifts) &&
     !!o.geo &&
     Array.isArray(o.geo.features) &&
@@ -102,9 +162,24 @@ export function isLiftsData(d: unknown): d is LiftsData {
 }
 
 export const liftName = (r: LiftRecord): string =>
-  r.n ?? `${LIFT_KIND_LABEL[r.k] ?? "Bahn"} (ohne Namen in OSM)`;
+  r.n ??
+  `${LIFT_KIND_LABEL[r.k] ?? "Bahn"} (ohne Namen in ${r.src === "swisstopo" ? "swissTLM3D" : "OSM"})`;
 
 export const stationName = (s: LiftStation): string => s.n ?? "Station ohne Namen in OSM";
+
+/** Remarks from the check against swissTLM3D and the BAV list (DECISIONS Nr. 106), for the info window. */
+export function liftRemarks(r: LiftRecord): string[] {
+  const out: string[] = [];
+  if (r.oos) out.push("Laut swisstopo ausser Betrieb – Betrieb ungeprüft.");
+  if (r.pub === 0)
+    out.push(
+      "Laut swisstopo Betriebs- oder Materialbahn, keine Fahrplan-Haltestelle (BAV) – Mitfahrt ungeprüft.",
+    );
+  if (r.kt) out.push(`Art laut swisstopo: ${r.kt}.`);
+  if (r.note) out.push(r.note.charAt(0).toUpperCase() + r.note.slice(1) + ".");
+  if (r.gs === "swisstopo") out.push("Masten und Seilhöhe: swissTLM3D (swisstopo).");
+  return out;
+}
 
 /** Valley and top station by height (needs two stations with a known, different height). */
 export function valleyTop(
@@ -169,6 +244,49 @@ export function cableHeights(
   return z;
 }
 
+/** sample step (m) along a cable when checking it against the relief */
+export const CLAMP_STEP_M = 25;
+/** clearance (m) of a cable drawn at the relief where the straight span would cut into it */
+export const CLAMP_CLEAR_M = 1;
+
+/**
+ * Cable points for drawing: every vertex, plus samples every `CLAMP_STEP_M` between them. A sample
+ * whose straight-line height (`g·ex + h`) lies below the drawn relief (`terrain`, exaggerated like
+ * `map.queryTerrainElevation`) is lifted to the relief plus `CLAMP_CLEAR_M` – a real cable cannot
+ * run through rock, and this is the lowest place it can be. Returns [lon, lat, ground (raw), h].
+ * Samples without relief data keep the straight line.
+ */
+export function clampToRelief(
+  coords: [number, number][],
+  gz: number[],
+  hz: number[],
+  terrain: (c: [number, number]) => number | null | undefined,
+  ex: number,
+  step = CLAMP_STEP_M,
+): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (let i = 0; i < coords.length; i++) {
+    out.push([coords[i][0], coords[i][1], gz[i], hz[i]]);
+    if (i + 1 >= coords.length) break;
+    const a = coords[i];
+    const b = coords[i + 1];
+    const n = Math.min(80, Math.floor(distM(a, b) / step));
+    for (let k = 1; k < n; k++) {
+      const t = k / n;
+      const c: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      let g = gz[i] + (gz[i + 1] - gz[i]) * t;
+      let h = hz[i] + (hz[i + 1] - hz[i]) * t;
+      const r = terrain(c);
+      if (r != null && r !== 0 && Number.isFinite(r) && g * ex + h < r + CLAMP_CLEAR_M) {
+        g = r / ex;
+        h = CLAMP_CLEAR_M;
+      }
+      out.push([c[0], c[1], g, h]);
+    }
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------
 // stations near a place
 // ------------------------------------------------------------------------------------------
@@ -188,6 +306,8 @@ export function indexLifts(data: LiftsData): LiftIndex {
   const cells = new Map<string, { lift: LiftRecord; si: number }[]>();
   for (const lift of data.lifts) {
     byId.set(lift.id, lift);
+    // ski lifts and lifts without passengers are not offered at a hiking route
+    if (!isRideable(lift)) continue;
     lift.st.forEach((s, si) => {
       const k = cellKey(s.c[0], s.c[1]);
       let list = cells.get(k);
@@ -307,6 +427,7 @@ export function liftFacts(r: LiftRecord): Fact[] {
   }
   add("Betriebszeiten", r.oh ? `${r.oh} (Angabe OSM)` : null, "ungeprüft");
   if (r.priv) add("Zugang", "privat (laut OSM)");
+  for (const t of liftRemarks(r)) add("Hinweis", t);
   return out.filter((f) => f.label || f.value);
 }
 

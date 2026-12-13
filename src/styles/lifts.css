@@ -260,3 +260,16 @@
     color: #c9c7bf;
   }
 }
+
+/* remarks from the check against swissTLM3D / BAV (DECISIONS Nr. 106) */
+.lift-remarks {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted, #5b6470);
+}
+.lift-remarks li + li {
+  margin-top: 0.15rem;
+}

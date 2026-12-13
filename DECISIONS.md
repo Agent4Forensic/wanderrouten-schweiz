@@ -2221,6 +2221,52 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
   0,041 ms lesen + 0,133 ms entpacken, Release 0,041 + 0,122 ms je Kachel – praktisch gleich. Der Debug-Build ist
   nicht die Ursache des Ruckelns; Jan nutzt trotzdem den Release-Build.
 
+106. **Seilbahnen geprüft gegen swisstopo und BAV, Skilifte im Ski-Modus** (Jan, 13.12.: „Und dann scheint auch noch
+    nicht jede Seilbahn korrekt eingezeichnet zu sein. Das bitte auch nochmal korrigieren.“)
+    - **Quellen:** OSM bleibt Grundlage (Nr. 75). Neu zum Abgleich: swissTLM3D „Übrige Bahnen“
+      (`TLM_OEV/swissTLM3D_TLM_UEBRIGE_BAHN`, Stand 2026-02, nur diese Shapefile-Teile per HTTP-Range aus dem
+      vollen TLM-ZIP, ≈ 0,6 MB, Helfer aus `pipeline/tlmfull.py`) und BAV „Haltestellen des öV“ (DiDok-3, Stand
+      08.12.2026, `Betriebspunkt.csv` mit Verkehrsmittel). Wichtigster Befund: swissTLM3D hat je Seilbahn einen
+      Punkt pro Station und Stütze, **mit der Höhe am Seil** (Median über Grund: Luftseilbahn 13 m, Gondelbahn
+      15 m, Sesselbahn 12 m an Stützen; 5–8 m an Stationen; geprüft gegen swissALTI3D).
+    - **Regeln** (`pipeline/lifts.py` `merge_reference`, Geometrie und Abgleich in `pipeline/lifts_ref.py`):
+      1. OSM-Seilbahn ↔ TLM-Linie gleich, wenn ≥ 60 % einer Linie ≤ 25 m von der anderen liegen. Liegt die
+         OSM-Linie zu ≥ 90 % am TLM-Verlauf und treffen beide Enden ≤ 45 m einen TLM-Punkt, gelten die
+         **vermessenen TLM-Stützen** (Lage) und **Seilhöhe über Grund = TLM-Höhe − swisstopo-Höhenmodell**
+         (nur 0–200 m; sonst leer). OSM-Enden (Stationen) und Zwischenstationen bleiben. Ein TLM-Punkt, der
+         näher an einer anderen OSM-Bahn liegt, gehört zu jener (parallele Bahnen).
+      2. Sonst bleibt OSM, die Abweichung steht im Prüfbericht.
+      3. Art: OSM bleibt; widerspricht swissTLM3D, zeigt das Info-Fenster „Art laut swisstopo: …“.
+      4. Nur Betriebs-/Materialbahn in swissTLM3D und keine Kabinen-/Sesselbahn-Haltestelle (BAV) ≤ 100 m:
+         `pub: 0`, Hinweis „Mitfahrt ungeprüft“; nicht in „Bahnen an Start und Ziel“, nicht im Planer.
+      5. „Hors service/ausser Betrieb“ im OSM-Namen oder ausser Betrieb laut swissTLM3D ohne BAV-Haltestelle:
+         nicht gezeigt. Ausser Betrieb laut swissTLM3D, aber BAV-Haltestelle: gezeigt mit Hinweis (`oos`).
+      6. In OSM fehlend: TLM-Bahn in Betrieb, öffentlich, in der Schweiz (FL ausgenommen, OSM-Auszug endet an
+         der Grenze), keine OSM-Linie (auch keine stillgelegte) daneben → aus swissTLM3D ergänzt
+         (`src: "swisstopo"`). Nicht ergänzt, wenn ein Ende ≤ 100 m an einer neuen OSM-Bahn liegt, die
+         swissTLM3D noch nicht kennt (vermutlich ersetzt).
+      7. OSM `aerialway=goods`, swissTLM3D Luft-/Gondelbahn **und** BAV-Kabinenbahn-Haltestellen an beiden
+         Enden → als Personenbahn gezeigt (Hinweis im Info-Fenster).
+      8. Station ohne Namen in OSM: Name der BAV-Haltestelle desselben Verkehrsmittels ≤ 80 m (`ns: "bav"`).
+    - **3D:** Seil an den TLM-Stützen auf Relief + Seilhöhe; zusätzlich in der App (`clampToRelief`): zwischen
+      den Stützen alle 25 m Relief abfragen; läge das gerade Seil darunter, wird es 1 m über dem Relief
+      gezeichnet – der tiefste Ort, an dem ein echtes Seil sein kann (nichts Höheres erfunden). Wirkt v. a.
+      bei Bahnen ohne TLM (neu oder ausserhalb CH).
+    - **Skilifte (Entscheid):** `drag_lift/t-bar/j-bar/platter/rope_tow/magic_carpet` aus OSM (1'155) plus
+      5 aus swissTLM3D, **nur mit der Ebene „Pisten und Skigebiete“** (Ski-Modus) sichtbar, ab Zoom 12, als feine
+      punktierte Linie am Boden (auch in 3D: man fährt am Boden), Stationen und Klick nur dann. Begründung: die
+      Daten sind gut (775 von 1'155 auch in swissTLM3D), im Sommer stören sie und führen nicht weiter. Skilifte
+      nie als Bahn an einer Route oder im Planer; Info-Fenster ohne Fahrplanabfrage („Betrieb ungeprüft“).
+    - **Ergebnis:** 2'153 Bahnen (vorher 994): 834 Seilbahnen, davon 807 mit vermessenen Stützen/Seilhöhen
+      (216 mit mehr Stützen als OSM), 130 Standseil-, 30 Zahnradbahnen, 1'160 Skilifte. Seil unter dem
+      Gelände (gegen swissALTI3D, > 3 m): **vorher 307 von 834 Seilbahnen (23,7 km), nachher 15 (1,1 km)** in den
+      Daten, die restlichen fängt die App ab.
+    - **Tests:** pytest (Abgleich, Stützen aus TLM, unplausible Höhe verworfen, Art/öffentlich/stillgelegt,
+      Ergänzen nur ohne OSM-Gegenstück, ersetzt, Materialbahn+BAV, BAV-Name, Landesgrenze, Prüfwerte der echten
+      Datei); Vitest (`clampToRelief`, Skilifte nicht an Routen, Hinweise, echte Datei: Höhen 0–200 m).
+      Browser (Chromium, Port 5182): 6 Vorher/Nachher-Paare, Info-Fenster Skilift und Seilbahn.
+      **Nicht geprüft:** Desktop-App (Tauri), Dunkelmodus, Darstellung auf Luftbild.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

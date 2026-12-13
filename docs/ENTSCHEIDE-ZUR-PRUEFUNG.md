@@ -507,3 +507,12 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 185. **Ruckeln/Verdeckung (Nr. 105):** Start und Ziel der gewählten Route bleiben hinter einem Berg zu 30 % sichtbar (nicht klickbar). Alle anderen Marker verschwinden ganz. Passt das?
 186. **Ruckeln/Verdeckung (Nr. 105):** Speicherdeckel 1,5 GB Sphäre plus Rest, zusammen ≈ 1,9 GB Kacheln ausserhalb der Sicht. Die Messung zeigt 2–3,5 GB mehr Prozess-RSS als ohne Sphäre. Ist das bei 30 GB RAM in Ordnung, oder lieber 1 GB?
 187. **Ruckeln/Verdeckung (Nr. 105):** Die geöffnete Seilbahn-Infoblase bleibt sichtbar, auch wenn ihre Station hinter dem Berg liegt (ohne Führungslinie).
+188. **Seilbahnen (Nr. 106):** **Skilifte nur mit „Pisten und Skigebiete“** – nicht schon bei „Bahn und Bergbahnen“ im Sommer. Passt das?
+189. **Seilbahnen (Nr. 106):** **Betriebs-/Materialbahnen (53)**, z. B. Mettlenalp–Napf, Militärseilbahn Iffigenalp: gezeigt mit „Mitfahrt ungeprüft“, aber nicht im Planer/nicht an Routen. Viele Kleinseilbahnen nehmen auf Anfrage Leute mit – sollen sie in den Planer (mit Warnung)?
+190. **Seilbahnen (Nr. 106):** **Greppon Blanc 3** (Thyon/Veysonnaz): in swissTLM3D und BAV, nicht in OSM; OSM hat dort die neue Sesselbahn „Les Chottes–La Meina–Greppon Blanc“ (6er, 2'600 P/h), swissTLM3D noch nicht. Annahme: alte Bahn ersetzt → nicht gezeigt.
+191. **Seilbahnen (Nr. 106):** **Konflikte** OSM stillgelegt ↔ swissTLM3D/BAV in Betrieb (4, siehe TODO): OSM gefolgt (nicht gezeigt).
+192. **Seilbahnen (Nr. 106):** **Rindertitlis** (Engelberg): swissTLM3D „ausser Betrieb“, BAV und OSM in Betrieb → gezeigt mit Hinweis.
+193. **Seilbahnen (Nr. 106):** **Art-Unterschiede (11)**, z. B. Zermatt–Furi OSM Luftseilbahn ↔ swisstopo Gondelbahn: OSM-Art bleibt, swisstopo-Art im Info-Fenster. Alternativ der swisstopo-Art folgen?
+194. **Seilbahnen (Nr. 106):** **BAV-Stationsnamen (28)**: Name der nächsten Haltestelle desselben Verkehrsmittels ≤ 80 m kann die Station einer Nachbarbahn sein (z. B. Attelas → „Tête de Vaux“). Im Datenfeld als `ns: "bav"` markiert, in der Karte nicht gesondert gekennzeichnet.
+195. **Seilbahnen (Nr. 106):** **Médran 2 / Médran 4** (Verbier): zwei OSM-Gondelbahnen ≤ 15 m nebeneinander, swissTLM3D hat dort eine Linie. Beide gezeigt (Doppel nicht sicher belegt).
+196. **Seilbahnen (Nr. 106):** Funivia Intragna–Pila–Costa: OSM-Stationshöhen (Höhenmodell) Pila 538 m > Costa 459 m – Lage der OSM-Stationen ungeprüft.

@@ -16,8 +16,11 @@ import "../styles/lifts.css";
 import { loadLifts } from "../data/load";
 import {
   cableHeights,
+  clampToRelief,
   indexLifts,
   isAerial,
+  isSkiLift,
+  SKI_KINDS,
   liftsForRoute,
   routeLiftIds,
   type LiftIndex,
@@ -42,6 +45,8 @@ const OSM_ATTR =
 /** our layer ids (bottom → top); all toggled with the overlay "Bahn und Bergbahnen" */
 export const LIFT_LAYERS = [
   "lifts-hl",
+  "lifts-ski-casing",
+  "lifts-ski-line",
   "lifts-casing",
   "lifts-line",
   "lifts-tunnel",
@@ -58,6 +63,11 @@ let index: LiftIndex | null = null;
 let cable: CableLayer | null = null;
 let hlIds: string[] = [];
 let visible = true;
+/** ski lifts (drag lifts, T-bars, …) only with the ski layer "Pisten und Skigebiete" (Nr. 106) */
+let skiOn = false;
+const SKI_LIST = ["literal", [...SKI_KINDS]];
+const IS_SKI = ["in", ["get", "k"], SKI_LIST];
+const NOT_SKI = ["!", IS_SKI];
 const readyWaiters: (() => void)[] = [];
 
 export function liftIndex(): Promise<LiftIndex | null> {
@@ -109,6 +119,29 @@ function addLayers(map: MlMap, d: LiftsData): void {
   const zw = (a: number, b: number) => ["interpolate", ["linear"], ["zoom"], 10, a, 15, b];
   const L = (l: unknown) => l as maplibregl.LayerSpecification;
   const layers = [
+    // ski lifts lie on the ground (the rider is on the snow): thin dotted line, on the relief in 3D
+    L({
+      id: "lifts-ski-casing",
+      type: "line",
+      source: "lifts",
+      minzoom: LIFT_ZOOM.lines + 2,
+      filter: IS_SKI,
+      layout: { "line-cap": "round", visibility: "none" },
+      paint: { "line-color": "#ffffff", "line-opacity": 0.8, "line-width": zw(2, 3.5) },
+    }),
+    L({
+      id: "lifts-ski-line",
+      type: "line",
+      source: "lifts",
+      minzoom: LIFT_ZOOM.lines + 2,
+      filter: IS_SKI,
+      layout: { "line-cap": "round", visibility: "none" },
+      paint: {
+        "line-color": LIFT_COLOR,
+        "line-width": zw(0.8, 1.6),
+        "line-dasharray": [1, 1.6],
+      },
+    }),
     L({
       id: "lifts-hl",
       type: "line",
@@ -123,7 +156,7 @@ function addLayers(map: MlMap, d: LiftsData): void {
       type: "line",
       source: "lifts",
       minzoom: LIFT_ZOOM.lines,
-      filter: ["all", notTunnel],
+      filter: ["all", notTunnel, NOT_SKI],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": "#ffffff", "line-opacity": 0.85, "line-width": zw(3, 5.5) },
     }),
@@ -132,7 +165,7 @@ function addLayers(map: MlMap, d: LiftsData): void {
       type: "line",
       source: "lifts",
       minzoom: LIFT_ZOOM.lines,
-      filter: ["all", notTunnel],
+      filter: ["all", notTunnel, NOT_SKI],
       layout: { "line-join": "round" },
       paint: {
         "line-color": LIFT_COLOR,
@@ -146,7 +179,7 @@ function addLayers(map: MlMap, d: LiftsData): void {
       type: "line",
       source: "lifts",
       minzoom: LIFT_ZOOM.lines,
-      filter: ["has", "tun"],
+      filter: ["all", ["has", "tun"], NOT_SKI],
       paint: {
         "line-color": LIFT_COLOR,
         "line-opacity": 0.45,
@@ -173,7 +206,7 @@ function addLayers(map: MlMap, d: LiftsData): void {
       type: "circle",
       source: "lift-points",
       minzoom: LIFT_ZOOM.stations,
-      filter: ["==", ["get", "t"], "st"],
+      filter: stationFilter(),
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 3, 15, 5.5],
         "circle-color": "#ffffff",
@@ -208,6 +241,7 @@ function addLayers(map: MlMap, d: LiftsData): void {
       type: "line",
       source: "lifts",
       minzoom: LIFT_ZOOM.lines,
+      filter: hitFilter(),
       paint: { "line-color": "#000", "line-opacity": 0, "line-width": 14 },
     }),
   ];
@@ -227,7 +261,13 @@ function pointsFC(d: LiftsData): GeoJSON.FeatureCollection {
     r.st.forEach((s, si) =>
       fs.push({
         type: "Feature",
-        properties: { t: "st", id: r.id, si, ...(s.n ? { n: s.n } : {}) },
+        properties: {
+          t: "st",
+          id: r.id,
+          si,
+          ...(s.n ? { n: s.n } : {}),
+          ...(isSkiLift(r.k) ? { ski: 1 } : {}),
+        },
         geometry: { type: "Point", coordinates: s.c },
       }),
     );
@@ -264,9 +304,36 @@ function applyTerrainLook(map: MlMap): void {
 /** Called with the overlay toggle "Bahn und Bergbahnen". */
 export function setLiftsVisible(map: MlMap, on: boolean): void {
   visible = on;
-  for (const id of LIFT_LAYERS)
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  for (const id of LIFT_LAYERS) {
+    const show = on && (skiOn || !id.startsWith("lifts-ski-"));
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
+  }
   if (!on) closeLiftBubble();
+}
+
+function stationFilter(): maplibregl.FilterSpecification {
+  return (
+    skiOn ? ["==", ["get", "t"], "st"] : ["all", ["==", ["get", "t"], "st"], ["!", ["has", "ski"]]]
+  ) as maplibregl.FilterSpecification;
+}
+
+function hitFilter(): maplibregl.FilterSpecification {
+  return (skiOn ? ["all"] : NOT_SKI) as maplibregl.FilterSpecification;
+}
+
+/**
+ * Ski lifts with the ski layer (map/ski.ts, "Pisten und Skigebiete"): drag lifts, T-bars, platters,
+ * rope tows, conveyor belts – from OSM, checked against swissTLM3D (DECISIONS Nr. 106).
+ */
+export function setSkiLiftsVisible(on: boolean): void {
+  skiOn = on;
+  const leg = document.querySelector<HTMLElement>(".legend-ski-lifts");
+  if (leg) leg.hidden = !on;
+  const map = mapRef;
+  if (!map || !map.getLayer("lifts-stations")) return;
+  map.setFilter("lifts-stations", stationFilter());
+  map.setFilter("lifts-hit", hitFilter());
+  setLiftsVisible(map, visible);
 }
 
 function applyRouteHighlight(): void {
@@ -519,14 +586,18 @@ class CableLayer implements maplibregl.CustomLayerInterface {
         const gz = cableHeights(cs, { ...f.properties, h: undefined }, ground);
         const hz = cableHeights(cs, f.properties, () => 0);
         if (!gz || !hz) continue;
-        const v = new Float64Array(cs.length * 4);
-        cs.forEach((c, i) => {
-          const m = maplibregl.MercatorCoordinate.fromLngLat(c);
+        // a cable never runs through the rock (DECISIONS Nr. 106): between the vertices the drawn
+        // relief is sampled; where the straight cable would dip below it, it is drawn just above
+        // the relief – the lowest place the real cable can be, nothing higher is invented
+        const pts = clampToRelief(cs, gz, hz, (c) => map.queryTerrainElevation(c), ex);
+        const v = new Float64Array(pts.length * 4);
+        pts.forEach(([lon, lat, g, h], i) => {
+          const m = maplibregl.MercatorCoordinate.fromLngLat([lon, lat]);
           const k = m.meterInMercatorCoordinateUnits();
           v[i * 4] = m.x - ORIGIN.x;
           v[i * 4 + 1] = m.y - ORIGIN.y;
-          v[i * 4 + 2] = gz[i] * k;
-          v[i * 4 + 3] = hz[i] * k;
+          v[i * 4 + 2] = g * k;
+          v[i * 4 + 3] = h * k;
         });
         this.built.push({ id: f.properties.id, v });
       }

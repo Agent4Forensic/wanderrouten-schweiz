@@ -11,6 +11,7 @@
  */
 import {
   distM,
+  isRideable,
   liftName,
   stationName,
   type LiftKind,
@@ -72,7 +73,7 @@ export function rideNet(data: LiftsData): RideNet {
   const stations: RideNet["stations"] = [];
   const cells = new Map<string, number[]>();
   for (const l of data.lifts) {
-    if (l.priv) continue;
+    if (l.priv || !isRideable(l)) continue; // ski lifts, works lifts, out of service (Nr. 106)
     lifts.set(l.id, l);
     l.st.forEach((s, si) => {
       const i = stations.push({ liftId: l.id, si, lon: s.c[0], lat: s.c[1] }) - 1;
