@@ -14,8 +14,14 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 - [x] **Bergbahn-Info als Sprechblase** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 98): an Tal-/Bergstation,
       mitlaufend, verschiebbar und gespeichert; nur Name, Von/Bis, Höhendifferenz, Fahrzeit (geprüft), Betrieb jetzt.
-- [ ] **Keine Bäume im Wasser und in Gebäuden** (Wunsch Jan, 2026-12-13): Bäume enden genau an der Grünfläche –
-      an Agent „Laubbäume, Fernwald, Fels“ übergeben.
+- [x] **Keine Bäume im Wasser und in Gebäuden** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 97): Stämme in Wasser/Gebäuden
+      an 6 Orten auf 0, Kronen über Wasser 0–5.
+- [x] **Laubbäume statt Pilze, Astgerüst im Winter, Wald bis zum Horizont, Geröllblöcke, Felstöne** (Nr. 97)
+  - [ ] Auf echter GPU messen (Desktop-App), insbesondere Fernsicht mit Neigung 75–80°
+  - [ ] Ufer mit harter Kante (Mauer, Quai) von natürlichen unterscheiden, falls swissTLM3D-Uferlinien das hergeben
+  - [ ] Felswände feiner: swissALTI3D (2 m) für Steilfelsen prüfen
+  - [ ] Seite lädt im Testbrowser nach mehreren 50-km-Sprüngen neu (auch alter Code) – in der App beobachten
+  - [ ] Winterliche Laubhülle aus der Nähe etwas körnig
 - [x] **Routenplaner neu, einfacher** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 93): Start, Ziel, Zwischenpunkte setzen; Abschnitte
       „von Station X bis Station Y mit der Bahn“; Varianten vergleichen (alles zu Fuss / hinauf mit Bahn /
       hinunter mit Bahn / beides); ganzer Tag mit Anreise (Auto: im Tal parken, Bahn hinauf, zurück zum

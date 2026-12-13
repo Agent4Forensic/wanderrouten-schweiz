@@ -1863,6 +1863,60 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - Entfernt aus dem Fenster: Betreiber, Länge, Kapazität, Plätze, Links „Website“/„auf OpenStreetMap“, Quellenblock,
       Abfahrts-Knöpfe. Die OSM-Nennung bleibt in der Karten-Attribution (Lizenz ODbL).
 
+97. **Laubbäume statt Pilze, Wald bis zum Horizont, Fels und Geröll, keine Bäume im Wasser** (Rückmeldung Jan,
+    2026-12-13: „Die Laubbäume sehen aus wie Pilze … im Winter gerüstartig … beim Reinzoomen wird nur teilweise
+    gebaut … Gebirge, grobe Felsen besser modellieren“; Zusatz: „Keine Bäume im Wasser und keine in/auf Gebäuden“;
+    Leitziel: fotorealistisch, nichts sichtbar nachladen).
+    - **Laubkrone (Gestaltungsentscheid, `src/map/trees.ts`):** breit-ovale Krone, tief angesetzt (16–30 % der
+      Höhe), unten breit statt spitz (Querschnitt sin^0,62), drei überlagerte Lappen-Wellen um die Achse (2-, 3-,
+      5-zählig, je Baum andere Phase) und eine Höhenwelle → mehrere Teilkronen; je Baum eigene Breite (30–44 %
+      der Höhe), Streckung (±16 %), Drehung und leichte Neigung; Mulden zwischen den Lappen dunkler. Sichtbarer
+      kurzer Stamm (Laub 3 %, Nadel 2,2 % der Höhe dick). Büsche gleich, aber am Boden und breiter. Nadelbäume
+      unverändert in der Form (gestufter Kegel, jetzt 8 statt 6 Seiten und mit Stamm).
+    - **Winter:** kahle Laubbäume zeigen ein Astgerüst (Stamm, vier Hauptäste, zweimal gegabelt, als feine
+      Linien) und eine lichte Zweighülle (78 % der Fläche ausgespart, fest im Raum, kein Flimmern beim Drehen);
+      Lärchen im Winter ebenso (Mittelstamm mit 8 Astquirlen). Über der Schneegrenze Schnee auf den Ästen.
+      Frühling/Herbst: die Hülle wird mit `bare` (Monatswert aus Nr. 84) stufenlos lichter bzw. dichter.
+      Gerüst nur, wo der Baum ≥ 46 px hoch ist (nah); weiter weg genügt die Hülle bzw. das Ersatzbild.
+    - **Detail nach Abstand zur Kamera statt nach Zoom:** alle Bäume bis zur Entfernung, in der sie ≈ 7 px
+      auseinander stehen (`fullDensityM`, bei 1100 × 700 ≈ 1,2 km), dahinter so ausgedünnt, dass gleich viele
+      Bäume je Bildfläche bleiben (Anteil ∝ 1/Abstand², Kronen bis 1,8× breiter, Dach bleibt geschlossen),
+      weiches Ende 10–14 km. Gross im Bild 3D-Krone (ab 40 px fein, sonst einfach), klein im Bild ein
+      schattiertes Ersatzbild (ein Punkt-Sprite je Baum, Form nach Art, Licht nach Sonnenstand); Übergang je
+      Baum zwischen 14 und 20 px Höhe, gestreut, ohne Umschaltkante. Nebel wie MapLibres Bodennebel (gleiche
+      Tiefe, Farben, Stärke), damit ferne Bäume im Dunst stehen.
+    - **Fernstufe aus denselben Daten:** Baumkacheln auf drei Zoomstufen. z14 enthält alle Bäume, z13 und z12
+      nur die Bäume, deren Ausdünnungsschlüssel unter 20 % bzw. 5 % liegt – dieselben Bäume (gleiches
+      Weltraster, gleiche Schlüssel, Höhen, Arten, Farben aus LFI/SWISSIMAGE), nur weniger. Eine gröbere Stufe
+      wird nur dort gezeichnet, wo ohnehin nicht mehr Bäume gezeigt würden; der Wechsel ändert im Bild nichts.
+      Eine neu fertige feinere Kachel blendet nur ihre zusätzlichen Bäume in 0,7 s ein. Test: 99 % der
+      z13-Bäume sind exakt z14-Bäume (Rest Rundung), `tests/vegfar.test.ts`.
+    - **Vorbereiten unsichtbar, ab Zoom 11:** die Bäume holen ihre Vektorkacheln selbst aus dem lokalen
+      Kachelspeicher (`getTile`, eigener kleiner MVT-Leser `src/logic/mvt.ts`, keine neue Abhängigkeit) statt nur
+      aus den gerade gezeichneten Kacheln. Vorbereitet wird für die Ansicht und für dieselbe Ansicht 0,6 Stufen
+      hinaus und 0,5–3 Stufen hinein (Kamera wandert zur Mitte); je Bild höchstens 6 ms Bauzeit, grosse Kacheln
+      in Schritten über mehrere Bilder.
+    - **Keine Bäume im Wasser, nicht auf Gebäuden (Zusatz Jan):** Wasserflächen (`water`: See, Fluss, Bach als
+      Fläche, Becken) und Gebäude (`building`, ohne `underground`) der swisstopo-Vektorkacheln sperren die Maske
+      auf allen drei Stufen, auch für Bäume ausserhalb der Waldflächen (LFI) und Einzelbäume; Rand 1,5 m am
+      Wasser, 1 m am Gebäude. Je Baum wird der freie Raum bis zum nächsten Wasser/Gebäude gespeichert
+      (Distanzfeld); die Krone wird darauf begrenzt (Ermessen: an **jedem** Ufer, nicht nur an harten Kanten,
+      weil die Daten Ufermauern nicht von natürlichen Ufern unterscheiden; Folge: am Ufer schlankere Kronen,
+      nirgends Kronen über dem Wasser).
+    - **Fels und Geröll:** Gesteinsblöcke in den Geröllflächen der swisstopo-Reliefkacheln (`hillshade` mit
+      `mask: scree`) auf 6-m-Raster (60 % der Zellen), Grösse 0,35–1,85 m (meist klein), bis 2,3× grösser am Fuss
+      von Felswänden (Abstand zur Felsmaske < 60 m: Sturzblöcke liegen unter den Wänden) – Gestaltungsentscheid
+      innerhalb echter Geröllflächen, keine gemessenen Blöcke. Blöcke kantig (Licht je Fläche), Farbe grau nach
+      Höhe (unten Flechtenton), im Winter halb eingeschneit. Felsfarbe: die zwei Helligkeitsstufen der
+      swisstopo-Felsmaske (`luminosity` 4/2) jetzt deutlich getrennt (vorher fast gleich hell → flacher Fels),
+      Schattenton dunkler; Felsschraffur im realistischen Look felsgrau statt Tinte (Struktur statt Zeichnung);
+      Schattierung im 3D-Look kräftiger (Überhöhung der Schattierung 0,50 bei z12, 0,45 bei z15 statt 0,42/0,35).
+      Geländenetz (DEM z12) und Überhöhung 1,0 unverändert.
+    - **Leistung:** siehe Messung unten.
+    - **Tests:** `tests/vegfar.test.ts` (MVT-Leser, Wasser/Gebäude-Sperre und Kronenraum, Distanzfeld,
+      Blöcke nur im Geröll und grösser unter Fels, z13 = Teilmenge von z14, Schlüssel-Präfix, Dichte je
+      Bildfläche, Reichweite der Stufen, Kamera, Mesh geschlossen mit Stamm, Astgerüst).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

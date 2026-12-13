@@ -14,7 +14,7 @@ import { invoke, isTauri, tileSchemeUrl } from "../platform/native";
  * derivation of Nr. 84.
  */
 const LOCAL = "./data/veg/";
-const MAX_BLOCKS = 48;
+const MAX_BLOCKS = 64;
 /** while the pack downloads: ask Rust this often whether it is ready (ms) */
 const PACK_CHECK_MS = 5000;
 

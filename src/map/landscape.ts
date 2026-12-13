@@ -1,6 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 import {
   areaLook,
+  mixHex,
   colorReliefExpression,
   groundRamp,
   monthLook,
@@ -90,14 +91,20 @@ export function realLayers(month: number): Layer[] {
   ];
 }
 
+/**
+ * Rock colour from the swisstopo relief: within the rock mask the relief has two tones only
+ * (luminosity 4 lit, 2 less lit; the rest of the structure is in the hachures and the hill
+ * shading). Before Nr. 97 both mapped to nearly the same light grey, so rock looked flat; now the
+ * two tones are set apart (style decision, Nr. 97).
+ */
 const rockColor = (light: string, dark: string) => [
-  "interpolate",
-  ["linear"],
+  "match",
   ["to-number", ["get", "luminosity"], 0],
-  -10,
-  dark,
   4,
   light,
+  2,
+  mixHex(light, dark, 0.75),
+  dark,
 ];
 
 export interface LandscapeHandle {
@@ -122,6 +129,8 @@ export function attachLandscape(
   const set = (id: string, prop: string, v: unknown) => {
     if (map.getLayer(id)) map.setPaintProperty(id, prop as never, v as never);
   };
+  /** the paper map's hachure colour, to restore it when the realistic look is switched off */
+  let hachureInk: { v: unknown } | null = null;
   const vis = (id: string, on: boolean) => {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   };
@@ -175,6 +184,10 @@ export function attachLandscape(
         16,
         0.12,
       ]);
+      // hachures as rock structure: dark rock grey instead of the ink of the paper map (Nr. 97)
+      if (!hachureInk && map.getLayer("plan-hachure"))
+        hachureInk = { v: map.getPaintProperty("plan-hachure", "fill-color") ?? "#000000" };
+      set("plan-hachure", "fill-color", "#3f3d38");
       map.setSky(skyLook(month) as maplibregl.SkySpecification);
     }
     applyLight();
@@ -225,9 +238,9 @@ export function attachLandscape(
       9,
       0.55,
       12,
-      0.42,
+      0.5,
       15,
-      0.35,
+      0.45,
     ]);
   }
 
@@ -264,6 +277,7 @@ export function attachLandscape(
         16,
         0.2,
       ]);
+      if (hachureInk) set("plan-hachure", "fill-color", hachureInk.v);
     }
     applyColors();
     document.dispatchEvent(new CustomEvent("wr:landscape", { detail: { month, realistic } }));

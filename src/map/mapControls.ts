@@ -107,7 +107,11 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
     visible: prefs.overlays.trees,
     beforeId: "ov-water-label",
   });
-  if (import.meta.env.DEV) (window as unknown as { __trees: unknown }).__trees = trees;
+  if (import.meta.env.DEV)
+    Object.assign(window as unknown as Record<string, unknown>, {
+      __trees: trees,
+      __landscape: landscape,
+    });
   subscribe((s, prev) => {
     if (s.filters.months === prev.filters.months) return;
     const m = landscapeMonth(s.filters.months);

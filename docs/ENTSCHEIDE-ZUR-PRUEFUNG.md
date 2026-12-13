@@ -378,3 +378,29 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 138. **Bergbahn-Fahrzeiten (Nr. 98):** Unplausible OSM-Fahrzeiten werden umgedeutet (min:s bzw. Sekunden) oder
     weggelassen, Grenze 0,5–15 m/s entlang der gezeichneten Linie. Die korrigierten Werte gehen nicht an OSM zurück.
     Alternative: falsche Werte an OSM melden/korrigieren (Jan als OSM-Nutzer).
+
+139. **Bäume/Fels (Nr. 97):** **Kronen an jedem Ufer begrenzt** (`roomField`, `vegetation.ts`). Entscheid: Kronenradius ≤ Abstand zum
+   nächsten Wasser/Gebäude, überall. Alternative: nur an harten Ufern (Mauern) – die Vektorkacheln unterscheiden
+   das nicht. Folge: Uferbäume etwas schlanker; überhängende Weiden an natürlichen Ufern fehlen.
+
+140. **Bäume/Fels (Nr. 97):** **Randabstand 1,5 m (Wasser) / 1 m (Gebäude) für Stämme.** Alternative 0 m (genau auf der Linie). Folge: an
+   schmalen Bächen ein schmaler baumfreier Streifen; vorher standen dort Stämme im Bach.
+
+141. **Bäume/Fels (Nr. 97):** **Laubkronen-Form, Astgerüst, Geröllblöcke sind Gestaltung** (Formen, Lappen, Blockgrössen 0,35–1,85 m, 2,3×
+   unter Wänden). Standorte und Flächen sind echt (LFI, swisstopo); Form und Blockgrösse nicht gemessen.
+   Alternative: Blöcke weglassen (Geröll nur als Farbe). Folge: Geröllhalden wirken ohne Blöcke flach.
+
+142. **Bäume/Fels (Nr. 97):** **Ferne Bäume als Ersatzbild (Sprite) statt 3D-Krone.** Ab < 14–20 px Höhe; Alternative: überall 3D
+   (≈ 4–10× mehr Dreiecke, zu langsam). Folge: in der Ferne keine echte Parallaxe je Baum (nicht sichtbar).
+
+143. **Bäume/Fels (Nr. 97):** **Bäume holen ihre Vektorkacheln selbst** (`getTile` aus `tilecache.ts`, nur gelesen, nicht geändert),
+   damit die Fernstufe unabhängig von der Karte vorbereitet ist. Ist die Kachel weder im Speicher noch im
+   Netz → an dieser Stelle keine Bäume (nichts erfunden). Folge: einmalig ≈ 15–20 s Aufbau bei leerem Speicher.
+   Wunsch an den Kachel-Agenten (nicht angefasst): Relief- und Basis-VT z12–z14 im Vorlade-Umkreis der
+   Desktop-App mitnehmen, dann gibt es auch offline Fernwald.
+
+144. **Bäume/Fels (Nr. 97):** **Felsfarbe, Schraffur felsgrau, Schattierung stärker** (Stil, `landscape.ts`). Alternative: Stand Nr. 84.
+   Folge: Fels kontrastreicher, Papier-Look unverändert (Schraffurfarbe wird beim Zurückschalten wiederhergestellt).
+
+145. **Bäume/Fels (Nr. 97):** **Ende des Waldes bei 10–14 km Abstand.** Dahinter nur Bodenfarbe (Wald als Fläche aus Nr. 84). Alternative
+   weiter (mehr Kacheln, mehr Speicher). Folge: am Horizont kein 3D-Wald, im Dunst kaum sichtbar.

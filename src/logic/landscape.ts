@@ -309,7 +309,8 @@ export function areaLook(month: number): AreaLook {
     open: mixHex(mixHex("#6d7a55", "#8a7440", 0.5 * l.autumn), "#6a6656", 0.4 * l.bare),
     openOpacity: winter ? 0.42 : 0.55,
     rock: winter ? "#b3b4b1" : "#a6a49c",
-    rockDark: winter ? "#8a8d8e" : "#85857f",
+    // less-lit rock tone darker than before Nr. 97 (SWISSIMAGE: rock in shade down to #2b2f39)
+    rockDark: winter ? "#767a7d" : "#686963",
     rockOpacity: winter ? 0.7 : 0.88,
     scree: winter ? "#e6e9ea" : "#b7b5aa",
     screeOpacity: winter ? 0.45 : 0.78,
