@@ -169,7 +169,7 @@ async function render(): Promise<void> {
 }
 
 async function onClick(e: Event): Promise<void> {
-  const p = (e.target as HTMLElement).closest<HTMLElement>("[data-pack]");
+  const p = (e.target as HTMLElement).closest<HTMLElement>("[data-pack], [data-veg]");
   if (p && !p.hasAttribute("disabled")) {
     await onOfflineClick(p);
     return;

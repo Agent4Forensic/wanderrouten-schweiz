@@ -294,3 +294,51 @@ describe("settings platform", () => {
     expect(await browserInfo()).toEqual({ online: false, usage: null, quota: null });
   });
 });
+
+describe("vegetation data of the 3D trees (Nr. 94)", () => {
+  const index = (blocks: string[]) => ({ zoom: 13, cells: 256, blocks });
+  const answer = (body: unknown) =>
+    Promise.resolve({ ok: body !== null, json: () => Promise.resolve(body) });
+
+  it("browser: the local sample files", async () => {
+    const { vegSource } = await import("../src/map/vegtiles");
+    expect(vegSource(false)("13/4278/2896.png")).toBe("./data/veg/13/4278/2896.png");
+  });
+
+  it("desktop: the pack through the tile scheme, loaded once when the trees need it", async () => {
+    let packReady = false;
+    // Rust: the download starts, the next status check finds the pack ready
+    const invoke = vi.fn((cmd: string) => {
+      if (cmd === "veg_download") return Promise.resolve({ phase: "loading" });
+      packReady = true;
+      return Promise.resolve({ phase: "ready" });
+    });
+    fakeTauri(invoke);
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((u: string) => {
+        urls.push(u);
+        if (u.startsWith("wrtile:")) return answer(packReady ? index(["1/1", "2/2"]) : null);
+        return answer(index(["1/1"]));
+      }),
+    );
+    const { createVegStore, vegSource } = await import("../src/map/vegtiles");
+    expect(vegSource(true)("index.json")).toBe(
+      `wrtile://localhost/${encodeURIComponent("veg/index.json")}`,
+    );
+    const ready = vi.fn();
+    const store = createVegStore(ready);
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledTimes(1));
+    // no pack yet: the sample in the app, and nothing asked from Rust before the trees want data
+    expect(urls).toEqual([vegSource(true)("index.json"), "./data/veg/index.json"]);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(store.get(4, 4)).toBeNull(); // block 2/2 not in the sample
+    store.want([]);
+    store.want([]);
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledTimes(2));
+    expect(invoke.mock.calls.filter((c) => c[0] === "veg_download")).toHaveLength(1);
+    // the pack took over: block 2/2 is known now (still loading = undefined)
+    expect(store.get(4, 4)).toBeUndefined();
+  });
+});

@@ -186,6 +186,11 @@ impl Net {
             .clone()
     }
 
+    /// wait for this server's throttle (one request's turn)
+    pub(crate) async fn wait_turn(&self, host: &str) {
+        self.limiter(host).until_ready().await;
+    }
+
     fn slot(&self, host: &str) -> Arc<Semaphore> {
         lock(&self.slots)
             .entry(host.to_owned())

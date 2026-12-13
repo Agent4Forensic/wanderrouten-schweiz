@@ -1,15 +1,31 @@
 import { TREE_ZOOM, vegTileFromBlock, type VegTile } from "../logic/vegetation";
+import { invoke, isTauri, tileSchemeUrl } from "../platform/native";
 
 /**
- * Prepared vegetation tiles (`data/veg`, pipeline/vegetation.py, DECISIONS Nr. 90): per z13 block a
- * PNG with LFI broadleaf share and LFI canopy height/cover, and a JPEG with the SWISSIMAGE colour,
- * per 13-m cell.
- * Local files of the app (no network); a block is decoded once and kept while trees need it.
- * Without the index (pipeline step not run) every tile answers `null` and the trees fall back to
- * the height-belt derivation of Nr. 84.
+ * Prepared vegetation tiles (pipeline/vegetation.py, DECISIONS Nr. 90, 94): per z13 block a PNG
+ * with LFI broadleaf share and LFI canopy height/cover, and a JPEG with the SWISSIMAGE colour, per
+ * 13-m cell. A block is decoded once and kept while trees need it.
+ * - Desktop app: from the vegetation pack in the app data folder (all routes, `veg.mbtiles`, read
+ *   by Rust through the tile scheme, never from the network). Without the pack, the first time the
+ *   trees need data the pack is loaded once in the background (`veg_download`); meanwhile the
+ *   sample in the app (`data/veg`, Grindelwald) is used, and the pack takes over when it is ready.
+ * - Browser: the sample files `data/veg` of the site.
+ * Without any index every tile answers `null` and the trees fall back to the height-belt
+ * derivation of Nr. 84.
  */
-const BASE = "./data/veg/";
+const LOCAL = "./data/veg/";
 const MAX_BLOCKS = 48;
+/** while the pack downloads: ask Rust this often whether it is ready (ms) */
+const PACK_CHECK_MS = 5000;
+
+/** where the blocks come from: the desktop pack (through the tile scheme) or the local files */
+export function vegSource(pack: boolean): (path: string) => string {
+  return pack ? (path) => tileSchemeUrl(`veg/${path}`) : (path) => LOCAL + path;
+}
+
+interface PackStatus {
+  phase: "missing" | "loading" | "ready" | "failed" | "cancelled";
+}
 
 interface Index {
   zoom: number;
@@ -25,6 +41,8 @@ export interface VegStore {
 }
 
 export function createVegStore(onReady: () => void): VegStore {
+  let src = vegSource(false);
+  let onPack = false;
   let index: Index | null | undefined;
   let blocks = new Set<string>();
   const decoded = new Map<
@@ -35,14 +53,50 @@ export function createVegStore(onReady: () => void): VegStore {
   const tiles = new Map<string, VegTile | null>();
   let tick = 0;
 
-  const indexReady = fetch(BASE + "index.json")
-    .then((r) => (r.ok ? (r.json() as Promise<Index>) : null))
-    .catch(() => null)
-    .then((i) => {
-      index = i && i.zoom === TREE_ZOOM - 1 && Array.isArray(i.blocks) ? i : null;
-      blocks = new Set(index?.blocks ?? []);
-      onReady();
-    });
+  const readIndex = (from: (p: string) => string) =>
+    fetch(from("index.json"))
+      .then((r) => (r.ok ? (r.json() as Promise<Index>) : null))
+      .catch(() => null)
+      .then((i) => (i && i.zoom === TREE_ZOOM - 1 && Array.isArray(i.blocks) ? i : null));
+
+  const use = (i: Index | null, pack: boolean) => {
+    src = vegSource(pack);
+    onPack = pack;
+    index = i;
+    blocks = new Set(index?.blocks ?? []);
+    decoded.clear();
+    tiles.clear();
+    onReady();
+  };
+
+  /** desktop: the pack if it is there, else the local sample */
+  let packAsked = false;
+  const indexReady = (async () => {
+    if (isTauri()) {
+      const pack = await readIndex(vegSource(true));
+      if (pack) return use(pack, true);
+    }
+    use(await readIndex(vegSource(false)), false);
+  })();
+
+  /** desktop without pack: load it once in the background, switch over when it is ready */
+  function askPack(): void {
+    if (packAsked || onPack || !isTauri()) return;
+    packAsked = true;
+    const check = (): void => {
+      void invoke<PackStatus>("veg_status")
+        .then(async (s) => {
+          if (s.phase === "loading") return void setTimeout(check, PACK_CHECK_MS);
+          if (s.phase !== "ready") return;
+          const pack = await readIndex(vegSource(true));
+          if (pack) use(pack, true);
+        })
+        .catch(() => undefined);
+    };
+    void invoke<PackStatus>("veg_download")
+      .then(check)
+      .catch(() => undefined);
+  }
 
   const blockKey = (x: number, y: number) => `${x >> 1}/${y >> 1}`;
 
@@ -65,8 +119,8 @@ export function createVegStore(onReady: () => void): VegStore {
     loading.add(key);
     try {
       const [data, photo] = await Promise.all([
-        pixels(`${BASE}${TREE_ZOOM - 1}/${key}.png`),
-        pixels(`${BASE}${TREE_ZOOM - 1}/${key}.jpg`).catch(() => null),
+        pixels(src(`${TREE_ZOOM - 1}/${key}.png`)),
+        pixels(src(`${TREE_ZOOM - 1}/${key}.jpg`)).catch(() => null),
       ]);
       decoded.set(key, data ? { data, photo, used: ++tick } : null);
     } catch {
@@ -109,6 +163,7 @@ export function createVegStore(onReady: () => void): VegStore {
         void indexReady;
         return;
       }
+      askPack();
       if (!index) return;
       for (const [x, y] of list) {
         const bk = blockKey(x, y);

@@ -20,6 +20,8 @@ pub struct AppState {
     pub user: Arc<UserStore>,
     /// offline pack / loading ahead in the background (one at a time)
     pub pack: Arc<Pack>,
+    /// vegetation pack of the 3D trees (`veg.mbtiles`, DECISIONS Nr. 94)
+    pub veg: Arc<crate::veg::VegState>,
     pub backup_dir: PathBuf,
     /// day of the last backup check (YYYY-MM-DD)
     pub backup_day: Mutex<String>,
@@ -57,6 +59,7 @@ impl AppState {
             net,
             user,
             pack,
+            veg: Arc::new(crate::veg::VegState::open(dir)),
             backup_dir: dir.join("backups"),
             backup_day: Mutex::new(String::new()),
         };

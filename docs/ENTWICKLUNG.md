@@ -135,6 +135,26 @@ WANDER_OFFLINE=1 .venv/bin/python -m pipeline.build             # nur aus dem Ca
   2 GB RAM). Der Katalog lädt beim ersten Mal rund 1'800 Höhenprofile (ca. 10 Minuten). Danach dauert ein Lauf
   etwa 2 Minuten. `--no-catalog` beschränkt den Lauf auf die kuratierten Routen.
 
+### Vegetationspaket für die 3D-Bäume (DECISIONS Nr. 90, 94)
+
+Die Blöcke aller Routen (2'218, 191 MB, Stand 13.12.2026) liegen nicht im Repo und nicht im App-Paket. Sie werden ausserhalb
+gebaut, in eine MBTiles-Datei gepackt und als Release-Asset veröffentlicht; die Desktop-App lädt die Datei einmal
+in ihren Datenordner (`veg.mbtiles`, Einstellungen > Offline-Karte > „Bäume (Vegetationsdaten)“, oder beim ersten
+Einschalten der Bäume).
+
+```bash
+# 4 Blöcke gleichzeitig, je 0,25 s Pause zwischen Anfragen: ≈ 35 min (einzeln ≈ 2 h);
+# Antworten in pipeline/cache/veg (nicht versioniert, ≈ 2,2 GB); ein abgebrochener Lauf setzt fort
+timeout 3h .venv/bin/python -m pipeline.vegetation --routes --workers 4 --out /tmp/veg
+.venv/bin/python -m pipeline.vegetation --pack /tmp/wr-veg-routes-v2.mbtiles --out /tmp/veg
+gh release create veg-v2 /tmp/wr-veg-routes-v2.mbtiles --title "Vegetationsdaten v2" \
+  --notes "LFI © BAFU/WSL (opendata.swiss, Quellenangabe Pflicht), SWISSIMAGE © swisstopo"
+```
+
+Tag und Dateiname stehen in `src-tauri/src/veg.rs` (`VEG_URL`). Neue Version: `VEG_VERSION` in
+`pipeline/vegetation.py` und Tag/Dateiname zusammen erhöhen. Ohne Veröffentlichung kann die Datei in der App über
+„Datei wählen …“ übernommen werden. `data/veg` (Grindelwald, 3 MB) bleibt als Beispiel für Browser und Tests.
+
 ## Offline-Modus (Phase 6, optional)
 
 Nicht umgesetzt; Begründung und möglicher Weg in `DECISIONS.md`. Ohne Netz zeigt die App Routen, Profile und

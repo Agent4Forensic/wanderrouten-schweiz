@@ -64,6 +64,14 @@ pub async fn handle(app: &AppHandle, req: Request<Vec<u8>>) -> Response<Vec<u8>>
             b"Adresse fehlt".to_vec(),
         );
     };
+    // vegetation blocks of the 3D trees: only from the local pack, never from the network
+    if let Some((status, ct, body)) = crate::veg::serve(&state, &url) {
+        return reply(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::NOT_FOUND),
+            ct,
+            body,
+        );
+    }
     let t0 = std::time::Instant::now();
     match state.net.tile(&url).await {
         Ok(t) => {

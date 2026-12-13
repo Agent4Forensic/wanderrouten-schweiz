@@ -4686,6 +4686,7 @@ version = "0.6.0"
 dependencies = [
  "flate2",
  "percent-encoding",
+ "rusqlite",
  "serde",
  "serde_json",
  "tauri",

@@ -13,5 +13,6 @@ pub mod ownroutes;
 pub mod tiles;
 pub mod time;
 pub mod user;
+pub mod veg;
 
 pub use db::{Db, Result, StoreError};

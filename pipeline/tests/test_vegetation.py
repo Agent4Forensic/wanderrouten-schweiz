@@ -131,3 +131,35 @@ def test_build_block_without_any_data_is_empty():
             return None
 
     assert veg.build_block(4278, 2894, Nothing(), [Nothing()], photo=False) is None
+
+
+def test_pack_is_one_mbtiles_file(tmp_path):
+    """--pack: all blocks of a folder in one MBTiles file (TMS rows), index in the metadata."""
+    import json
+    import sqlite3
+
+    src = tmp_path / "veg"
+    (src / "13" / "4278").mkdir(parents=True)
+    (src / "13" / "4278" / "2896.png").write_bytes(b"\x89PNG-a")
+    (src / "13" / "4278" / "2896.jpg").write_bytes(b"\xff\xd8-a")
+    (src / "13" / "4279").mkdir(parents=True)
+    (src / "13" / "4279" / "2896.png").write_bytes(b"\x89PNG-b")  # no photo
+    veg.write_index(["4278/2896", "4279/2896", "4280/2896"], src)  # 4280: file missing
+    dest = tmp_path / "out" / "veg.mbtiles"
+    info = veg.write_pack(src, dest)
+    assert info["blocks"] == 2
+    assert not dest.with_suffix(".mbtiles.part").exists()
+    db = sqlite3.connect(dest)
+    meta = dict(db.execute("SELECT name, value FROM metadata"))
+    idx = json.loads(meta["json"])
+    assert idx["format"] == "wr-veg" and idx["zoom"] == 13
+    assert idx["blocks"] == ["4278/2896", "4279/2896"]
+    assert "BAFU/WSL" in meta["attribution"] and "swisstopo" in meta["attribution"]
+    w, s, e, n = (float(v) for v in meta["bounds"].split(","))
+    assert 7.9 < w < e < 8.1 and 46.5 < s < n < 46.6
+    row = 2**13 - 1 - 2896
+    assert db.execute(
+        "SELECT tile_data FROM tiles WHERE zoom_level=13 AND tile_column=4278 AND tile_row=?",
+        (row,),
+    ).fetchone()[0] == b"\x89PNG-a"
+    assert db.execute("SELECT count(*) FROM photos").fetchone()[0] == 1

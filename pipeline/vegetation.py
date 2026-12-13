@@ -18,9 +18,16 @@ Output per z13 block (= 2 × 2 z14 tiles, 256 × 256 cells of ≈ 13 m):
 No alpha channel, so browsers do not premultiply the values.
 
     python -m pipeline.vegetation --bbox 7.95,46.57,8.08,46.66
-    python -m pipeline.vegetation --routes            # z13 blocks along all routes (large)
+    python -m pipeline.vegetation --routes --out /path/veg     # z13 blocks along all routes (large)
+    python -m pipeline.vegetation --pack /path/veg.mbtiles --out /path/veg   # one file for the app
 
-Network: User-Agent from config, at most ~4 requests/s, every response cached in
+All blocks of all routes do not belong in the repository or the app package (≈ 2'200 blocks): they
+are built outside (``--out``) and packed into one MBTiles file (``--pack``, DECISIONS Nr. 94) that
+the desktop app downloads once (release asset) into its own data folder. ``data/veg`` keeps the
+small Grindelwald sample for the browser and the tests.
+
+Network: User-Agent from config, one request at a time per worker with a 0.25 s pause after
+each (``--workers`` 1–4, so at most 4 at a time), every response cached in
 ``pipeline/cache/veg`` (``WANDER_OFFLINE=1`` forbids network access).
 """
 
@@ -34,9 +41,11 @@ import json
 import math
 import os
 import struct
+import threading
 import time
 import zlib
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -124,7 +133,10 @@ def _cached(url: str, rng: tuple[int, int] | None = None) -> bytes:
         resp.raise_for_status()
         body = b""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(body)
+    # atomic: another worker may read the same answer meanwhile
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.part")
+    tmp.write_bytes(body)
+    tmp.replace(path)
     time.sleep(PAUSE_S)
     return body
 
@@ -439,13 +451,99 @@ def write_index(blocks: list[str], out: Path = VEG_OUT) -> None:
                                     encoding="utf-8")
 
 
+PACK_FORMAT = "wr-veg"
+
+
+def write_pack(src: Path, dest: Path) -> dict:
+    """All blocks of ``src`` (index.json + 13/x/y.png|jpg) as one MBTiles file (SQLite).
+
+    MBTiles 1.3 layout, so common tools can open it: ``tiles`` holds the data PNGs (TMS rows),
+    ``photos`` the matching SWISSIMAGE JPEGs, ``metadata`` the usual keys plus ``json`` = the
+    index (sources, licences, layout). Written to a temporary file first, then renamed.
+    """
+    import sqlite3
+
+    idx = json.loads((src / "index.json").read_text(encoding="utf-8"))
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    tmp.unlink(missing_ok=True)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(tmp)
+    db.executescript(
+        """
+        PRAGMA page_size = 4096;
+        CREATE TABLE metadata (name TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER,
+                            tile_data BLOB, PRIMARY KEY (zoom_level, tile_column, tile_row));
+        CREATE TABLE photos (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER,
+                             tile_data BLOB, PRIMARY KEY (zoom_level, tile_column, tile_row));
+        """
+    )
+    z = int(idx["zoom"])
+    n = 2**z
+    blocks: list[str] = []
+    w = s = math.inf
+    e = nn = -math.inf
+    size = 0
+    for key in idx["blocks"]:
+        bx, by = (int(v) for v in key.split("/"))
+        png = src / str(z) / str(bx) / f"{by}.png"
+        if not png.exists():
+            continue
+        data = png.read_bytes()
+        db.execute("INSERT INTO tiles VALUES (?,?,?,?)", (z, bx, n - 1 - by, data))
+        size += len(data)
+        jpg = png.with_suffix(".jpg")
+        if jpg.exists():
+            photo = jpg.read_bytes()
+            db.execute("INSERT INTO photos VALUES (?,?,?,?)", (z, bx, n - 1 - by, photo))
+            size += len(photo)
+        blocks.append(key)
+        lon0, lon1 = bx / n * 360 - 180, (bx + 1) / n * 360 - 180
+        lat0 = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (by + 1) / n))))
+        lat1 = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * by / n))))
+        w, s, e, nn = min(w, lon0), min(s, lat0), max(e, lon1), max(nn, lat1)
+    idx = {**idx, "blocks": sorted(blocks), "format": PACK_FORMAT}
+    meta = {
+        "name": "Wanderrouten Schweiz – Vegetation",
+        "format": "png",
+        "type": "overlay",
+        "version": str(idx.get("version", VEG_VERSION)),
+        "minzoom": str(z),
+        "maxzoom": str(z),
+        "bounds": f"{w:.5f},{s:.5f},{e:.5f},{nn:.5f}" if blocks else "",
+        "attribution": "Waldmischungsgrad und Vegetationshöhenmodell LFI © BAFU/WSL "
+        "(opendata.swiss, Freie Nutzung, Quellenangabe Pflicht); SWISSIMAGE © swisstopo",
+        "description": idx.get("layout", ""),
+        "json": json.dumps(idx, ensure_ascii=False),
+    }
+    db.executemany("INSERT INTO metadata VALUES (?,?)", list(meta.items()))
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    tmp.replace(dest)
+    return {"blocks": len(blocks), "bytes_images": size, "bytes_file": dest.stat().st_size}
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--bbox", help="W,S,E,N in WGS84")
     ap.add_argument("--routes", action="store_true", help="z13 blocks along all route tracks")
     ap.add_argument("--no-photo", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="at most this many blocks (test runs)")
+    ap.add_argument("--out", type=Path, default=VEG_OUT, help="block folder (default data/veg)")
+    ap.add_argument("--pack", type=Path, help="write the blocks of --out into this MBTiles file")
+    ap.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="blocks built at the same time (1–4; each keeps the pause between its requests)",
+    )
     a = ap.parse_args(argv)
+    out_dir: Path = a.out
+    if a.pack:
+        info = write_pack(out_dir, a.pack)
+        print(f"{a.pack}: {info['blocks']} Blöcke, {info['bytes_file']} B", flush=True)
+        return
     if a.bbox:
         w, s, e, n = (float(v) for v in a.bbox.split(","))
         todo = blocks_in_bbox(w, s, e, n)
@@ -455,26 +553,45 @@ def main(argv: list[str] | None = None) -> None:
         ap.error("--bbox or --routes")
     if a.limit:
         todo = todo[: a.limit]
-    mix, vhms = open_sources()
     existing = set()
-    idx_path = VEG_OUT / "index.json"
+    idx_path = out_dir / "index.json"
     if idx_path.exists():
         existing = set(json.loads(idx_path.read_text(encoding="utf-8")).get("blocks", []))
+    # built in an earlier (stopped) run: not again
+    todo = [
+        (bx, by)
+        for bx, by in todo
+        if not (
+            f"{bx}/{by}" in existing
+            and (out_dir / str(BLOCK_ZOOM) / str(bx) / f"{by}.png").exists()
+        )
+    ]
+    workers = max(1, min(4, a.workers))
+    # one set of COG readers per worker thread (their tile caches are not shared)
+    local = threading.local()
+
+    def build(b: tuple[int, int]):
+        if not hasattr(local, "src"):
+            local.src = open_sources()
+        return b, build_block(b[0], b[1], *local.src, photo=not a.no_photo)
+
     t0 = time.time()
-    for k, (bx, by) in enumerate(todo):
-        built = build_block(bx, by, mix, vhms, photo=not a.no_photo)
-        key = f"{bx}/{by}"
-        size = "leer"
-        if built:
-            p = VEG_OUT / str(BLOCK_ZOOM) / str(bx) / f"{by}.png"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(built[0])
-            if built[1]:
-                p.with_suffix(".jpg").write_bytes(built[1])
-            existing.add(key)
-            size = f"{len(built[0]) + len(built[1] or b'')} B"
-        print(f"[{k + 1}/{len(todo)}] {key} {size} ({time.time() - t0:.0f} s)", flush=True)
-    write_index(sorted(existing))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for k, ((bx, by), built) in enumerate(pool.map(build, todo)):
+            key = f"{bx}/{by}"
+            size = "leer"
+            if built:
+                p = out_dir / str(BLOCK_ZOOM) / str(bx) / f"{by}.png"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(built[0])
+                if built[1]:
+                    p.with_suffix(".jpg").write_bytes(built[1])
+                existing.add(key)
+                size = f"{len(built[0]) + len(built[1] or b'')} B"
+            print(f"[{k + 1}/{len(todo)}] {key} {size} ({time.time() - t0:.0f} s)", flush=True)
+            if (k + 1) % 50 == 0:
+                write_index(sorted(existing), out_dir)  # a stopped run keeps what it built
+    write_index(sorted(existing), out_dir)
 
 
 if __name__ == "__main__":

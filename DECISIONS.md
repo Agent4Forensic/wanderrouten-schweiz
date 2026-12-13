@@ -1693,6 +1693,95 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       bearbeiten (Umrechnung in `planFromStored`). Rust `check_own_route` prüft nur Pflichtfelder und nimmt
       Zusatzfelder unverändert an – keine Änderung an `user.db` nötig (Test `format_2_with_rides_is_kept_as_is`).
 
+94. **3D-Vordergrund vorladen; Vegetationsdaten aller Routen als Paket ausserhalb von Repo und App**
+    (Fortsetzung von Nr. 90 und 91; Wunsch Jan: „fotorealistische Auflösung, beim Rein- oder Rauszoomen nichts
+    sichtbar nachladen“)
+    - **Messung vorher.** Nachbau wie in Nr. 91: Chromium/SwiftShader, Fenster 840 × 695, Jans Kachelspeicher und
+      das Netz mit gemessener Antwortzeit nachgespielt. Ablauf: Zoom 10 → 15 → 10.
+      Netzkacheln während der Zoomfolge:
+
+      | Ansicht | Netzkacheln | Davon Zoom 14 |
+      | --- | --- | --- |
+      | Zermatt 3D | 33 | 19 |
+      | Grindelwald 3D | 18 | 15 |
+      | Zermatt 2D | 0 | – |
+      | Engelberg 2D | 0 | – |
+
+      Ursache: MapLibre wählt bei Neigung und Relief die Kachelstufe je Kachel nach der Entfernung zur Kamera.
+      Vorne ist sie bis eine Stufe feiner als in der Mitte, und um Gipfel neben der Kamera zählen hohe Kacheln
+      als sichtbar. Der Plan aus Nr. 91 kannte nur das flache Rechteck.
+    - **Geneigter Blick im Plan** (`src/logic/ahead.ts`):
+      - Ab 20° Neigung bildet der Plan MapLibres Kachelwahl nach. Die Stufenformel ist dieselbe wie bei MapLibre
+        (`tileZoomAt`, aus `createCalculateTileZoomFunction(9.314, 3)`).
+      - Der Sichtkegel wird aus Mitte, Zoom, Neigung, Drehung (neu `bearing`) und Fenstergrösse berechnet.
+      - Kachelboxen werden geprüft mit Höhe −1'500 bis +3'000 m und Rand × 1,2.
+      - Ab 45° Neigung gilt zusätzlich ein Quadrat von Kamerahöhe um den Punkt unter der Kamera als gesehen.
+      - Aufgenommen werden je halbe Stufe die geneigten Ansichten auf dem Weg hinein, bis Kartenzoom 16.
+      - Ohne 3D-Relief und unter 60° (MapLibres `allowVariableZoom`) gilt eine Stufe für die ganze Ansicht, und der
+        geneigte Teil kommt erst nach dem flachen Plan.
+      - Grenze geneigt: höchstens 1'600 Kacheln je Halt (flach weiter 800). Gemessen wurden 341–807 je Halt.
+      - Rechenzeit: 2–9 ms.
+      - Drosselung, `tiles_missing` und die Reihenfolge (zuerst die nächste Stufe hinein) bleiben unverändert.
+    - **Messung nachher** (zwei Läufe hintereinander, Netz nachgespielt). „Karte“ zählt Kacheln, die die Karte
+      selbst aus dem Netz holte. „Vorlauf“ zählt Kacheln, die das Vorladen in derselben Zeit für spätere Stufen
+      holte; diese sind nicht sichtbar.
+
+      | Ansicht | Karte vorher | Karte nachher | Vorlauf nachher |
+      | --- | --- | --- | --- |
+      | Zermatt 3D | 33 | 1 / 1 | 35 / 34 |
+      | Grindelwald 3D | 18 | 2 / 2 | 43 / 43 |
+      | Zermatt 2D | 0 | 0 / 0 | 0 |
+      | Engelberg 2D | 0 | 0 / 0 | 0 |
+
+      - Die übrigen 1–2 Kacheln je Zoomfolge sind Höhen auf Zoom 14. Der Plan enthielt sie. Das Vorladen war beim
+        Zoombeginn noch nicht fertig: die letzte Netzantwort kam 0,3–0,4 s vor dem Zoom, nach 10 s Warten.
+      - Mit etwas längerem Warten oder bei einem zweiten Besuch bleibt es bei 0.
+      - Aus dem Speicher kommt eine Kachel weiterhin in 0,2–0,4 ms.
+    - **Vegetationspaket** (Bäume aus Nr. 90 für alle Routen):
+      - `python -m pipeline.vegetation --routes --workers 4` baut die Blöcke. `--pack` schreibt sie in eine Datei
+        im MBTiles-Format: Daten-PNG in `tiles`, Luftbildfarbe-JPEG in `photos`, Index und Quellen in
+        `metadata.json` mit `format: "wr-veg"`.
+      - Stand 13.12.2026: 2'218 Blöcke (3 Blöcke ohne Inhalt), Datei 190'554'112 B (191 MB; PNG 137 MB, JPEG
+        50 MB).
+      - Der Bau dauerte mit 4 gleichzeitigen Blöcken 31,5 min. Einzeln waren es 3,3 s je Block, also ≈ 2 h
+        (Schätzung aus den ersten 391 Blöcken).
+      - Der Antwort-Cache `pipeline/cache/veg` (nicht versioniert) belegt 2,2 GB.
+      - Die Datei wird als Release-Asset `veg-v2/wr-veg-routes-v2.mbtiles` dieses Repos veröffentlicht. Die
+        Desktop-App lädt sie einmal in ihren Datenordner (`veg.mbtiles`), nur auf Anfrage: beim ersten
+        Einschalten der Bäume oder über Einstellungen > Offline-Karte > „Bäume (Vegetationsdaten)“.
+      - Der Download setzt nach einem Abbruch fort (Range), läuft mit Fortschritt und kann abgebrochen werden.
+        Weiterleitungen werden nur zu erlaubten Hosts verfolgt.
+      - Vor dem Ersetzen wird die Datei geprüft (Format, Zoom, beide Tabellen). „Datei wählen …“ übernimmt eine
+        lokal vorhandene Datei.
+      - Ausgeliefert wird über `wrtile://…/veg/index.json` und `veg/13/x/y.png|jpg` (`crates/wr-store/src/veg.rs`,
+        `src-tauri/src/veg.rs`).
+      - Das Paket liegt nicht im Kachelspeicher, damit dessen Grössengrenze es nicht verdrängt.
+      - Im Browser und solange das Paket fehlt, bleibt `data/veg` die Quelle (Grindelwald, 38 Blöcke).
+    - **Neue Netzziele** (`crates/wr-net/src/config.rs`, `file_hosts`): nur Release-Downloads dieses Repos.
+      - Pfad `github.com/Agent4Forensic/wanderrouten-schweiz/releases/download/`.
+      - GitHubs Weiterleitungsziele `release-assets.githubusercontent.com` und `objects.githubusercontent.com`.
+      - Begründung: Die Datei soll nicht im Repo und nicht im App-Paket liegen, und GitHub Releases ist der
+        vorhandene Verteilweg der App.
+    - **Lizenzen** (geprüft 13.12.2026):
+      - Waldmischungsgrad und Vegetationshöhenmodell LFI: BAFU/WSL, Lizenz laut STAC opendata.swiss `terms_by`,
+        „Freie Nutzung. Quellenangabe ist Pflicht.“ Die Nutzung ist auch kommerziell erlaubt.
+      - SWISSIMAGE: swisstopo OGD. Die Daten dürfen genutzt, verbreitet, bearbeitet und auch kommerziell genutzt
+        werden, mit Quellenangabe „© swisstopo“.
+      - Die Quellenangabe steht in den Paket-Metadaten (`attribution`, `json.sources`), im Release-Text und in der
+        Karte („Bäume: LFI (BAFU/WSL)“, unverändert aus Nr. 90).
+    - **Bäume beim Zoomen, gemessen mit dem vollen Paket über `wrtile`** (Grindelwald, je zwei Läufe):
+      - Nah: 10 s bei Zoom 13,2 warten, dann auf 14, 15 und 16 und zurück. Ergebnis: 0 Netzkacheln, 0
+        Vegetationsblöcke während des Zooms, 0 sichtbar entstehende Baumkacheln. Alles war vorher bereit.
+      - Von weit: Zoom 10 → 15 ohne Halt dazwischen. Es gibt keine leere Fläche, aber 12 Baumkacheln entstehen
+        sichtbar auf Zoom 14/15, und 6 Blöcke werden während des Zooms gelesen.
+      - Ursache: `src/map/trees.ts` bereitet erst ab Zoom 13 vor (`PREPARE_ZOOM`) und braucht dafür die
+        Vektorkacheln ab Zoom 13 in der Karte (siehe TODO).
+    - **Grenzen:**
+      - Gemessen nur im Nachbau (SwiftShader), nicht in WebKitGTK oder auf echter GPU.
+      - Das Release muss Jan anlegen. Bis dahin meldet die App „noch nicht veröffentlicht“, und „Datei wählen …“
+        funktioniert.
+    - Nachtrag Koordinator: `PREPARE_ZOOM` in `src/map/trees.ts` auf 12 gesenkt (Vorschlag c6, Wirkung ungemessen).
+
 95. **Winter auf der einen taktischen Karte: Pisten, Skigebiete, Skitouren, Schneeschuh, Wildruhezonen** (Leitziel Jan,
     2026-12-13: „die beste taktische Karte zum Planen von Wanderrouten und zum Skifahren“; TODO „Skifahren“).
     - **Entscheid:** Neue Gruppe „Winter“ unter „Ebenen“ mit vier Schaltern: „Automatisch nach Saison (Dez–Apr)“ (an),

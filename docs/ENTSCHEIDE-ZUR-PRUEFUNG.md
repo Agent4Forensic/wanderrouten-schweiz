@@ -324,3 +324,49 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    Alternative: Wanderweg gewinnt. Folge: Wegdetails dort nur mit ausgeschalteten Winter-Ebenen.
 127. **Winter (Nr. 95):** **Datengrösse:** zusammen 11 MB (gzip 2,6 MB), nur bei sichtbarer Ebene geladen. Alternative: Vektorkacheln.
    Folge: einmal ≈ 1–2 s Laden beim ersten Einschalten im Winter.
+128. **Vorladen/Bäume (Nr. 94):** **Release für das Vegetationspaket.**
+   - Entscheid: Die Datei (191 MB) wird als Release-Asset `veg-v2` dieses Repos veröffentlicht. Die App lädt sie
+     auf Anfrage.
+   - Alternative: Die Blöcke in der App selbst aus den COGs bauen (Rust-Port). Das bedeutet ≈ 2,2 GB Rohdaten
+     von data.geo.admin.ch je Rechner und viel neuer Code (LV95, TIFF, JPEG).
+   - Folge: Jan muss einmal `gh release create veg-v2 …` ausführen (docs/ENTWICKLUNG.md). Die Datei liegt bis
+     dahin hier: `/tmp/claude-1000/s/077258460792/scratchpad/ahead2/wr-veg-routes-v2.mbtiles`. Ohne Release
+     meldet die App „noch nicht veröffentlicht“.
+129. **Vorladen/Bäume (Nr. 94):** **Neue erlaubte Hosts** github.com (nur der Release-Pfad dieses Repos), release-assets.githubusercontent.com
+   und objects.githubusercontent.com.
+   - Entscheid: Nur für `download_file`. Die Kacheln laufen weiter nur über die bisherigen Hosts.
+   - Alternative: Ein eigener Server. Den gibt es nicht.
+   - Folge: Die App spricht auf Anfrage zusätzlich GitHub an.
+130. **Vorladen/Bäume (Nr. 94):** **Automatischer Download beim ersten Einschalten der Bäume** (191 MB).
+   - Entscheid: Ja, weil die Bäume ohne Daten nur bei Grindelwald gehen. Der Fortschritt ist in den
+     Einstellungen sichtbar und lässt sich abbrechen.
+   - Alternative: Nur über den Knopf in den Einstellungen laden.
+   - Folge: Wer die Bäume einschaltet, lädt einmal 191 MB.
+131. **Vorladen/Bäume (Nr. 94):** **Lizenzen.** LFI ist frei mit Quellenangabe. SWISSIMAGE ist swisstopo OGD.
+   - Punkt zur Prüfung: Die BGDI-Nutzungsbedingungen verlangen für Offline-Nutzung den Download-Dienst statt
+     WMTS. Das ist der bekannte Punkt aus Nr. 83. Die Luftbildfarben des Pakets stammen aus WMTS z14, einmalig in
+     der Pipeline geholt und als gemittelte Farbe je 13-m-Zelle gespeichert.
+   - Entscheid: So belassen.
+   - Alternative: Die Farben aus SWISSIMAGE 10 cm über STAC beziehen. Das ist viel mehr Datenmenge.
+   - Folge: Falls Jan das anders sieht, die Farben umstellen und das Paket als v3 neu bauen.
+132. **Vorladen/Bäume (Nr. 94):** **Grenze 1'600 Kacheln je Halt bei Neigung** (flach 800).
+   - Entscheid: 1'600, weil gemessen bis 807 nötig waren (Zermatt/Grindelwald, 840 × 695). In grossen Fenstern
+     (1'920 × 1'080, Neigung 85°) wären es mehr; die Grenze schneidet dann ab, die nahen Kacheln kommen zuerst.
+   - Alternative: 800 lassen. Dann fehlt ein Teil des Vordergrunds.
+   - Folge: Bei einem ersten Besuch bis ≈ 200 Downloads mehr je Halt (gemessen Vorlauf 35–43 während des Zooms).
+     Gedrosselt wie bisher.
+133. **Vorladen/Bäume (Nr. 94):** **Bäume ab Zoom 12 vorbereiten** (`src/map/trees.ts`, laut Auftrag nur gelesen, daher nicht geändert).
+   - Vorschlag: `PREPARE_ZOOM` 13 → 12. Die Vektorkacheln z13 sowie die Blöcke der Ansicht werden dann über
+     `vegStore.want` vorgeladen.
+   - Folge: Mehr Rechenzeit bei Zoom 12–13, solange die Bäume an sind. Wirkung nicht gemessen.
+134. **Vorladen/Bäume (Nr. 94):** **Bau parallel** (Erlaubnis über den Koordinator).
+   - Entscheid: `--workers 4`. Jeder Worker hält nach jeder Anfrage 0,25 s Pause, es sind also höchstens 4
+     Anfragen gleichzeitig. User-Agent wie bisher. Nach dem Beenden des alten Laufs per PID setzte der Lauf aus
+     dem Cache fort.
+   - Gemessen: 3,3 s → 1,0 s je Block; der Engpass war das Netz, der Prozess lag bei ≈ 120 % CPU.
+   - Folge: Standard bleibt `--workers 1`; 4 nur bewusst setzen.
+135. **Vorladen/Bäume (Nr. 94):** **Repository ist privat** – ein Release-Asset ist ohne Anmeldung nicht
+    herunterladbar, der App-Download aus `veg-v2` würde also für alle ausser Jan scheitern. Umgesetzt: kein Release
+    angelegt; das Paket auf Jans Rechner direkt in den App-Ordner gelegt (`~/.local/share/ch.wanderrouten.app/veg.mbtiles`).
+    Alternativen: Repository öffentlich machen; Paket auf einem anderen offenen Speicherort ablegen; nur „Datei
+    wählen …“ anbieten. Folge: Bis zur Entscheidung zeigt die App anderen „noch nicht veröffentlicht“.

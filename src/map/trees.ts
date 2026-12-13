@@ -51,8 +51,8 @@ const HM_SIZE = 512;
 const MAX_TILES = 160;
 /** ms per frame for building new tiles (the rest waits for the next frame) */
 const BUILD_BUDGET_MS = 6;
-/** tiles are prepared (not drawn) from this zoom, so they are ready when the trees appear at z14 */
-const PREPARE_ZOOM = 13;
+/** tiles are prepared (not drawn) from this zoom, so they are ready when the trees appear at z14 – also on a fast zoom from far out (DECISIONS Nr. 94) */
+const PREPARE_ZOOM = 12;
 /** attribution of the vegetation data while the trees are shown */
 const VEG_ATTR_SRC = "veg-attr";
 const VEG_ATTRIBUTION =

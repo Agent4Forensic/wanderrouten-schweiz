@@ -9,6 +9,7 @@ mod commands;
 mod pack;
 mod state;
 mod tiles;
+mod veg;
 
 use tauri::Manager;
 
@@ -74,6 +75,10 @@ pub fn run() {
             pack::pack_status,
             pack::pack_map_busy,
             pack::data_status,
+            veg::veg_status,
+            veg::veg_download,
+            veg::veg_cancel,
+            veg::veg_import,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Wanderrouten Schweiz");

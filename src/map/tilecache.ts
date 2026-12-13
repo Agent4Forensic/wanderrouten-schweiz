@@ -228,6 +228,8 @@ async function planAhead(map: MlMap, focus: maplibregl.LngLat | null): Promise<v
       width: el.clientWidth,
       height: el.clientHeight,
       pitch: map.getPitch(),
+      bearing: map.getBearing(),
+      terrain: !!map.getTerrain(),
     },
     AHEAD_LAYERS,
     CH_BBOX,

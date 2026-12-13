@@ -34,6 +34,9 @@ pub struct NetConfig {
     pub api_hosts: Vec<HostRule>,
     /// hosts for map tiles and map resources (as `CACHED_HOSTS` in src/map/tilecache.ts)
     pub tile_hosts: Vec<HostRule>,
+    /// hosts for whole data files downloaded once (vegetation pack, DECISIONS Nr. 94), including
+    /// the hosts a download is redirected to
+    pub file_hosts: Vec<HostRule>,
     /// allow plain http (tests against a local mock server only)
     pub allow_http: bool,
     pub timeout: Duration,
@@ -52,6 +55,8 @@ pub struct NetConfig {
 }
 
 pub const USER_AGENT_URL: &str = "https://github.com/Agent4Forensic/wanderrouten-schweiz";
+/// path of the release downloads of the project's repository on github.com
+pub const RELEASE_DOWNLOADS: &str = "/Agent4Forensic/wanderrouten-schweiz/releases/download/";
 
 const DAY: Duration = Duration::from_secs(86_400);
 
@@ -124,6 +129,14 @@ impl NetConfig {
                 HostRule::new("aws.slf.ch", "/api/bulletin/"),
             ],
             tile_hosts,
+            // vegetation pack (DECISIONS Nr. 94): one file (≈ 200 MB) attached to a release of the
+            // project's own repository, loaded once on request; GitHub answers with a redirect to
+            // its download host. Only this repository's release downloads.
+            file_hosts: vec![
+                HostRule::new("github.com", RELEASE_DOWNLOADS),
+                HostRule::new("release-assets.githubusercontent.com", "/"),
+                HostRule::new("objects.githubusercontent.com", "/"),
+            ],
             allow_http: false,
             timeout: Duration::from_secs(20),
             throttle,
@@ -164,6 +177,28 @@ mod tests {
         // polite default gap (0.5 s) for the new host
         assert!(!c.throttle.contains_key("aws.slf.ch"));
         assert_eq!(c.default_throttle.gap, Duration::from_millis(500));
+    }
+
+    #[test]
+    fn release_downloads_of_this_repository_only() {
+        let c = NetConfig::production("t");
+        let asset = "https://github.com/Agent4Forensic/wanderrouten-schweiz/releases/download/veg-v2/veg.mbtiles";
+        assert!(allowed(&c.file_hosts, asset));
+        assert!(allowed(
+            &c.file_hosts,
+            "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?x=y"
+        ));
+        // not other repositories, not the rest of github.com, not as tile or JSON answer
+        assert!(!allowed(
+            &c.file_hosts,
+            "https://github.com/other/repo/releases/download/v1/x.bin"
+        ));
+        assert!(!allowed(
+            &c.file_hosts,
+            "https://github.com/Agent4Forensic/wanderrouten-schweiz/archive/main.zip"
+        ));
+        assert!(!allowed(&c.tile_hosts, asset));
+        assert!(!allowed(&c.api_hosts, asset));
     }
 
     #[test]

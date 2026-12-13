@@ -28,7 +28,12 @@ import {
   packStart,
   packStatus,
   setTileCap,
+  vegCancel,
+  vegDownload,
+  vegImport,
+  vegStatus,
   type PackEstimate,
+  type VegStatus,
   type PackOptions,
   type PackStatus,
 } from "../platform";
@@ -144,9 +149,46 @@ function actionsHtml(s: PackStatus, e: PackEstimate | null): string {
   return btns.join("");
 }
 
+const VEG_PHASE: Record<VegStatus["phase"], string> = {
+  missing: "nicht geladen",
+  loading: "wird geladen",
+  ready: "bereit",
+  failed: "nicht geladen",
+  cancelled: "abgebrochen",
+};
+
+/** „Bäume (Vegetationsdaten)“: the pack of the 3D trees (DECISIONS Nr. 94) */
+export function vegHtml(v: VegStatus | null): string {
+  if (!v) return "";
+  const pct =
+    v.bytesTotal && v.bytesTotal > 0
+      ? Math.min(100, Math.round((100 * v.bytesDone) / v.bytesTotal))
+      : 0;
+  const line =
+    v.phase === "ready"
+      ? `${fmtCount(v.blocks)} Blöcke entlang aller Routen, ${fmtBytes(v.fileBytes)}`
+      : v.phase === "loading"
+        ? `${fmtBytes(v.bytesDone)}${v.bytesTotal ? ` von ${fmtBytes(v.bytesTotal)}` : ""}`
+        : "Ohne Paket nutzen die Bäume das Beispielgebiet Grindelwald und sonst die Höhenstufen.";
+  const btns =
+    v.phase === "loading"
+      ? `<button type="button" class="btn" data-veg="cancel">Abbrechen</button>`
+      : v.phase === "ready"
+        ? ""
+        : `<button type="button" class="btn" data-veg="download">Laden</button><button type="button" class="btn" data-veg="import">Datei wählen …</button>`;
+  return `<div class="st-veg" data-phase="${v.phase}">
+    <p class="st-pack-line"><strong>Bäume (Vegetationsdaten):</strong> ${VEG_PHASE[v.phase]}</p>
+    ${v.phase === "loading" ? `<div class="st-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fortschritt ${pct} %"><span style="width:${pct}%"></span></div>` : ""}
+    <p class="st-note">${line}. Eine Datei (LFI © BAFU/WSL, SWISSIMAGE © swisstopo), einmal geladen; wird auch beim ersten Einschalten der Bäume geladen.</p>
+    ${v.message ? `<p class="st-note st-warn">${escapeHtml(v.message)}</p>` : ""}
+    ${btns ? `<div class="st-actions">${btns}</div>` : ""}
+  </div>`;
+}
+
 /** Section „Offline-Karte Schweiz“ (desktop app). */
 export async function packSectionHtml(): Promise<string> {
   const s = await packStatus();
+  const v = await vegStatus().catch(() => null);
   return `<section class="st-sec st-pack" aria-labelledby="st-h-pack">
     <h3 id="st-h-pack">Offline-Karte Schweiz</h3>
     <p class="st-note">Karte, Relief und Höhen für die ganze Schweiz auf diesem Computer speichern, damit sie ohne Netz da sind. Feinere Stufen nur entlang der Routen (≈ 0,5 km beidseits). Geladen wird langsam im Hintergrund (Rücksicht auf die Server), pausiert, solange du die Karte bewegst; Abbrechen und später Fortsetzen lädt nur, was fehlt.</p>
@@ -159,6 +201,7 @@ export async function packSectionHtml(): Promise<string> {
     <div class="st-pack-est" aria-live="polite">${estimate && estimateKey === JSON.stringify(choice) ? estimateTable(estimate) + capNote(estimate) : `<p class="st-note">Grösse wird geschätzt …</p>`}</div>
     <div class="st-pack-live" aria-live="polite">${statusHtml(s)}</div>
     <div class="st-actions st-pack-actions">${actionsHtml(s, estimate)}</div>
+    <div class="st-veg-live" aria-live="polite">${vegHtml(v)}</div>
   </section>`;
 }
 
@@ -297,6 +340,14 @@ function schedulePoll(): void {
   poll = window.setTimeout(() => {
     void (async () => {
       const s = await packStatus().catch(() => null);
+      const vl = rootRef?.querySelector(".st-veg-live");
+      const v = await vegStatus().catch(() => null);
+      if (
+        vl &&
+        v &&
+        (v.phase === "loading" || vl.firstElementChild?.getAttribute("data-phase") !== v.phase)
+      )
+        vl.innerHTML = vegHtml(v);
       const live = rootRef?.querySelector(".st-pack-live");
       const acts = rootRef?.querySelector(".st-pack-actions");
       if (!s || !live || !acts) return;
@@ -356,6 +407,24 @@ export async function onOfflineChange(t: HTMLInputElement | HTMLSelectElement): 
 
 /** click events; true if handled (the caller re-renders the storage numbers when `true`) */
 export async function onOfflineClick(t: HTMLElement): Promise<boolean> {
+  const veg = t.dataset.veg;
+  if (veg) {
+    try {
+      if (veg === "cancel") await vegCancel();
+      else if (veg === "import") {
+        const v = await vegImport();
+        if (v.phase === "ready")
+          showToast(`Vegetationsdaten bereit (${fmtCount(v.blocks)} Blöcke).`);
+      } else {
+        await vegDownload();
+        showToast("Vegetationsdaten werden im Hintergrund geladen.");
+      }
+    } catch (x) {
+      showToast(err(x) || "Fehlgeschlagen.", 8000);
+    }
+    await refreshPack();
+    return true;
+  }
   const what = t.dataset.pack;
   if (!what) return false;
   try {

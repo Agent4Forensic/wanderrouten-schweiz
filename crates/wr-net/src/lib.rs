@@ -9,12 +9,14 @@
 //! - Real User-Agent, host allow-list, offline switch, per-day request counters (`net_log`).
 
 mod config;
+mod download;
 mod error;
 mod net;
 pub mod pack;
 mod tiles;
 
-pub use config::{HostRule, NetConfig, Throttle};
+pub use config::{HostRule, NetConfig, Throttle, RELEASE_DOWNLOADS, USER_AGENT_URL};
+pub use download::Progress;
 pub use error::NetError;
 pub use net::{Cached, Net};
 pub use tiles::{content_type, tile_key, TileAnswer};

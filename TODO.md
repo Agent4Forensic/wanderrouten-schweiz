@@ -50,7 +50,9 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Desktop: `tiles_missing` – nur Fehlendes laden, gespeicherte Kacheln nicht lesen
   - [x] Basispaket: Relief bis Zoom 12 (alles bis Zoom 12 lokal); Text „Relief bis 11“ in Nr. 67/83 ist damit überholt
   - [ ] Im echten Desktop-Fenster prüfen (Jan): in neuem Gebiet kurz warten, dann schnell rein- und rauszoomen
-  - [ ] Offen: 3D-Vordergrund (geneigter Blick) ins Vorladen nehmen; Höhen z13 ganze Schweiz ins Basispaket?
+  - [x] 3D-Vordergrund (geneigter Blick) im Vorladen: MapLibres Kachelwahl nachgebildet, Netzkacheln beim Zoomen
+        in 3D 33/18 → 1/2 (Nr. 94)
+  - [ ] Offen: Höhen z13 ganze Schweiz ins Basispaket? (Rest beim ersten Zoomen ohne Warten)
 - [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
 - [x] **Eigene Route planen** mit Gipfelklick und allen sinnvollen Wegen hinauf (DECISIONS Nr. 70)
 - [x] **Saison neu** (Wunsch Jan, 2026-12-12): Start mit aktuellem Monat plus 2, mehrere Monate wählbar
@@ -179,9 +181,13 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
       Bäume aus echten Daten (LFI-Kronenhöhe/-dach, LFI-Laub/Nadel, SWISSIMAGE-Farbe), vorbereitet in
       `data/veg`, ohne sichtbares Nachladen; Standard weiter aus (Software-GL-Messung, siehe Nr. 90).
   - [ ] Auf echter GPU (Desktop-App) messen, dann Standard entscheiden (Jan).
-  - [ ] Vegetationsblöcke für alle Routen/ganze Schweiz bauen (`python -m pipeline.vegetation --routes`,
-        ≈ 2'200 Blöcke ≈ 180 MB, ≈ 1 h Download) und als lokalen Datenbestand der App ablegen statt im Repo
-        (Vorschlag: Rust-Speicher wie die Offline-Karte, Nr. 83).
+  - [x] Vegetationsblöcke für alle Routen gebaut (2'218 Blöcke, 191 MB) und als Paket `veg.mbtiles` für die
+        Desktop-App (Download aus dem Release, Nr. 94)
+  - [ ] Verteilung des Pakets entscheiden (Repo privat → Release-Download geht nur angemeldet; Entscheid Jan).
+        Auf Jans Rechner liegt es im App-Ordner.
+  - [x] Bäume schon ab Zoom 12 vorbereiten (`PREPARE_ZOOM` 12); Wirkung auf echter GPU messen
+  - [ ] Ganze Schweiz statt nur Routen (Schätzung: ≈ 3'600 Blöcke à 11,6 km², ≈ 310 MB): erst nach Messung auf
+        echter GPU
   - [ ] Lärchen aus Daten (heute Höhenstufe); Fels/Geröll/Gletscher-Materialien (zusammen mit „Fotorealistische Berge“).
   - Bäume und Büsche als 3D-Objekte, korrekt auf dem Gelände stehend, mit stabiler Grösse beim Zoomen.
   - Fotorealistisch: Standorte, Dichte und Höhen aus echten Daten (Vegetationshöhenmodell LFI/WSL, Einzelbäume

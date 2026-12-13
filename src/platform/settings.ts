@@ -153,3 +153,20 @@ export const dataStatus = (): Promise<DataStatus> => invoke<DataStatus>("data_st
 /** new size cap of the tile store in bytes; returns the cap in force (min. 50 MB) */
 export const setTileCap = (bytes: number): Promise<number> =>
   invoke<number>("tiles_set_cap", { bytes });
+
+/* ---------- vegetation pack of the 3D trees (src-tauri/src/veg.rs, DECISIONS Nr. 94) ---------- */
+
+export interface VegStatus {
+  phase: "missing" | "loading" | "ready" | "failed" | "cancelled";
+  blocks: number;
+  bytesDone: number;
+  bytesTotal: number | null;
+  fileBytes: number;
+  message: string | null;
+  url: string;
+}
+
+export const vegStatus = (): Promise<VegStatus> => invoke<VegStatus>("veg_status");
+export const vegDownload = (): Promise<VegStatus> => invoke<VegStatus>("veg_download");
+export const vegCancel = (): Promise<void> => invoke<void>("veg_cancel");
+export const vegImport = (): Promise<VegStatus> => invoke<VegStatus>("veg_import");
