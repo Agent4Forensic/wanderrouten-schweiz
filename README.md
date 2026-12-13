@@ -40,6 +40,29 @@ steht als Schätzung da, und jede Angabe zeigt ihre Quelle.
 Daten: © swisstopo · © OpenStreetMap-Mitwirkende (ODbL) · Wetter: Open-Meteo · Fahrplan:
 transport.opendata.ch – Details in [DATA_SOURCES.md](DATA_SOURCES.md).
 
+## Installieren und entfernen
+
+Die Installationsdateien liegen unter [Releases](https://github.com/Agent4Forensic/wanderrouten-schweiz/releases).
+Die App ist nicht signiert; das Betriebssystem fragt deshalb beim ersten Start nach.
+
+| System | Installieren | Entfernen |
+| --- | --- | --- |
+| macOS | `.dmg` öffnen, App in „Programme“ ziehen; erster Start: Rechtsklick → „Öffnen“ | App aus „Programme“ in den Papierkorb ziehen |
+| Windows | `…_x64-setup.exe` ausführen (ohne Administratorrechte) oder `.msi` | Einstellungen → Apps → „Wanderrouten Schweiz“ → Deinstallieren |
+| Linux (Debian/Ubuntu) | `sudo apt install ./Wanderrouten.Schweiz_<Version>_amd64.deb` | `sudo apt remove wanderrouten-schweiz` |
+| Linux (andere) | `.AppImage` ausführbar machen und starten, keine Installation | Datei löschen |
+
+Beim Entfernen bleiben deine eigenen Daten (Merkliste, Wanderjahr, eigene Routen, gespeicherte Karten) erhalten,
+damit sie bei einer Neuinstallation wieder da sind. Wer alles löschen will, löscht zusätzlich diesen Ordner:
+
+- macOS: `~/Library/Application Support/ch.wanderrouten.app` (dazu `~/Library/Caches/ch.wanderrouten.app` und
+  `~/Library/WebKit/ch.wanderrouten.app`)
+- Windows: `%APPDATA%\ch.wanderrouten.app` und `%LOCALAPPDATA%\ch.wanderrouten.app` (der Windows-Installer bietet
+  beim Deinstallieren an, sie mitzulöschen)
+- Linux: `~/.local/share/ch.wanderrouten.app`
+
+Vorher lassen sich die eigenen Daten unter „Meine Daten → Exportieren (JSON)“ sichern.
+
 ## Aktueller Stand
 
 Die App ist in Arbeit. Bekannte Probleme werden gerade bearbeitet und hoffentlich bald behoben, unter anderem:

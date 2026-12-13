@@ -39,7 +39,7 @@
     "category": "Travel",
     "shortDescription": "Wanderrouten der Schweiz mit Karte, Höhenprofil und Quellen",
     "longDescription": "Kuratierte Wanderrouten der Schweiz auf der swisstopo-Landeskarte mit Routenverlauf, Höhenprofil, Gehzeit, Hütten und Quellenangaben. Persönliche Daten bleiben lokal.",
-    "copyright": "Daten: © swisstopo, © OpenStreetMap-Mitwirkende (ODbL)",
+    "copyright": "© 2026 Jan (Agent4Forensic). Alle Rechte vorbehalten. Daten: © swisstopo, © OpenStreetMap-Mitwirkende (ODbL)",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -53,6 +53,17 @@
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "publisher": "Jan (Agent4Forensic)",
+    "licenseFile": "../LICENSE.md",
+    "homepage": "https://github.com/Agent4Forensic/wanderrouten-schweiz",
+    "linux": {
+      "deb": {
+        "section": "misc"
       }
     }
   }
