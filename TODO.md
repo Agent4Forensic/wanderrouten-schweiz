@@ -321,6 +321,12 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
 - [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
+- [ ] Wandersimulator (Jan, 13.12.): geplante Route automatisch in Augenhöhe ablaufen (Start→Ziel, ohne Tasten,
+      Tempo, Pause, Sprung), und eine Figur an beliebige Stelle der Karte setzen (wie Street View), dort umschauen und
+      mit Tasten auf dem Gelände herumlaufen; Höhe, Steilheit, Gehzeit unterwegs anzeigen
+- [ ] Seilbahnen vollständig und richtig (Jan, 13.12.: „nicht jede Seilbahn korrekt eingezeichnet“): Abgleich OSM ↔
+      swissTLM3D-Seilbahnen und BAV-Liste, fehlende/falsch verlaufende/falsche Stationen finden und beheben; im
+      Ski-Modus auch Skilifte
 - [ ] Wege-Engine (Jan, 13.12.): alle begangenen Wege und Pfade in den Bergen finden, auch nicht erfasste; Quellen
       zusammenführen (swissTLM3D, OSM, Landeskarte, SWISSIMAGE-Luftbild, Höhenmodell); erkannte Pfade anders gefärbt
       und als „Schätzung“ mit Sicherheit gekennzeichnet; Untergrund (Fels, Geröll, Wiese, Gletscher), Steilheit, Höhe,
