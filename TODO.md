@@ -155,9 +155,14 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
     Sonnenstand, dazu Dunst und Himmel.
   - Feineres Höhenmodell prüfen (swissALTI3D, 0,5–2 m) statt der globalen Höhendaten bis Zoom 14.
   - Wanderrouten gehören dazu: als Pfad im Gelände dargestellt, nicht als flacher Strich.
-- [ ] **Vegetation in echtem 3D, fotorealistisch, mit Jahreszeiten** (Wunsch Jan, 2026-12-12, ergänzt) – Stand Nr. 84:
-      3D-Bäume mit Jahreszeiten gebaut, aber als Schalter (aus), weil im Software-GL-Test ≈ 5× längere Frames;
-      auf echter GPU in der Desktop-App messen und dann Standard entscheiden. Echte Baumhöhen (LFI/WSL) offen.
+- [ ] **Vegetation in echtem 3D, fotorealistisch, mit Jahreszeiten** (Wunsch Jan, 2026-12-12, ergänzt) – Stand Nr. 90:
+      Bäume aus echten Daten (LFI-Kronenhöhe/-dach, LFI-Laub/Nadel, SWISSIMAGE-Farbe), vorbereitet in
+      `data/veg`, ohne sichtbares Nachladen; Standard weiter aus (Software-GL-Messung, siehe Nr. 90).
+  - [ ] Auf echter GPU (Desktop-App) messen, dann Standard entscheiden (Jan).
+  - [ ] Vegetationsblöcke für alle Routen/ganze Schweiz bauen (`python -m pipeline.vegetation --routes`,
+        ≈ 2'200 Blöcke ≈ 180 MB, ≈ 1 h Download) und als lokalen Datenbestand der App ablegen statt im Repo
+        (Vorschlag: Rust-Speicher wie die Offline-Karte, Nr. 83).
+  - [ ] Lärchen aus Daten (heute Höhenstufe); Fels/Geröll/Gletscher-Materialien (zusammen mit „Fotorealistische Berge“).
   - Bäume und Büsche als 3D-Objekte, korrekt auf dem Gelände stehend, mit stabiler Grösse beim Zoomen.
   - Fotorealistisch: Standorte, Dichte und Höhen aus echten Daten (Vegetationshöhenmodell LFI/WSL, Einzelbäume
     swisstopo, Bodenbedeckung swissTLM3D); Farben, Arten (Laub/Nadel/Lärche, Legföhren, Alpweiden) und Übergänge

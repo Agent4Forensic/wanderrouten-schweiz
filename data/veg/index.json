@@ -1,0 +1,67 @@
+{
+ "version": 2,
+ "zoom": 13,
+ "cells": 256,
+ "built": "2026-12-13",
+ "layout": "x/y.png: R Laubholz % (255 keine Angabe), G Höhe 0,25 m (255 keine Angabe), B Kronendach 0–255; x/y.jpg: Luftbildfarbe je Zelle (schwarz = keine)",
+ "sources": {
+  "mix": {
+   "name": "Waldmischungsgrad LFI (BAFU/WSL)",
+   "url": "https://data.geo.admin.ch/ch.bafu.landesforstinventar-waldmischungsgrad/landesforstinventar-waldmischungsgrad/landesforstinventar-waldmischungsgrad_2056.tif",
+   "license": "OGD Bund, opendata.swiss terms_by (freie Nutzung mit Quellenangabe)",
+   "level": "Übersicht 1 (20 m)",
+   "datenstand": "2023-10-31"
+  },
+  "vhm": {
+   "name": "Vegetationshöhenmodell LFI (BAFU/WSL), Stereo-Luftbilder",
+   "url": "https://data.geo.admin.ch/ch.bafu.landesforstinventar-vegetationshoehenmodell/landesforstinventar-vegetationshoehenmodell_2025/landesforstinventar-vegetationshoehenmodell_2025_stereo_2056.tif",
+   "license": "OGD Bund, opendata.swiss terms_by (freie Nutzung mit Quellenangabe)",
+   "level": "Übersicht 3 (8 m), je Punkt neuestes Jahr mit Daten"
+  },
+  "photo": {
+   "name": "SWISSIMAGE (swisstopo), WMTS z14",
+   "url": "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+   "license": "swisstopo OGD (freie Nutzung mit Quellenangabe)"
+  }
+ },
+ "blocks": [
+  "4274/2891",
+  "4274/2892",
+  "4274/2893",
+  "4274/2894",
+  "4274/2895",
+  "4274/2896",
+  "4275/2891",
+  "4275/2892",
+  "4275/2893",
+  "4275/2894",
+  "4275/2895",
+  "4275/2896",
+  "4276/2891",
+  "4276/2892",
+  "4276/2893",
+  "4276/2894",
+  "4276/2895",
+  "4276/2896",
+  "4277/2891",
+  "4277/2892",
+  "4277/2893",
+  "4277/2894",
+  "4277/2895",
+  "4278/2891",
+  "4278/2892",
+  "4278/2893",
+  "4278/2894",
+  "4278/2895",
+  "4279/2891",
+  "4279/2892",
+  "4279/2893",
+  "4279/2894",
+  "4279/2895",
+  "4280/2891",
+  "4280/2892",
+  "4280/2893",
+  "4280/2894",
+  "4280/2895"
+ ]
+}

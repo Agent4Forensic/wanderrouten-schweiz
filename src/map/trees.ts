@@ -14,10 +14,20 @@ import {
   treeColors,
   treeRadiusM,
   AREA_KIND,
+  BUCKETS,
+  FAR_M,
+  keepShare,
+  NEAR_M,
+  leafOn,
+  MASK_AISLE,
+  MASK_NONE,
+  tileFade,
+  TREE_RADIUS_MAX,
   type Pt,
   type TreeInstances,
 } from "../logic/vegetation";
 import { monthLook, sunPosition } from "../logic/landscape";
+import { createVegStore } from "./vegtiles";
 
 type MlMap = maplibregl.Map;
 
@@ -27,14 +37,26 @@ type MlMap = maplibregl.Map;
  * so no tree floats or sinks when the relief height changes with zoom). Only in 3D, from zoom 14,
  * within ≈ 1–2 km of the map centre; trees grow in from zoom 14 and shrink out at the edge of the
  * radius, so nothing pops. Positions only from swisstopo forest/wood areas and single trees.
+ *
+ * Nr. 90: height, canopy gaps, broadleaf share and summer colour from the prepared vegetation tiles
+ * (LFI + SWISSIMAGE, `data/veg`); tiles are prepared out of sight from zoom 13 for the largest
+ * radius (zooming in builds nothing), a new tile grows in over 0.7 s, far trees are thinned evenly
+ * (random order in the buffer, wider crowns) and drawn with the simple mesh.
  */
 export const TREES_LAYER = "trees-3d";
 const SRC = "swissbase";
 const MASK_N = 512;
-const HM_SIZE = 1024;
+/** height map of the terrain under the trees: 512² over ≤ 10 km ≈ 20 m, finer than the z12 DEM (26 m) */
+const HM_SIZE = 512;
 const MAX_TILES = 160;
 /** ms per frame for building new tiles (the rest waits for the next frame) */
 const BUILD_BUDGET_MS = 6;
+/** tiles are prepared (not drawn) from this zoom, so they are ready when the trees appear at z14 */
+const PREPARE_ZOOM = 13;
+/** attribution of the vegetation data while the trees are shown */
+const VEG_ATTR_SRC = "veg-attr";
+const VEG_ATTRIBUTION =
+  'Bäume: <a href="https://www.lfi.ch" target="_blank" rel="noopener">LFI</a> (BAFU/WSL), SWISSIMAGE © swisstopo';
 /** typical crown radius (m) added to the aisles along paths and roads */
 const CROWN_M = 3;
 
@@ -59,9 +81,9 @@ interface TileEntry {
   y: number;
   inst: TreeInstances;
   buf: WebGLBuffer | null;
-  vaoNear: WebGLVertexArrayObject | null;
-  vaoFar: WebGLVertexArrayObject | null;
   used: number;
+  /** time the tile was first drawn (ms), for the fade-in; 0 = not yet drawn */
+  born: number;
 }
 
 const VS = `#version 300 es
@@ -71,6 +93,8 @@ layout(location=1) in vec2 a_pos;      // tile 0…1
 layout(location=2) in float a_height;  // m
 layout(location=3) in float a_seed;
 layout(location=4) in float a_kind;    // 0 forest, 1 open, 2 scrub, 3 single
+layout(location=5) in float a_mix;     // broadleaf share 0…1 (LFI), −1 = none
+layout(location=6) in vec3 a_photo;    // SWISSIMAGE colour 0…1, r < 0 = none
 uniform mat4 u_matrix;          // tile 0…1, z in m
 uniform float u_m2tile;         // tile units per metre
 uniform vec2 u_center;          // map centre in tile units
@@ -87,10 +111,19 @@ uniform vec3 u_larch;
 uniform float u_bare;
 uniform float u_larch_bare;
 uniform vec2 u_snow;
+uniform float u_fade;           // 0…1 fade-in of a new tile
+uniform float u_count;          // trees in the tile (thinning rank)
+uniform float u_leafon;         // 0…1 summer photo colour valid for broadleaf/larch
 out vec3 v_color;
 
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 float heightAt(vec2 uv, out float ok) {
+#ifdef HM_LINEAR
+  // hardware bilinear filter (float textures filterable): one fetch instead of four
+  vec4 a = texture(u_hm, uv);
+  ok = a.a > 0.99 ? 1.0 : 0.0;
+  return a.r;
+#else
   vec2 p = uv * vec2(${HM_SIZE}.0) - 0.5;
   ivec2 c = ivec2(floor(p));
   vec2 f = fract(p);
@@ -101,24 +134,34 @@ float heightAt(vec2 uv, out float ok) {
   vec4 e = texelFetch(u_hm, clamp(c + ivec2(1, 1), ivec2(0), hi), 0);
   ok = min(min(a.a, b.a), min(d.a, e.a));
   return mix(mix(a.r, b.r, f.x), mix(d.r, e.r, f.x), f.y);
+#endif
 }
 void main() {
   vec2 uv = a_pos * u_hm_map.zw + u_hm_map.xy;
   float ok = 0.0;
   float ground = heightAt(vec2(uv.x, 1.0 - uv.y), ok);
   float dist = length(a_pos - u_center) * u_tile_m;
-  float scale = u_grow * (1.0 - ss(0.75 * u_radius, u_radius, dist)) * step(0.5, ok)
+  // even thinning with distance (keepShare in vegetation.ts): trees past their rank shrink away
+  float keep = 1.0 - 0.65 * ss(${NEAR_M}.0, ${FAR_M}.0, dist);
+  float rank = (float(gl_InstanceID) + 0.5) / max(u_count, 1.0);
+  float thin = ss(0.0, 0.06, keep - rank);
+  float scale = u_grow * u_fade * thin * (1.0 - ss(0.75 * u_radius, u_radius, dist)) * step(0.5, ok)
     * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  float widen = min(1.5, inversesqrt(max(keep, 0.4)));
   float elev = ground / max(u_exag, 0.01);
-  // species from the height belt and the seed (same as speciesShare in vegetation.ts)
+  // species: broadleaf share from the LFI mix map, else from the height belt (speciesShare in
+  // vegetation.ts). The mix map counts larches as conifers (Engadine larch/stone-pine stands show
+  // 3–8 % broadleaf), so the larch share among conifers stays a height-belt derivation (Nr. 90).
   float larchShare = 0.3 * ss(1300.0, 1800.0, elev) * (1.0 - 0.4 * ss(2200.0, 2500.0, elev));
   float broadShare = (1.0 - larchShare) * (0.55 - 0.5 * ss(700.0, 1500.0, elev));
+  float larchOfCon = larchShare / max(1.0 - broadShare, 0.001);
   float sp = a_seed;
   int kind = int(a_kind + 0.5);
   bool scrub = kind == 2;
-  bool broad = !scrub && sp < broadShare;
-  bool larch = !scrub && !broad && sp < broadShare + larchShare;
-  float H = a_height * (0.85 + 0.3 * fract(a_seed * 7.13));
+  bool broad = !scrub && sp < (a_mix >= 0.0 ? a_mix : broadShare);
+  bool larch = !scrub && !broad && fract(sp * 37.17) < larchOfCon;
+  bool fromData = a_mix >= 0.0;
+  float H = a_height * (fromData ? 1.0 : 0.85 + 0.3 * fract(a_seed * 7.13));
   // crown shape: radius profile r(t), crown from base z0 to H
   float t = a_mesh.x;
   float r; float z0; float dr;
@@ -127,13 +170,13 @@ void main() {
     dr = -q;
   } else if (broad) {
     float q = 2.0 * t - 1.0; r = 0.36 * H * sqrt(max(0.0, 1.0 - q * q)); z0 = 0.3 * H;
-    r *= mix(1.0, 0.8, u_bare); dr = -q;
+    r *= mix(1.0, 0.72, u_bare); dr = -q;
   } else {
     float w = larch ? 0.17 : 0.22;
     r = w * H * pow(1.0 - t, 0.95) * (0.92 + 0.08 * sin(t * 18.0)); z0 = 0.08 * H;
     dr = -1.0;
   }
-  r *= scale; z0 *= scale;
+  r *= scale * widen; z0 *= scale;
   float zh = (z0 + (H * scale - z0) * t);
   vec2 dir = vec2(cos(a_mesh.y), sin(a_mesh.y));
   vec3 n = normalize(vec3(dir, 0.0) * 1.0 + vec3(0.0, 0.0, -dr * 0.6 + 0.35));
@@ -142,7 +185,13 @@ void main() {
   // colour: species by month, bare broadleaf / larch in winter, snow above the snow line
   vec3 col = broad ? u_broad : larch ? u_larch : u_conifer;
   if (scrub) col = mix(u_conifer, u_broad, 0.5) * 1.1;
-  vec3 bareCol = vec3(0.43, 0.39, 0.34);
+  // summer aerial colour of the cell (SWISSIMAGE, brightened like the map colours): conifers all
+  // year, broadleaf and larch while green
+  if (a_photo.r >= 0.0) {
+    float w = (broad || larch || scrub) ? 0.55 * u_leafon : 0.5;
+    col = mix(col, min(a_photo * 1.35, vec3(1.0)), w);
+  }
+  vec3 bareCol = vec3(0.5, 0.46, 0.42); // twigs from above: grey-brown, light
   if (broad) col = mix(col, bareCol, u_bare);
   if (larch) col = mix(col, bareCol * 1.1, u_larch_bare);
   col *= 0.86 + 0.28 * fract(a_seed * 13.7);
@@ -189,7 +238,7 @@ export interface TreesHandle {
   setVisible(on: boolean): void;
   setMonth(month: number): void;
   /** tiles with trees built, trees drawn last frame (for the measurement) */
-  stats(): { tiles: number; trees: number; drawn: number };
+  stats(): { tiles: number; trees: number; drawn: number; triangles: number };
 }
 
 export function attachTrees(
@@ -197,32 +246,46 @@ export function attachTrees(
   opts: { beforeId?: string; visible?: boolean; month: number },
 ): TreesHandle {
   let visible = opts.visible ?? false;
+  const veg = createVegStore(() => scheduleBuild());
   let month = opts.month;
   const cache = new Map<string, TileEntry>();
   const queue: [number, number][] = [];
   let frame = 0;
   let drawn = 0;
+  let triangles = 0;
   let gl: WebGL2RenderingContext | null = null;
   let prog: WebGLProgram | null = null;
   let hmTex: WebGLTexture | null = null;
   let hmBounds: [number, number, number, number] | null = null;
+  /** the height map is drawn again only when its area, the relief height or the terrain data change */
+  let hmKey = "";
+  let hmDirty = true;
   let supported = true;
+  /** float textures filterable: the height map is sampled with one bilinear fetch */
+  let linear = false;
   const meshes: { buf: WebGLBuffer; ibuf: WebGLBuffer; count: number }[] = [];
+  const vaos: WebGLVertexArrayObject[] = [];
   const loc: Record<string, WebGLUniformLocation | null> = {};
   let wanted: [number, number][] = [];
 
-  const active = () => visible && supported && !!map.getTerrain() && map.getZoom() >= TREE_ZOOM;
+  const on = () => visible && supported && !!map.getTerrain();
+  const active = () => on() && map.getZoom() >= TREE_ZOOM;
+  const preparing = () => on() && map.getZoom() >= PREPARE_ZOOM;
 
   /** forest mask + single trees of the z14 tiles that are loaded and still missing */
   function buildMissing(): void {
-    if (!active()) return;
+    if (!preparing()) return;
     const c = map.getCenter();
     const mx = (c.lng + 180) / 360;
     const s = Math.sin((c.lat * Math.PI) / 180);
     const my = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
-    wanted = tilesAround(mx, my, treeRadiusM(map.getZoom()));
+    // prepare for the largest radius: zooming in never needs a new tile
+    wanted = tilesAround(mx, my, TREE_RADIUS_MAX);
+    veg.want(wanted);
     const missing = new Set(
-      wanted.filter(([x, y]) => !cache.has(`${x}/${y}`)).map(([x, y]) => `${x}/${y}`),
+      wanted
+        .filter(([x, y]) => !cache.has(`${x}/${y}`) && veg.get(x, y) !== undefined)
+        .map(([x, y]) => `${x}/${y}`),
     );
     if (!missing.size) return;
     // features of all loaded tiles from z13 on, by source tile
@@ -296,51 +359,71 @@ export function attachTrees(
           continue;
         // aisle plus a crown radius, so the path stays visible between the trees
         const cells = ((half + CROWN_M) / tileM) * MASK_N;
-        for (const line of geom(f)) clearLine(mask, MASK_N, line, 4096, cells);
+        for (const line of geom(f)) clearLine(mask, MASK_N, line, 4096, cells, MASK_AISLE);
       }
       for (const f of src.pts) {
         if (f.properties.class !== "tree" || !f._vectorTileFeature) continue;
         for (const ring of geom(f)) for (const p of ring) singles.push(p);
       }
     }
+    // a swisstopo single tree takes its spot: no second tree from the height model next to it
+    const spot = (6 / tileM) * MASK_N;
+    for (const p of singles) {
+      const cx = (p.x / 4096) * MASK_N;
+      const cy = (p.y / 4096) * MASK_N;
+      for (let j = Math.floor(cy - spot); j <= Math.ceil(cy + spot); j++)
+        for (let i = Math.floor(cx - spot); i <= Math.ceil(cx + spot); i++)
+          if (i >= 0 && j >= 0 && i < MASK_N && j < MASK_N && mask[j * MASK_N + i] === MASK_NONE)
+            mask[j * MASK_N + i] = MASK_AISLE;
+    }
     const extent = 4096;
-    const inst = buildTileTrees(x, y, mask, MASK_N, singles, extent);
-    const entry: TileEntry = { x, y, inst, buf: null, vaoNear: null, vaoFar: null, used: frame };
+    const inst = buildTileTrees(x, y, mask, MASK_N, singles, extent, veg.get(x, y) ?? null);
+    const entry: TileEntry = {
+      x,
+      y,
+      inst,
+      buf: null,
+      used: frame,
+      born: 0,
+    };
     if (inst.count) {
       entry.buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, entry.buf);
       gl.bufferData(gl.ARRAY_BUFFER, inst.data, gl.STATIC_DRAW);
-      entry.vaoNear = makeVao(gl, entry.buf, 0);
-      entry.vaoFar = makeVao(gl, entry.buf, 1);
     }
     cache.set(k, entry);
     evict();
   }
 
-  function makeVao(
-    g: WebGL2RenderingContext,
-    buf: WebGLBuffer,
-    mesh: number,
-  ): WebGLVertexArrayObject {
+  /** one vertex array per crown mesh; the tree attributes are pointed at a square per draw */
+  function makeVao(g: WebGL2RenderingContext, mesh: number): WebGLVertexArrayObject {
     const vao = g.createVertexArray()!;
     g.bindVertexArray(vao);
     g.bindBuffer(g.ARRAY_BUFFER, meshes[mesh].buf);
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 2, g.FLOAT, false, 8, 0);
+    for (let i = 1; i <= 6; i++) {
+      g.enableVertexAttribArray(i);
+      g.vertexAttribDivisor(i, 1);
+    }
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, meshes[mesh].ibuf);
+    g.bindVertexArray(null);
+    return vao;
+  }
+
+  /** tree attributes from tree `first` of the tile buffer on */
+  function pointTrees(g: WebGL2RenderingContext, buf: WebGLBuffer, first: number): void {
     g.bindBuffer(g.ARRAY_BUFFER, buf);
     const stride = FLOATS_PER_TREE * 4;
-    const attr = (i: number, size: number, off: number) => {
-      g.enableVertexAttribArray(i);
-      g.vertexAttribPointer(i, size, g.FLOAT, false, stride, off * 4);
-      g.vertexAttribDivisor(i, 1);
-    };
+    const base = first * stride;
+    const attr = (i: number, size: number, off: number) =>
+      g.vertexAttribPointer(i, size, g.FLOAT, false, stride, base + off * 4);
     attr(1, 2, 0);
     attr(2, 1, 2);
     attr(3, 1, 3);
     attr(4, 1, 4);
-    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, meshes[mesh].ibuf);
-    g.bindVertexArray(null);
-    return vao;
+    attr(5, 1, 5);
+    attr(6, 3, 6);
   }
 
   function evict(): void {
@@ -348,15 +431,13 @@ export function attachTrees(
     const old = [...cache.entries()].sort((a, b) => a[1].used - b[1].used);
     for (const [k, e] of old.slice(0, cache.size - MAX_TILES)) {
       if (e.buf) gl.deleteBuffer(e.buf);
-      if (e.vaoNear) gl.deleteVertexArray(e.vaoNear);
-      if (e.vaoFar) gl.deleteVertexArray(e.vaoFar);
       cache.delete(k);
     }
   }
 
   let buildTimer = 0;
   const scheduleBuild = () => {
-    if (buildTimer || !active()) return;
+    if (buildTimer || !preparing()) return;
     buildTimer = window.setTimeout(() => {
       buildTimer = 0;
       buildMissing();
@@ -375,7 +456,11 @@ export function attachTrees(
       }
       try {
         const p = g.createProgram()!;
-        g.attachShader(p, compile(g, g.VERTEX_SHADER, VS));
+        linear = !!g.getExtension("OES_texture_float_linear");
+        const vs = linear
+          ? VS.replace("precision highp float;", "precision highp float;\n#define HM_LINEAR")
+          : VS;
+        g.attachShader(p, compile(g, g.VERTEX_SHADER, vs));
         g.attachShader(p, compile(g, g.FRAGMENT_SHADER, FS));
         g.linkProgram(p);
         if (!g.getProgramParameter(p, g.LINK_STATUS))
@@ -403,12 +488,15 @@ export function attachTrees(
         "u_bare",
         "u_larch_bare",
         "u_snow",
+        "u_fade",
+        "u_count",
+        "u_leafon",
       ])
         loc[name] = g.getUniformLocation(prog, name);
-      // near: 7 sides, 6 rings; far: 4 sides, 3 rings
+      // near (≤ NEAR_M): 6 sides, 5 rings (54 triangles); far: 4 sides, 2 rings (12 triangles)
       for (const [sides, rings] of [
-        [7, [0, 0.15, 0.35, 0.55, 0.75, 0.9]],
-        [4, [0, 0.4, 0.75]],
+        [6, [0, 0.2, 0.45, 0.7, 0.88]],
+        [4, [0, 0.5]],
       ] as [number, number[]][]) {
         const m = crownMesh(sides, rings);
         const buf = g.createBuffer()!;
@@ -419,20 +507,21 @@ export function attachTrees(
         g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.index, g.STATIC_DRAW);
         meshes.push({ buf, ibuf, count: m.index.length });
       }
+      vaos.push(makeVao(g, 0), makeVao(g, 1));
       hmTex = g.createTexture();
       g.bindTexture(g.TEXTURE_2D, hmTex);
       g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32F, HM_SIZE, HM_SIZE);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+      const filter = linear ? g.LINEAR : g.NEAREST;
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, filter);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, filter);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     },
     onRemove(_m, g) {
       for (const e of cache.values()) {
         if (e.buf) g.deleteBuffer(e.buf);
-        if (e.vaoNear) g.deleteVertexArray(e.vaoNear);
-        if (e.vaoFar) g.deleteVertexArray(e.vaoFar);
       }
+      for (const v of vaos) g.deleteVertexArray(v);
       cache.clear();
       for (const m of meshes) {
         g.deleteBuffer(m.buf);
@@ -444,32 +533,45 @@ export function attachTrees(
     prerender(g, args) {
       frame++;
       drawn = 0;
-      if (!active() || !hmTex) return;
-      // build queued tiles within the frame budget
+      triangles = 0;
+      if (!preparing() || !hmTex) return;
+      // build queued tiles within the frame budget (also below z14, out of sight)
       const t0 = performance.now();
       while (queue.length && performance.now() - t0 < BUILD_BUDGET_MS) {
         const [x, y] = queue.shift()!;
         buildOne(x, y);
       }
       if (queue.length) map.triggerRepaint();
-      const tiles = wanted
-        .map(([x, y]) => cache.get(`${x}/${y}`))
-        .filter((e): e is TileEntry => !!e?.inst.count);
+      if (!active()) return;
+      const tiles = drawList();
       if (!tiles.length || !args.renderTerrainHeightMap) {
         hmBounds = null;
+        hmKey = "";
         return;
       }
+      // area of all prepared tiles (largest radius): stays the same while zooming in and out
       const n = 2 ** TREE_ZOOM;
       let x0 = Infinity,
         y0 = Infinity,
         x1 = -Infinity,
         y1 = -Infinity;
+      for (const [tx, ty] of wanted.length ? wanted : tiles.map((e) => [e.x, e.y])) {
+        x0 = Math.min(x0, tx);
+        y0 = Math.min(y0, ty);
+        x1 = Math.max(x1, tx + 1);
+        y1 = Math.max(y1, ty + 1);
+      }
       for (const e of tiles) {
         x0 = Math.min(x0, e.x);
         y0 = Math.min(y0, e.y);
         x1 = Math.max(x1, e.x + 1);
         y1 = Math.max(y1, e.y + 1);
       }
+      const terrain = (map as unknown as { terrain?: { exaggeration?: number } }).terrain;
+      const key = `${x0}/${y0}/${x1}/${y1}/${terrain?.exaggeration ?? 1}`;
+      if (key === hmKey && !hmDirty) return;
+      hmKey = key;
+      hmDirty = false;
       hmBounds = [x0 / n, y0 / n, x1 / n, y1 / n];
       args.renderTerrainHeightMap({
         texture: hmTex,
@@ -481,6 +583,8 @@ export function attachTrees(
     },
     render(g, args) {
       if (!active() || !prog || !hmBounds || !hmTex) return;
+      const now = performance.now();
+      let fading = false;
       const zoom = map.getZoom();
       const radius = treeRadiusM(zoom);
       const n = 2 ** TREE_ZOOM;
@@ -522,11 +626,17 @@ export function attachTrees(
       g.uniform1f(loc.u_bare, col.bare);
       g.uniform1f(loc.u_larch_bare, col.larchBare);
       g.uniform2f(loc.u_snow, look.snow0, look.snow1);
+      g.uniform1f(loc.u_leafon, leafOn(month));
       const [bx0, by0, bx1, by1] = hmBounds;
-      for (const [x, y] of wanted) {
-        const e = cache.get(`${x}/${y}`);
-        if (!e?.inst.count) continue;
+      // collect the visible squares of all tiles, then draw them near to far: the near crowns
+      // fill the depth buffer first, hidden far crowns are rejected before shading
+      const items: { e: TileEntry; mat: Float64Array; fade: number; q: number; d: number }[] = [];
+      for (const e of drawList()) {
+        const { x, y } = e;
         e.used = frame;
+        if (!e.born) e.born = now;
+        const fade = tileFade(now - e.born);
+        if (fade < 1) fading = true;
         // tile 0…1 → mercator, z metres → mercator units
         const local = new Float64Array([
           1 / n,
@@ -546,40 +656,119 @@ export function attachTrees(
           0,
           1,
         ]);
-        g.uniformMatrix4fv(loc.u_matrix, false, new Float32Array(mul(main, local)));
-        g.uniform2f(loc.u_center, cx - x, cy - y);
-        g.uniform4f(
-          loc.u_hm_map,
-          (x / n - bx0) / (bx1 - bx0),
-          (y / n - by0) / (by1 - by0),
-          1 / n / (bx1 - bx0),
-          1 / n / (by1 - by0),
-        );
-        // near tiles: detailed crowns, far tiles: simple ones
-        const d = Math.hypot(cx - (x + 0.5), cy - (y + 0.5)) * tileM;
-        const far = d > 900;
-        g.bindVertexArray(far ? e.vaoFar : e.vaoNear);
-        const m = meshes[far ? 1 : 0];
-        g.drawElementsInstanced(g.TRIANGLES, m.count, g.UNSIGNED_SHORT, 0, e.inst.count);
-        drawn += e.inst.count;
+        const mat = mul(main, local);
+        // per square of the tile: skip it outside the view or the radius
+        for (let q = 0; q < BUCKETS * BUCKETS; q++) {
+          if (e.inst.buckets[q + 1] === e.inst.buckets[q]) continue;
+          const u0 = (q % BUCKETS) / BUCKETS;
+          const v0 = Math.floor(q / BUCKETS) / BUCKETS;
+          const nx = Math.max(x + u0, Math.min(x + u0 + 1 / BUCKETS, cx));
+          const ny = Math.max(y + v0, Math.min(y + v0 + 1 / BUCKETS, cy));
+          const d = Math.hypot(nx - cx, ny - cy) * tileM;
+          if (d > radius || outsideView(mat, u0, v0, u0 + 1 / BUCKETS, v0 + 1 / BUCKETS)) continue;
+          items.push({ e, mat, fade, q, d });
+        }
+      }
+      items.sort((a, b) => a.d - b.d);
+      let current: TileEntry | null = null;
+      for (const { e, mat, fade, q, d } of items) {
+        if (e !== current) {
+          current = e;
+          const { x, y } = e;
+          g.uniform1f(loc.u_fade, fade);
+          g.uniformMatrix4fv(loc.u_matrix, false, new Float32Array(mat));
+          g.uniform2f(loc.u_center, cx - x, cy - y);
+          g.uniform4f(
+            loc.u_hm_map,
+            (x / n - bx0) / (bx1 - bx0),
+            (y / n - by0) / (by1 - by0),
+            1 / n / (bx1 - bx0),
+            1 / n / (by1 - by0),
+          );
+        }
+        // near squares: detailed crowns, all trees; far ones: simple crowns, thinned prefix
+        const first = e.inst.buckets[q];
+        const all = e.inst.buckets[q + 1] - first;
+        const count = Math.min(all, Math.ceil(Math.min(1, keepShare(d) + 0.06) * all));
+        const far = d > NEAR_M ? 1 : 0;
+        g.bindVertexArray(vaos[far]);
+        pointTrees(g, e.buf!, first);
+        g.uniform1f(loc.u_count, all);
+        g.drawElementsInstanced(g.TRIANGLES, meshes[far].count, g.UNSIGNED_SHORT, 0, count);
+        drawn += count;
+        triangles += (count * meshes[far].count) / 3;
       }
       g.bindVertexArray(null);
+      if (fading) map.triggerRepaint();
     },
+  };
+
+  /**
+   * Square (u0, v0)–(u1, v1) of a tile entirely outside the view? Tested with its corners at 0 m and
+   * 4800 m (any height in Switzerland): all eight on the far side of one clip plane.
+   */
+  function outsideView(m: Float64Array, u0: number, v0: number, u1: number, v1: number): boolean {
+    let out = 0b11111;
+    for (const u of [u0, u1])
+      for (const v of [v0, v1])
+        for (const z of [0, 4800]) {
+          const cxp = m[0] * u + m[4] * v + m[8] * z + m[12];
+          const cyp = m[1] * u + m[5] * v + m[9] * z + m[13];
+          const cw = m[3] * u + m[7] * v + m[11] * z + m[15];
+          let f = 0;
+          if (cxp < -cw) f |= 1;
+          if (cxp > cw) f |= 2;
+          if (cyp < -cw) f |= 4;
+          if (cyp > cw) f |= 8;
+          if (cw <= 0) f |= 16;
+          out &= f;
+          if (!out) return false;
+        }
+    return out !== 0;
+  }
+
+  /** built tiles with trees within the drawing radius of the current zoom */
+  function drawList(): TileEntry[] {
+    const c = map.getCenter();
+    const mx = (c.lng + 180) / 360;
+    const s = Math.sin((c.lat * Math.PI) / 180);
+    const my = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+    return tilesAround(mx, my, treeRadiusM(map.getZoom()))
+      .map(([x, y]) => cache.get(`${x}/${y}`))
+      .filter((e): e is TileEntry => !!e?.inst.count);
+  }
+
+  // attribution of the LFI and SWISSIMAGE data while the trees are on
+  const syncAttribution = () => {
+    if (!map.getSource(VEG_ATTR_SRC))
+      map.addSource(VEG_ATTR_SRC, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+        attribution: VEG_ATTRIBUTION,
+      });
+    if (!map.getLayer(VEG_ATTR_SRC))
+      map.addLayer({ id: VEG_ATTR_SRC, type: "circle", source: VEG_ATTR_SRC });
+    map.setLayoutProperty(VEG_ATTR_SRC, "visibility", visible ? "visible" : "none");
   };
 
   const onMove = () => scheduleBuild();
   map.on("moveend", onMove);
   map.on("idle", onMove);
   map.on("sourcedata", (e) => {
-    if ((e as { sourceId?: string }).sourceId === SRC && (e as { tile?: unknown }).tile)
-      scheduleBuild();
+    const id = (e as { sourceId?: string }).sourceId;
+    if (!(e as { tile?: unknown }).tile) return;
+    if (id === SRC) scheduleBuild();
+    // new terrain data: draw the height map under the trees again
+    if (id && id === map.getTerrain()?.source) hmDirty = true;
   });
   if (!map.getLayer(TREES_LAYER))
     map.addLayer(layer, opts.beforeId && map.getLayer(opts.beforeId) ? opts.beforeId : undefined);
+  syncAttribution();
 
   return {
     setVisible(on) {
       visible = on;
+      syncAttribution();
       if (on) scheduleBuild();
       map.triggerRepaint();
     },
@@ -592,6 +781,7 @@ export function attachTrees(
       tiles: cache.size,
       trees: [...cache.values()].reduce((a, e) => a + e.inst.count, 0),
       drawn,
+      triangles,
     }),
   };
 }

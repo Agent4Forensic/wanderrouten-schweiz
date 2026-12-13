@@ -30,6 +30,9 @@ function copyData(): Plugin {
       // routable hiking network + search targets for "Eigene Route" (pipeline/trailgraph.py)
       const graph = resolve(import.meta.dirname, "data/trailgraph");
       if (existsSync(graph)) cpSync(graph, resolve(out, "trailgraph"), { recursive: true });
+      // vegetation tiles for the 3D trees: LFI + SWISSIMAGE per 13-m cell (pipeline/vegetation.py)
+      const veg = resolve(import.meta.dirname, "data/veg");
+      if (existsSync(veg)) cpSync(veg, resolve(out, "veg"), { recursive: true });
       cpSync(resolve(import.meta.dirname, "data/tracks"), resolve(out, "tracks"), {
         recursive: true,
         filter: (src) => !src.endsWith(".gitkeep"),

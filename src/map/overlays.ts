@@ -57,7 +57,7 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
   realistic:
     "Farben nach Höhe und Saison aus Höhenmodell und swisstopo-Flächen (Wald, Fels, Geröll, Gletscher), ohne Luftbild. Aus: helle Papierkarte",
   trees:
-    "Wald und Einzelbäume aus swisstopo als 3D-Bäume, nur in 3D. Baumart nach Höhenstufe abgeleitet, Schnee und Laub nach Saison",
+    "Wald und Einzelbäume aus swisstopo als 3D-Bäume, nur in 3D. Wo vorbereitet: Höhe, Lücken und Laub-/Nadelanteil aus dem Landesforstinventar (LFI, BAFU/WSL), Farbe aus dem Luftbild (SWISSIMAGE); sonst und für Lärchen nach Höhenstufe abgeleitet. Schnee und Laub nach Saison",
   trails:
     "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Klick zeigt Belag, Steigung, Umgebung",
   huts: "Berghütten und Biwaks, Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",

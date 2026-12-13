@@ -202,3 +202,37 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 81. **Farben (Nr. 92):** **Wanderwege in Erdtönen** (Ocker / Umbra / Schieferblau) statt Gelb / Rot / Blau. Alternative:
     alle Wege in einer Farbe, Kategorie nur über Strichart (ruhiger, aber Strichart zeigt schon die Wegart, Nr. 85);
     oder Originalfarben der Markierung (vertraut, aber laut und Rot wie Gefahr).
+82. **Bäume (Nr. 90):** **Rohdaten statt WMTS-Bilder der LFI-Ebenen.** Umgesetzt: COG-Übersichtsstufen (20 m / 8 m) über HTTP-Range.
+   Alternative: volle Auflösung (10 m / 1 m; LERC-komprimiert → bräuchte `imagecodecs`/GDAL in der Pipeline).
+   Folge: feinere Lücken und Höhen, aber grössere Downloads und neue Abhängigkeit.
+83. **Bäume (Nr. 90):** **Resampling der Übersichtsstufen ungeprüft.** Die COGs sagen nicht, wie die Übersichten gerechnet wurden
+   (Mittel, kubisch oder nächster Nachbar). Folge: Kronenhöhen eher geglättet. Alternative wie Punkt 1.
+84. **Bäume (Nr. 90):** **Lärche bleibt Ableitung.** Stichprobe (5 Orte) deutet darauf, dass der Mischungsgrad Lärchen als Nadelholz
+   zählt; amtlich nicht bestätigt. Alternative: Laubanteil über 1700 m als Lärche deuten. Folge: falls die Annahme
+   falsch ist, zu viele/zu wenige goldene Lärchen im Herbst.
+85. **Bäume (Nr. 90):** **Bäume ausserhalb der Waldflächen** (Feldbäume, Hecken, Ufergehölz) aus Höhenmodell + Mischungsgrad,
+   Schwellen 5 m / 50 % Kronendach. Alternative: nur swisstopo-Einzelbäume (wie bisher) oder Lebensraumkarte
+   Gehölze (BAFU). Folge: deutlich mehr Bäume im Tal, realistischer, aber mehr Leistung.
+86. **Bäume (Nr. 90):** **Luftbildfarbe 50–55 % beigemischt, ×1,35 aufgehellt** (wie Nr. 84). Alternative: reine Luftbildfarbe
+   (fotonäher, aber Schatten im Luftbild färben Kronen dunkel) oder nur Helligkeit.
+87. **Bäume (Nr. 90):** **Laub-Ein/Aus der Luftbildfarbe** (`leafOn`) nach typischem Laubaustrieb/Laubfall – Ableitung, keine Messung.
+88. **Bäume (Nr. 90):** **Detailstufen:** alle Bäume bis 500 m, dann ausgedünnt auf 35 % bei 1,6 km, Kronen breiter; Quadrate 420 m.
+   Alternative: weniger ausdünnen (dichter am Horizont, langsamer) oder Kronen als Billboards (schneller, flacher).
+89. **Bäume (Nr. 90):** **Vorbereiten ab Zoom 13 für 2,2 km Radius** (unsichtbar, Vorladen erlaubt). Folge: etwas Rechenzeit und
+   Speicher schon vor den Bäumen; dafür kein Aufbau beim Reinzoomen. Alternative: erst ab z14 (spart Arbeit, aber
+   Bäume wachsen dann sichtbar nach).
+90. **Bäume (Nr. 90):** **Datenablage `data/veg` im Projekt (nur Testgebiet, 3,0 MB).** Für alle Routen ≈ 180 MB – nicht ins Repo/Paket.
+   Vorschlag: Bau per Pipeline, Ablage im lokalen App-Speicher; das braucht eine Änderung in der Rust-Vorlade-Logik
+   (`crates/wr-net/src/pack.rs` / `src/map/tilecache.ts`, daran arbeitet ein anderer Agent – **nicht angefasst**):
+   ein zusätzlicher Pakettyp „veg“ mit Blöcken `13/x/y.{png,jpg}`, ausgeliefert über `wrtile://veg/…`, und in
+   `src/map/vegtiles.ts` nur die Basis-URL umstellen.
+91. **Bäume (Nr. 90):** **Kein neuer Host in `config.rs`:** Die App lädt nichts Neues aus dem Netz (nur lokale Dateien). Die Pipeline
+    nutzt `data.geo.admin.ch` (STAC/COG) und `wmts.geo.admin.ch` direkt (Pipeline läuft nicht über wr-net).
+92. **Bäume (Nr. 90):** **Kahle Laubbäume** heller grau-braun (0,50/0,46/0,42) und 28 % schmaler statt dunkler Kugeln – Gestaltung.
+93. **Bäume (Nr. 90):** **Kronen-Meshes leichter** (nah 6 Seiten × 5 Ringe = 54 statt 77 Dreiecke, fern 4 × 2 = 12 statt 20). In
+    SwiftShader brachte das kaum Zeit (Grenze ist dort offenbar Füllrate/Pixel, nicht Dreiecke); auf echter GPU
+    hilft es beim Vertex-Durchsatz. Alternative: alte Meshes (runder aus der Nähe).
+94. **Bäume (Nr. 90):** **Höhenkarte 512²** (≈ 20 m Pixel bei ≤ 10 km Gebiet; das 3D-Gelände selbst hat seit Nr. 89 nur z12 ≈ 26 m).
+    Alternative 1024² wie vorher (kein sichtbarer Gewinn, 4× Rechenaufwand beim Neuzeichnen).
+95. **Bäume (Nr. 90):** **Standard „Bäume in 3D“ bleibt aus:** im Software-GL-Test weiterhin ≈ 1,8× längere Frames. Entscheid auf echter
+    GPU (Desktop-App) durch Jan.

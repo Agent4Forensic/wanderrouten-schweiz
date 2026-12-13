@@ -1544,6 +1544,62 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Code: nie feiner als die Geländekachel); die Änderung liegt dort aber unter etwa einem Bildpunkt.
     - Folge: Nah dran sind Grate etwas weicher als mit z14-Höhen; die Überblickskarte wirkt flacher als vorher.
 
+90. **3D-Bäume aus echten Daten: Landesforstinventar und Luftbild, ohne sichtbares Nachladen** (Wunsch Jan,
+    2026-12-13: „möglichst fotorealistisch … echte 3D-Bäume und Büsche entsprechend den Satellitenbildern, der
+    Jahreszeit angepasst … beim Reinzoomen darf sich nichts sichtbar nachladen“; TODO „Vegetation in echtem 3D“).
+    - **Daten (alle offen, geprüft 13.12.2026, DATA_SOURCES.md):** Waldmischungsgrad LFI (BAFU/WSL, Sentinel-1/-2,
+      Laubholzanteil je 10-m-Zelle, Datenstand 31.10.2023) und Vegetationshöhenmodell LFI (BAFU/WSL, Stereo-
+      Luftbilder 1 m, Jahres-COGs 2017–2025, je Jahr ≈ ⅙ der Schweiz), beide als Cloud-optimized GeoTIFF auf
+      `data.geo.admin.ch`, Lizenz opendata.swiss „terms_by“ (freie Nutzung mit Quellenangabe); SWISSIMAGE (swisstopo
+      OGD, WMTS z14) als Farbvorlage. Die WMTS-Darstellungen der LFI-Ebenen taugen nicht als Daten (Klassen-
+      Farbrampe, beim Verkleinern gemischt) – gelesen werden die Rohdaten.
+    - **Vorbereitung vorab, lokal gespeichert:** `python -m pipeline.vegetation --bbox W,S,E,N` (oder `--routes`)
+      schreibt je z13-Block (2 × 2 z14-Kacheln, 256 × 256 Zellen à ≈ 13 m) `data/veg/13/x/y.png` (R Laubholz-%,
+      G Kronenhöhe in 0,25 m, B Kronendach-Anteil) und `…/y.jpg` (mittlere Luftbildfarbe) plus `data/veg/index.json`
+      (Quellen, Lizenzen, Blockliste). Eigener COG-Leser ohne neue Abhängigkeit (HTTP-Range, Deflate-
+      Übersichtsstufen: Mischungsgrad 20 m, Höhenmodell 8 m, je Punkt neuestes Jahr mit Daten); alle Antworten in
+      `pipeline/cache/veg`, User-Agent der Pipeline, 0,25 s Abstand. Gebaut: Grindelwald–Lauterbrunnen
+      (7,85–8,10° E, 46,55–46,68° N): 38 Blöcke mit Daten, 4 leer (Hochgebirge), 3,0 MB, 30 s aus dem Cache.
+      Vite kopiert `data/veg` in den Build (Desktop-App).
+    - **Bäume daraus (`buildTileTrees`):** Standorte weiter auf dem festen Weltraster in den swisstopo-
+      Waldflächen. Je Baum aus seiner Zelle: Lücke im Höhenmodell (< 1,5 m) → kein Baum; Kronendach-Anteil dünnt
+      das Raster aus; Baumhöhe = Kronenhöhe (± 18 %); < 4 m → Busch. Gebüschflächen (Legföhren, Grünerlen): Höhe
+      aus dem Modell, < 0,5 m kein Busch. Ausserhalb der Waldflächen (Feldbäume, Hecken, Ufergehölz) Bäume auf
+      10-m-Raster nur, wo Höhe ≥ 5 m, Kronendach ≥ 50 % **und** der Mischungsgrad eine Bestockung ausweist (gegen
+      Fehlhöhen an Felswänden), nie in Weg-/Strassenschneisen und nicht neben einem swisstopo-Einzelbaum.
+      Laub/Nadel je Baum aus dem Laubholzanteil der Zelle. Lärchen: Der Mischungsgrad zählt sie offenbar zum
+      Nadelholz (Stichprobe Engadiner Lärchen-/Arvenwälder 3–8 % Laubholz) – der Lärchenanteil unter den Nadelbäumen
+      bleibt die Höhenstufen-Ableitung von Nr. 84. Ohne vorbereitete Daten gilt Nr. 84 unverändert.
+    - **Farbe und Jahreszeit:** Kronenfarbe zu 50–55 % aus der Luftbildfarbe der Zelle (×1,35 wie die
+      Kartenfarben): Nadelbäume ganzjährig, Laubbäume/Lärchen/Büsche nur, solange sie grün sind (`leafOn`: Jun–Aug
+      voll, Mai 0,7, Sep 0,8, Apr/Okt 0,2, sonst 0). Darüber wie bisher `treeColors`/`monthLook`: Herbstlaub,
+      goldene Lärchen im Oktober, kahle Laubbäume im Winter (jetzt heller grau-braun und schmaler), Schnee auf
+      Kronen über der Schneegrenze.
+    - **Nichts sichtbar nachladen:** Kacheln werden ab Zoom 13 (unsichtbar) für den grössten Radius (2,2 km)
+      vorbereitet, Vegetationsblöcke dazu lokal geladen; Reinzoomen braucht keine neue Kachel. Radius gleitet
+      stufenlos von 2,2 km (bis z14,5) auf 1 km (z16) statt Sprüngen bei z15/z16. Eine neu gebaute Kachel wächst in
+      0,7 s ein. Kein Neuaufbau beim Zoomen (Kacheln bleiben im Speicher, höchstens 160).
+    - **Leistung:** Bäume je Kachel in 4 × 4 Quadrate (≈ 420 m) gruppiert, je Quadrat zufällig geordnet. Je
+      Quadrat: ausserhalb Sicht (Clip-Test mit 0/4800 m) oder Radius → nicht gezeichnet; bis 500 m alle Bäume mit
+      feiner Krone (54 Dreiecke), danach einfache Krone (12 Dreiecke) und gleichmässig ausgedünnt bis 35 % bei
+      1,6 km (verbleibende Kronen breiter, Dach bleibt geschlossen; im Shader weich, kein Aufploppen). Quadrate von
+      nah nach fern gezeichnet. Höhenkarte unter den Bäumen 512² statt 1024² und nur neu gerechnet, wenn Gebiet,
+      Überhöhung oder Geländedaten wechseln (vorher jedes Bild); mit filterbaren Float-Texturen ein bilinearer
+      Zugriff statt vier. Gemessen (SwiftShader, 960×600, Zoomfahrt z13,2 → 16,2 → 13,4 → 15,2, 14 s): Bäume an
+      ≈ 1,8× so lange Frames wie Bäume aus (vorher ≈ 2,1×), gezeichnete Bäume im Mittel ≈ 11'800 statt bis
+      52'000, keine einzige Kachel während der Zoomfahrt gebaut. **Standard bleibt aus** (Entscheid auf echter
+      GPU durch Jan).
+    - **Quellenangabe:** solange die Bäume an sind, steht in der Kartenquelle „Bäume: LFI (BAFU/WSL), SWISSIMAGE ©
+      swisstopo“; Ebenen-Hinweis nennt die Daten.
+    - **Nicht umgesetzt:** ganze Schweiz bzw. alle Routen (≈ 2'200 Blöcke ≈ 180 MB – gehört in den lokalen
+      Speicher der App statt ins Repo/Paket, siehe Prüfpunkte); Baumarten über Laub/Nadel hinaus (keine offene
+      flächige Artenkarte gefunden); Lärche aus Daten.
+    - **Tests:** Vitest `tests/vegdata.test.ts` (Block-Zerlegung, keine Angabe bleibt keine Angabe, Kronenhöhe,
+      Lücken, Ausdünnung nach Kronendach, Busch, Bäume ausserhalb nur mit beiden LFI-Daten und nie in Schneisen,
+      Rückfall ohne Daten, Quadrate in Zufallsreihenfolge, Arten aus dem Mischungsgrad, Radius ohne Sprünge,
+      Ausdünnung, Einwachsen, Laubzeit); pytest `pipeline/tests/test_vegetation.py` (COG-Leser mit selbst
+      geschriebenem GeoTIFF, Georeferenz, NoData, Ränder, Kodierung, Blockgeometrie, leerer Block).
+
 92. **Ruhigere Farben für Wanderwege und SAC-Stufen** (Rückmeldung Jan, 2026-12-13: Rot und Gelb stechen heraus,
     Rot wirkt wie Gefahr). Reihenfolge der Schweizer Markierung bleibt, aber als Erdtöne statt Signalfarben:
     - Routen und Planer (`src/map/overview.ts` `CAT_COLOR`, `src/ownroute/maplayer.ts` übernimmt sie): Wanderweg

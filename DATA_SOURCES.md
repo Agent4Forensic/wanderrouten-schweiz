@@ -130,10 +130,20 @@ und können veraltet sein.
 | swisstopo Vektorkacheln `ch.swisstopo.relief.vt`: `hillshade` mit `mask` = `rock`/`scree` und `luminosity` | Fels- und Geröllflächen als eigene Materialfarbe; innerhalb des Felsens hell/dunkel nach swisstopo-Schattierung (`luminosity`) | swisstopo OGD | „© swisstopo“ |
 | swisstopo SWISSIMAGE (WMTS, nur ausgelesen, nicht angezeigt) | Farbvorlage: Median-Farben je Bodenart (Klassen aus den Vektorkacheln) und 250-m-Höhenstufe aus 16 Kacheln z14 (Mittelland, Jura, Berner Oberland, Wallis, Engadin, Tessin, Napf, Engelberg), abgerufen 2026-12-12; Werte in DECISIONS Nr. 84. Kein Bild gezeigt, nichts weiter abgeleitet (ENTSCHEIDE-ZUR-PRUEFUNG Punkt 1) | swisstopo OGD | – (nicht angezeigt) |
 
+| Waldmischungsgrad LFI (BAFU/WSL), `data.geo.admin.ch` STAC `ch.bafu.landesforstinventar-waldmischungsgrad`, COG LV95, Übersichtsstufe 1 (20 m; volle Auflösung 10 m ist LERC-komprimiert), Datenstand 31.10.2023 | Laubholzanteil je 13-m-Zelle der 3D-Bäume (DECISIONS Nr. 90, `pipeline/vegetation.py` → `data/veg/13/x/y.png`, Kanal R). Modelliert aus Sentinel-1/-2 für alle Bestockungen, nicht nur Waldareal. Stichprobe: Engadiner Lärchen-/Arvenwälder 3–8 % Laubholz → Lärche zählt offenbar zum Nadelholz (nicht amtlich bestätigt, „ungeprüft“) | Offene Behördendaten, opendata.swiss „terms_by“ (freie Nutzung, Quellenangabe Pflicht) | „Bäume: LFI (BAFU/WSL)“ (Kartenquelle, solange Bäume an) |
+| Vegetationshöhenmodell LFI (BAFU/WSL), STAC `ch.bafu.landesforstinventar-vegetationshoehenmodell`, Jahres-COGs 2017–2025 (Stereo-Luftbilder, 1 m; je Jahr ≈ ⅙ der Schweiz), Übersichtsstufe 3 (8 m) | Je Zelle neuestes Jahr mit Daten: Kronenhöhe (Maximum aus 2 × 2 Punkten, 0,25-m-Stufen, Kanal G) und Kronendach-Anteil (Punkte ≥ 3 m, Kanal B). Lücken bleiben offen, Baumhöhe = Kronenhöhe, < 4 m Busch; ausserhalb der Waldflächen Bäume nur, wo Höhe ≥ 5 m, Kronendach ≥ 50 % **und** ein Waldmischungsgrad-Wert vorliegt | wie oben (opendata.swiss „terms_by“) | wie oben |
+| swisstopo SWISSIMAGE (WMTS z14, `wmts.geo.admin.ch`, bereits freigegeben) | Mittlere Luftbildfarbe je 13-m-Zelle (`data/veg/13/x/y.jpg`) als Farbvorlage der Kronen: Nadelbäume ganzjährig, Laubbäume/Lärchen nur in den grünen Monaten (Luftbild mit Laub). Kein Bild angezeigt | swisstopo OGD | „SWISSIMAGE © swisstopo“ (Kartenquelle, solange Bäume an) |
+
+Geprüft, nicht verwendet (Nr. 90): `ch.bafu.landesforstinventar-vegetationshoehenmodell_lidar` (0,5 m, LiDAR aus
+swissSURFACE3D; feiner, aber für diesen Massstab nicht nötig, Befliegungszeit/Laubzustand ungeprüft), `ch.bafu.wald-obere_waldgrenze` (modelliert, nicht nötig: Bäume nur wo Daten),
+`ch.bafu.lebensraumkarte-schweiz_gehoelze` (Gehölze ausserhalb Wald; durch Höhenmodell + Mischungsgrad abgedeckt).
+Die WMTS-Darstellungen der LFI-Ebenen eignen sich nicht als Datenquelle (Klassen-Farbrampe, beim Verkleinern gemischt).
+
 Abgeleitet (keine Messung, in Legende/Ebenen-Hinweis so bezeichnet): Schneegrenze und Grünlinie je Monat
 (typische Werte Alpennordseite), Herbst-/Winterfarben, Baumart nach Höhenstufe (Laubholz tief, Fichte/Tanne montan,
-Lärche/Arve subalpin; Anteile angelehnt an NaiS-Höhenstufen und den Nadelholzanteil des LFI), Baumhöhen je Flächenart.
+Lärche/Arve subalpin; Anteile angelehnt an NaiS-Höhenstufen und den Nadelholzanteil des LFI), Baumhöhen je Flächenart
+– seit Nr. 90 nur noch, wo keine vorbereiteten Vegetationskacheln liegen; der Lärchenanteil unter den Nadelbäumen bleibt
+überall abgeleitet.
 
-Geprüft, nicht eingebunden: Vegetationshöhenmodell LFI/WSL und swissSURFACE3D − swissALTI3D (echte Baumhöhen):
-Lizenz/Verfügbarkeit des LFI-Modells in dieser Sitzung nicht geprüft (Web-Recherche nicht möglich); swissSURFACE3D
-ist OGD, aber Rohdaten im TB-Bereich – bräuchte eine eigene Pipeline mit vorgebauten Kacheln.
+Stand Nr. 84 (überholt durch Nr. 90): Vegetationshöhenmodell LFI war damals nicht geprüft; seit Nr. 90 eingebunden
+(Lizenz geprüft: opendata.swiss „terms_by“). swissSURFACE3D − swissALTI3D bleibt ungenutzt (TB-Rohdaten).

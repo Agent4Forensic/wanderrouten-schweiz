@@ -232,7 +232,7 @@ describe("3D trees: positions only from the map data", () => {
     const f = buildTileTrees(5, 5, new Uint8Array(N * N).fill(MASK_CODE.forest), N);
     const s = buildTileTrees(5, 5, new Uint8Array(N * N).fill(MASK_CODE.scrub), N);
     const max = (t: typeof f) =>
-      Math.max(...Array.from({ length: t.count }, (_, i) => t.data[i * 5 + 2]));
+      Math.max(...Array.from({ length: t.count }, (_, i) => t.data[i * FLOATS_PER_TREE + 2]));
     expect(max(s)).toBeLessThanOrEqual(4.5);
     expect(max(f)).toBeGreaterThan(18);
   });
