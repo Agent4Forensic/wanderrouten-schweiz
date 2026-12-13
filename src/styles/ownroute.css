@@ -853,9 +853,17 @@
 .trip-tl .is-warn .tl-title {
   color: var(--c-unverified);
 }
-.own-lift-ctx .own-ctx-h {
+.own-lift-ctx .own-ctx-h,
+.own-peak-ctx .own-ctx-h {
   margin: 0;
   font-size: var(--fs-sm);
+}
+/* peak in the planner (DECISIONS Nr. 114): wide enough for one line per button */
+.own-peak-ctx {
+  min-width: 220px;
+}
+.own-peak-ctx .own-small {
+  margin: 0;
 }
 @media (max-width: 420px) {
   .own-var-list {

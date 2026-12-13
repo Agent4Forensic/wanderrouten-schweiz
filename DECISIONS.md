@@ -2672,6 +2672,40 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
     - **Nebenbei:** `docs/ENTWICKLUNG.md` – kaputte relative Links (`DATA_SOURCES.md`, `DECISIONS.md`,
       `pipeline/report.md` aus `docs/` heraus) auf `../…` korrigiert und mit Prettier formatiert (nur Tabelle).
 
+114. **Kleine Kartenfehler vor 1.0: Bahn-Sprechblase bleibt in der Karte, Gipfelklick im Planer, ein Fenster statt zwei,
+     Massstab frei** (TODO „Weg zum Abschluss“, Welle 3 „Kleine Kartenfehler“)
+    - **Bahn-Sprechblase** (`src/map/liftbubble.ts`, Nr. 98): Sie hing mit dem unteren Rand 110 px über der Station und
+      wuchs nach oben. Lag die Station nahe am oberen Kartenrand, ragte sie bis zu ~200 px aus der Karte. Neu legt
+      `fitBubble()` den Ankerpunkt so, dass die ganze Blase mit 8 px Abstand in der Karte liegt (links, rechts, oben,
+      unten). Dafür wird die echte Grösse gemessen. Ein `ResizeObserver` zieht sie zurück, wenn der Betriebsstatus
+      nachlädt und sie dadurch wächst. Ein gespeicherter Ort (gezogen) wird beim Öffnen ebenso in die Karte geholt.
+      Beim Ziehen und Verschieben der Karte wird nichts korrigiert. Die Karte selbst wird nicht verschoben, weil das
+      beim Lesen stört.
+    - **Dunkelmodus der Sprechblase:** Der Hintergrund blieb hell, die Werte waren aber hell eingefärbt und damit
+      unlesbar. Jetzt hat die Blase einen dunklen Grund wie die anderen Info-Fenster (`styles/lifts.css`).
+    - **Ein Fenster statt zwei:** Ein Klick auf eine Bergstation neben einer Hütte öffnete Sprechblase und
+      Hüttenfenster zugleich (z. B. First / Berggasthaus First). Jetzt gilt dieselbe Regel wie bei Haltestellen: Die
+      Bahnstation direkt unter dem Klick (6 px) hat Vorrang (`map/huts.ts`).
+    - **Gipfelklick im Planer „Eigene Route“:** Ein Klick auf einen benannten Gipfel (Punkt oder Name der Grundkarte)
+      öffnet ein kleines Fenster mit Name und Höhe, „Gipfelkreuz (OpenStreetMap)“ falls erfasst, und diesen Knöpfen:
+      „Start hier“ (nur ohne Start), „Ziel hier“, „Zwischenpunkt hier“ (sobald ein Start steht), „Hinstellen und
+      umschauen“, „Im Gipfelbuch eintragen“. Das ist derselbe Inhalt wie das Gipfelfenster im Katalog
+      (`peakcross.ts`). Der Punkt heisst „Gipfelname (Höhe)“ mit dem Vermerk „Gipfel“ und kommt wie jeder Kartenklick
+      auf den nächsten erfassten Weg (höchstens 150 m, Abstand wird angezeigt). Bei einer gespeicherten Route stehen
+      nur Umschauen und Gipfelbuch zur Wahl. Start, Ziel und Zwischenpunkt laufen über dieselbe Funktion wie das
+      Kontextmenü (`placeAs`).
+    - **Wege, die nur OSM kennt:** Sie sind seit Nr. 108 auf der Karte, als eigene Ebene `wayengine`: petrol,
+      gestrichelt, ab Zoom 12, mit Legendeneintrag „nur OpenStreetMap (nicht auf der Landeskarte)“. Die TODO-Zeile
+      „heute nur in geplanten Routen sichtbar“ stammte von vor Nr. 108. Gemessen bei Grindelwald-First: 174 / 47 / 14
+      Stücke „nur OSM“ bei Zoom 12,5 / 13,5 / 14,5. Nichts geändert: Farbe und Zoom hat Jan mit Nr. 108 abgenommen.
+    - **Massstab:** Die zweizeilige Quellenzeile unten rechts verdeckte den Massstab unten links ganz. Neu lässt sie
+      links 130 px frei (`styles/map.css`).
+    - Tests: Vitest `tests/liftbubble.test.ts` (4 Fälle für `fitBubble`). Browser (Chromium, Port 5191, hell und
+      dunkel): Sprechblase an der Station 22 px unter dem Kartenrand liegt ganz in der Karte, vorher reichte sie
+      rechnerisch 205 px darüber hinaus. Planer: zwei Gipfelklicke ergeben Start „Furggenhorn (2'006 m)“ und Ziel
+      „Hireleni (2'357 m)“, die Route wird berechnet, „Hinstellen und umschauen“ startet. Nicht geprüft:
+      Desktop-App (Tauri), Handy-Breite.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

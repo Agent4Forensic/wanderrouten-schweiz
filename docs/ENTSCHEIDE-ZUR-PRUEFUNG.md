@@ -594,3 +594,18 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    ohnehin.
 239. **README und Hinweis (Nr. 112):** Rega/112 als Notfallnummern bewusst **nicht** ins README aufgenommen (wäre eine zusätzliche Tatsachenaussage);
    könnte man ergänzen.
+240. **Kartenfehler (Nr. 114):** Die Bahn-Sprechblase wird in die Karte **geschoben**. Die Karte selbst bewegt sich nicht. Liegt die Station ganz
+   am Rand, wird die Verbindungslinie dadurch länger. Oder lieber die Karte sanft verschieben?
+241. **Kartenfehler (Nr. 114):** Station oder Hütte direkt nebeneinander: Die **Bahnstation hat Vorrang**, wenn der Klick höchstens 6 px neben ihr
+   liegt. Wer die Hütte will, klickt auf die Mitte des Hüttensymbols.
+242. **Kartenfehler (Nr. 114):** Gipfelklick im Planer öffnet **zuerst ein Auswahlfenster** und setzt nicht sofort einen Punkt. Sonst wäre unklar,
+   ob Ziel oder Zwischenpunkt gemeint ist, und Umschauen und Gipfelbuch wären nicht erreichbar. Ein Klick neben den
+   Gipfel setzt wie bisher sofort einen Punkt.
+243. **Kartenfehler (Nr. 114):** Planer: Auch ein Klick auf ein **Gipfelkreuz** (das 3D-Symbol) setzt wie bisher einen Punkt an dieser Stelle, statt
+   das Gipfelfenster zu öffnen. Grund: `peakcross.ts` gehört dem Gipfelkreuz-Helfer. Das Fenster kommt über den
+   Gipfelpunkt oder -namen. Mit `crossAt` als Export wäre das ein Einzeiler.
+244. **Kartenfehler (Nr. 114):** Wege nur OSM: Nicht auf „ab Zoom 14, dezenter“ umgestellt. Es bleibt bei Nr. 108 (ab Zoom 12, Deckkraft 0,85).
+   Soll es dezenter sein?
+245. **Kartenfehler (Nr. 114):** Verdeckte Kreuze: Nur 4 Stichproben aus 2 Blickwinkeln. Bei einem zweiten sichtbaren Kreuz (Wisse Schijen) löste
+   mein Testklick nichts aus. Wahrscheinlich traf der Klick knapp daneben (Klickpunkt aus Messdaten), das ist aber
+   nicht geprüft.

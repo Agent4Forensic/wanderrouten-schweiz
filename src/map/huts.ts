@@ -34,6 +34,7 @@ import { getState, subscribe } from "../state/store";
 import { ownMode } from "../ownroute/mode";
 import { HUT_COLOR, hutPopupContent } from "../ui/huts";
 import { todayIso } from "../ui/pois";
+import { liftStationHitAt } from "./lifts";
 
 const SRC = "huts";
 const BLDG_SRC = "huts-bldg";
@@ -364,7 +365,8 @@ function wire(map: MlMap): void {
     if (hitAt(map, e.point)) canvas.style.cursor = "pointer";
   });
   map.on("click", (e: MapMouseEvent) => {
-    if (ownMode.active) return;
+    // a lift station right under the click wins (one window, not two – DECISIONS Nr. 114)
+    if (ownMode.active || liftStationHitAt(e.point)) return;
     const h = hitAt(map, e.point);
     if (h) openHutPopup(h.r);
   });

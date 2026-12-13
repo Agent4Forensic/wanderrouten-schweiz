@@ -26,7 +26,7 @@ let mapRef: MlMap | null = null;
 let lookMap: MlMap | null = null;
 let popup: maplibregl.Popup | null = null;
 
-interface PeakHit {
+export interface PeakHit {
   name: string | null;
   ele: number | null;
   lon: number;
@@ -51,6 +51,12 @@ function hitAt(map: MlMap, pt: maplibregl.Point): PeakHit | null {
   const name = (p["name:latin"] as string | undefined) ?? (p.name as string | undefined) ?? null;
   const ele = Number(p.ele);
   return { name, ele: Number.isFinite(ele) && ele > 0 ? ele : null, lon, lat };
+}
+
+/** Named peak of the base map under `pt` (also in the planner "Eigene Route", DECISIONS Nr. 114). */
+export function peakAt(pt: maplibregl.Point): PeakHit | null {
+  const map = mapRef ?? lookMap;
+  return map ? hitAt(map, pt) : null;
 }
 
 /** True if a click at this point opens a peak overlay (map/layers.ts then keeps the selection). */
@@ -82,7 +88,8 @@ export function attachPeakPhotos(map: MlMap): void {
   });
 }
 
-async function openPeak(h: PeakHit): Promise<void> {
+/** The peak window of the catalogue (photo, name, height, look around). */
+export async function openPeak(h: PeakHit): Promise<void> {
   const ix = await loadPhotos();
   const place = ix ? peakPhoto(ix, h.name, h.lon, h.lat) : null;
   openOverlay([h.lon, h.lat], {

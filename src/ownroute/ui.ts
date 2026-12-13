@@ -124,6 +124,10 @@ import {
 } from "./best";
 import { indexStops, MAJOR_MODES, stopLines, stopsNear, type StopIndex } from "../logic/stops";
 import { liftAtPoint } from "../map/lifts";
+import { openPeak, peakAt, startLookAround, type PeakHit } from "../map/peakphoto";
+import { PHOTOS_SHOWN } from "../logic/photos";
+import { hasSummitCross } from "../data/summitcross";
+import { CROSS_TEXT } from "../logic/summitcross";
 import { mountDay, type DayContext } from "./dayui";
 import {
   deleteOwnRoute,
@@ -309,6 +313,12 @@ export function mountOwnRoute(
         void pickOption(Number(f.properties.i));
         return;
       }
+    }
+    // a named peak: Ziel/Zwischenpunkt there or its window as in the catalogue (Nr. 114)
+    const peak = peakAt(e.point);
+    if (peak) {
+      peakPopup(peak);
+      return;
     }
     if (S.stored) return; // saved route: "Bearbeiten" first
     const lift = liftAtPoint(e.point);
@@ -986,6 +996,83 @@ async function liftPopup(liftId: string, si: number | null, at: maplibregl.LngLa
     if (!b) return;
     popup.remove();
     void edit(insertRide(S.plan, list[Number(b.dataset.ride)]), true);
+  });
+}
+
+/** Put a point as Start, Ziel or Zwischenpunkt (context menu, peak window). */
+function placeAs(
+  c: "from" | "end" | "via",
+  lon: number,
+  lat: number,
+  name?: string,
+  note?: string,
+): void {
+  if (c === "from") {
+    void onMapPoint(lon, lat, name, note, 0);
+    return;
+  }
+  if (c === "end") {
+    if (endsAtStart(S.plan)) S.plan = setEnd(S.plan, "point");
+    void onMapPoint(lon, lat, name, note, lastIndex(S.plan));
+    return;
+  }
+  S.active = null;
+  const slot = nextSlot(S.plan);
+  void onMapPoint(lon, lat, name, note, slot.kind === "set" ? slot.i : S.plan.points.length + 1);
+}
+
+let peakPop: maplibregl.Popup | null = null;
+
+/**
+ * Click on a named peak in the planner (DECISIONS Nr. 114): Start/Ziel/Zwischenpunkt there, plus
+ * what the summit window of the catalogue offers (map/peakcross.ts): look around, Gipfelbuch.
+ */
+function peakPopup(h: PeakHit): void {
+  peakPop?.remove();
+  const name = h.name ?? "Gipfel";
+  const ele = h.ele != null ? `${nf0.format(h.ele)} m` : "";
+  const label = ele ? `${name} (${ele})` : name;
+  const edit = !S.stored;
+  const noStart = !S.plan.points[0];
+  const el = document.createElement("div");
+  el.className = "own-ctx own-peak-ctx";
+  el.innerHTML = `<p class="own-ctx-h"><strong>${esc(name)}</strong>${ele ? ` <span class="muted">${esc(ele)}</span>` : ""}</p>
+    <p class="own-small own-peak-cross" hidden></p>
+    ${
+      edit
+        ? `${noStart ? `<button type="button" class="btn" data-peak="from">Start hier</button>` : ""}
+      <button type="button" class="btn" data-peak="end">Ziel hier</button>
+      ${noStart ? "" : `<button type="button" class="btn" data-peak="via">Zwischenpunkt hier</button>`}`
+        : ""
+    }
+    <button type="button" class="btn" data-peak="look">Hinstellen und umschauen</button>
+    ${PHOTOS_SHOWN ? `<button type="button" class="btn" data-peak="photo">Foto</button>` : ""}
+    <button type="button" class="btn" data-peak="book">Im Gipfelbuch eintragen</button>
+    <p class="own-small">Name und Höhe: swisstopo.${edit ? ` Der Punkt kommt auf den nächsten erfassten Weg (höchstens ${SNAP_MAX_M} m).` : ""}</p>`;
+  const cross = el.querySelector<HTMLElement>(".own-peak-cross")!;
+  void hasSummitCross(h.lon, h.lat, h.name).then((yes) => {
+    cross.textContent = yes ? CROSS_TEXT : "";
+    cross.hidden = !yes;
+  });
+  peakPop = new maplibregl.Popup({ closeButton: true, offset: 10, className: "own-ctx-popup" })
+    .setLngLat([h.lon, h.lat])
+    .setDOMContent(el)
+    .addTo(mapRef);
+  el.querySelector<HTMLElement>("button")?.focus();
+  el.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-peak]");
+    const c = b?.dataset.peak;
+    if (!b || !c) return;
+    if (c === "book") {
+      void import("../gipfelbuch/quickadd").then((m) =>
+        m.openQuickAdd({ name, ele: h.ele, lon: h.lon, lat: h.lat }, b),
+      );
+      return;
+    }
+    peakPop?.remove();
+    if (c === "look") startLookAround({ lon: h.lon, lat: h.lat, ele: h.ele, name: h.name });
+    else if (c === "photo") void openPeak(h);
+    else if (c === "from" || c === "end" || c === "via") placeAs(c, h.lon, h.lat, label, "Gipfel");
   });
 }
 
@@ -2324,21 +2411,7 @@ function wireContextMenu(map: MlMap): void {
       if (c === "to") {
         // only a Ziel: "Wege hierher"
         void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, lastIndex(S.plan));
-      } else if (c === "from") void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, 0);
-      else if (c === "end") {
-        if (endsAtStart(S.plan)) S.plan = setEnd(S.plan, "point");
-        void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, lastIndex(S.plan));
-      } else {
-        S.active = null;
-        const slot = nextSlot(S.plan);
-        void onMapPoint(
-          lngLat.lng,
-          lngLat.lat,
-          undefined,
-          undefined,
-          slot.kind === "set" ? slot.i : S.plan.points.length + 1,
-        );
-      }
+      } else if (c === "from" || c === "end" || c === "via") placeAs(c, lngLat.lng, lngLat.lat);
     });
   };
   map.on("contextmenu", (e) => {

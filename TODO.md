@@ -48,8 +48,10 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
 - **Welle 3: Flüssig und ohne Kanten**
   - [ ] Augenhöhe flüssiger (Simulator ≈ 30 % > 33 ms), 3D-Schwenk Grindelwald, harte Wechsel zwischen
         Detailstufen überblenden, 3D unter Zoom 13; in WebKit messen; Speicher (RSS) nach einer Stunde
-  - [ ] Kleine Kartenfehler: Info-Fenster der Bahnen ragt aus der Karte; Klick auf verdeckte Kreuze; Gipfelklick
-        im Planer; Wege, die nur OSM kennt, auch auf der Karte
+  - [x] Kleine Kartenfehler (Nr. 114): Info-Fenster der Bahnen bleibt in der Karte (auch dunkel lesbar); Gipfelklick
+        im Planer; Wege nur OSM sind auf der Karte (seit Nr. 108); Massstab nicht mehr verdeckt
+    - [ ] Nahe am Gelände (Neigung 80°, Zermatt) heller, verschmierter Streifen am unteren Kartenrand – Helfer „Flüssig“
+    - [ ] Planer: Klick aufs 3D-Gipfelkreuz soll das Gipfelfenster öffnen (`crossAt` exportieren)
 - **Welle 4: Version 1.0**
   - [ ] Volle Prüfung (Tests, Lint, Build, cargo), Screenshots erneuern, Version 1.0.0, Tag, Push
   - [ ] Eine Prüfliste für Jan statt vieler einzelner „von Hand prüfen“: [docs/PRUEFLISTE-JAN.md](docs/PRUEFLISTE-JAN.md)
@@ -88,7 +90,7 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
   - [x] Beschriftungen beim Heranzoomen grösser (ab Zoom 13).
   - [ ] Untergrund taktisch lesbar: Fels, Geröll, Wiese, Wald, Gletscher, nass – entlang der Wege für die Planung.
         (Teil erledigt: Pfade über Fels/Geröll jetzt sichtbar und im Klick benannt; Flächen selbst unverändert.)
-  - [ ] Wege, die nur OSM kennt, auch auf der Karte zeigen (heute nur in geplanten Routen sichtbar).
+  - [x] Wege, die nur OSM kennt, auch auf der Karte zeigen (seit Nr. 108, petrol gestrichelt ab Zoom 12)
   - [ ] Wege, die nur swisstopo kennt (Grundkarte), in den Planer: swissTLM3D-Strassen/Wege ganz laden
         (nicht nur „Wanderwege“) oder Vektorkacheln – Nutzungsbedingungen klären.
   - [ ] Luftbild-Schätzung schärfer (AUC heute 0,75); unabhängige Prüfstichprobe statt Kalibriersatz.
@@ -344,7 +346,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - **Fotosuche zurückgestellt (Jan, 13.12.2026):** keine weiteren Läufe von `pipeline.photos`, kein Ausbau der Fotos;
     der jetzige Stand (564 Routen mit Foto) bleibt in der App. Frage Kontaktangabe im User-Agent damit hinfällig.
   - [ ] Zurückgestellt: Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung
-  - [ ] Gipfelklick auch im Planer „Eigene Route“
+  - [x] Gipfelklick auch im Planer „Eigene Route“ (Nr. 114)
 
 ## Vor dem nächsten Release (v0.6.0)
 

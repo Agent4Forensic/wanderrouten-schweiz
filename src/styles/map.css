@@ -108,6 +108,11 @@
   }
 }
 
+/* the attribution (two lines with all sources) keeps clear of the scale bar at the bottom left –
+   it covered it before (DECISIONS Nr. 114) */
+.maplibregl-ctrl-bottom-right {
+  max-width: calc(100% - 130px);
+}
 /* small screens: scale bar above the (wrapping) attribution line */
 @media (max-width: 800px) {
   .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale {

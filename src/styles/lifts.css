@@ -273,3 +273,24 @@
 .lift-remarks li + li {
   margin-top: 0.15rem;
 }
+
+/* dark: the bubble like the other info windows (its text took the light dark-mode colours on a
+   light ground before – DECISIONS Nr. 114) */
+@media (prefers-color-scheme: dark) {
+  .lift-bubble {
+    background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+    border-color: var(--c-border-strong);
+    color: var(--c-text);
+  }
+  .lift-bubble-close {
+    color: var(--c-text-muted);
+  }
+  .lift-remarks {
+    color: var(--c-text-muted);
+  }
+  .lift-bubble-close:hover,
+  .lift-bubble-close:focus-visible {
+    background: var(--c-surface-2);
+    color: var(--c-text);
+  }
+}
