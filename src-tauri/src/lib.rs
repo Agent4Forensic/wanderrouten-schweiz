@@ -51,6 +51,7 @@ pub fn run() {
             commands::net_status,
             commands::net_set_offline,
             commands::tiles_stats,
+            commands::tiles_missing,
             commands::tiles_clear,
             commands::tiles_set_cap,
             commands::storage_info,

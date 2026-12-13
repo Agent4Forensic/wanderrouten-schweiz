@@ -146,6 +146,9 @@ export const packCancel = (): Promise<void> => invoke<void>("pack_cancel");
 export const packStatus = (): Promise<PackStatus> => invoke<PackStatus>("pack_status");
 export const packMapBusy = (busy: boolean): Promise<void> =>
   invoke<void>("pack_map_busy", { busy });
+/** of these tile URLs, the ones not stored yet (loading ahead around the view, DECISIONS Nr. 91) */
+export const tilesMissing = (urls: string[]): Promise<string[]> =>
+  invoke<string[]>("tiles_missing", { urls });
 export const dataStatus = (): Promise<DataStatus> => invoke<DataStatus>("data_status");
 /** new size cap of the tile store in bytes; returns the cap in force (min. 50 MB) */
 export const setTileCap = (bytes: number): Promise<number> =>

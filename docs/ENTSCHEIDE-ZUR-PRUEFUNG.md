@@ -273,3 +273,33 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 107. **Planer (Nr. 93):** **Tagesplan pro Abschnitt eine Zeile** (auch Zwischenpunkte und Wendepunkt sichtbar), ohne Pausen gerechnet,
     Gehzeiten nach Schweizer Formel. Alternative: zusammengefasste Fussstrecken. Folge: längere Zeitleiste.
 108. **Planer (Nr. 93):** **Pins**: A, B, C … nach Zeile; Stationspunkte in Petrol. Klick auf Pin setzt keinen neuen Punkt.
+109. **Vorladen (Nr. 91):** **Vorladen bis zur feinsten Stufe (14), nicht nur z+1/z+2.** Gewählt, weil ein schneller Zoom von 10 auf 15 in
+   einem Zug sonst die Stufen 13/14 aus dem Netz holt (gemessen: genau diese Kacheln fehlten).
+   Alternative: nur z+1/z+2. Folge: weniger Downloads je Halt, aber sichtbares Nachschärfen bei tiefem Zoom.
+   Folge des Entscheids: erster Halt in neuem Gebiet lädt 90–163 Kacheln im Hintergrund (gemessen), später keine.
+110. **Vorladen (Nr. 91):** **Reihenfolge: zuerst hinein, dann Umgebung, dann hinaus.** Alternative: Umgebung zuerst (Verschieben).
+   Folge des Entscheids: Reinzoomen ist zuerst gedeckt; wer direkt nach dem Halt verschiebt, sieht am Rand eher
+   Nachladen.
+111. **Vorladen (Nr. 91):** **Gebiet um den Mauszeiger und um die Mitte.** Alternative: nur Mitte. Folge: Mausrad auf einen Punkt am Rand
+   träfe ungeladene Kacheln.
+112. **Vorladen (Nr. 91):** **Desktop 8 statt 4 Ladevorgänge gleichzeitig** (Rust drosselt je Server unverändert: 4 gleichzeitig, 20/s).
+   Alternative: 4 lassen. Folge: Vorladen etwa halb so schnell (gemessen ≈ 16 Kacheln/s bei 4); bei 10 s Pause war
+   der Plan vorher nicht fertig.
+113. **Vorladen (Nr. 91):** **Relief bis Zoom 12 im Basispaket** (≈ 950 Kacheln, ≈ 90 MB einmalig von swisstopo, gleiche Stufe wie die
+   Basiskarte, also im Rahmen von Nr. 83). Alternative: bei 11 bleiben. Folge: Relief (Fels, Geröll, Schraffen) bei
+   Zoom 12 in neuem Gebiet erst nach dem Vorladen.
+114. **Vorladen (Nr. 91):** **Höhen z13 nicht ins Basispaket** (≈ 3'800 Kacheln, ≈ 420 MB, AWS ohne genannte Grenzen). Alternative:
+   aufnehmen. Folge des Entscheids: Schattierung ab Zoom 12,5 kommt bei einem ersten Besuch aus dem Vorladen.
+115. **Vorladen (Nr. 91):** **Kachel-Speicher im Arbeitsspeicher 16 Stufen** (statt 8). Alternative: 8. Gemessen: weniger erneutes
+   Aufbereiten beim Rauszoomen in Zermatt (60/43 → 21/20 Kacheln), in Engelberg/Grindelwald kein klarer
+   Unterschied; JS-Speicher 202–535 MB vorher, 332–759 MB nachher (SwiftShader, schwankend; Grafikspeicher nicht
+   gemessen). Falls die App auf schwachen Rechnern zu viel Speicher braucht: zurück auf 8.
+116. **Vorladen (Nr. 91):** **Einblenden unverändert** (Beschriftungen 300 ms, Raster 0 ms). Alternative: Raster weich (z. B. 150 ms).
+   Folge: betrifft nur Luftbild und Hangneigung in 2D; kein Gewinn für die Hauptkarte.
+117. **Vorladen (Nr. 91):** **Höchstens 800 Kacheln je Halt.** Alternative: kleiner (z. B. 300). Folge: in 3D mit grossem Fenster würden die
+   tiefsten Stufen abgeschnitten.
+118. **Vorladen (Nr. 91):** **3D-Vordergrund nicht eigens vorgeladen** (Rest 18–32 Kacheln je Zoomfolge in 3D). Alternative: Rand in 3D
+    grösser (×3). Folge: etwa doppelt so viele Kacheln je Halt in 3D.
+119. **Vorladen (Nr. 91):** **`.prettierignore` um `target` ergänzt**: Ein anderer Lauf hat um 08:26 ein Verzeichnis `target/` im
+    Projektwurzel angelegt (`.cargo/config.toml` nennt `src-tauri/target`); Prettier prüfte dessen JSON-Dateien und
+    `npm run lint` schlug fehl. Alternative: Verzeichnis löschen (nicht meins, darum nicht gelöscht).

@@ -24,15 +24,16 @@ pub const META_PACK_USER_DONE: &str = "pack_user_done_at";
 /// the automatic overview pack: when it was last complete (ms)
 pub const META_PACK_BASE_DONE: &str = "pack_base_done_at";
 
-/// The overview the map used to load ahead in TypeScript (DECISIONS Nr. 67): relief and map of the
-/// whole country up to 12, relief shading up to 11.
+/// The overview of the whole country (DECISIONS Nr. 67, 91): relief/terrain, map and relief shading
+/// up to 12 – everything the map draws up to zoom 12 is on this computer (relief shading was 11
+/// before, so zooming to 12 loaded it visibly).
 pub fn base_options() -> PackOptions {
     PackOptions {
         z_all: 12,
         z_routes: 12,
         route_cells: Vec::new(),
         route_cell_z: 13,
-        layer_z_max: BTreeMap::from([("relief".to_string(), 11u8)]),
+        layer_z_max: BTreeMap::new(),
     }
 }
 
@@ -260,7 +261,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn base_pack_as_before() {
+    fn base_pack_up_to_12() {
         let o = base_options();
         let p = wr_net::pack::plan(&default_layers(), &PackArea::switzerland(), &o);
         let max = |id: &str| {
@@ -271,7 +272,7 @@ mod tests {
         };
         assert_eq!(max("dem"), Some(12));
         assert_eq!(max("base"), Some(12));
-        assert_eq!(max("relief"), Some(11));
+        assert_eq!(max("relief"), Some(12));
         assert!(p.iter().all(|l| l.all));
     }
 }

@@ -1600,6 +1600,58 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Ausdünnung, Einwachsen, Laubzeit); pytest `pipeline/tests/test_vegetation.py` (COG-Leser mit selbst
       geschriebenem GeoTIFF, Georeferenz, NoData, Ränder, Kodierung, Blockgeometrie, leerer Block).
 
+91. **Beim Zoomen nichts aus dem Netz nachladen: Vorladen dort, wo man hinzoomt** (Rückmeldung Jan, 2026-12-13:
+    „Wenn ich reinzoome, darf sich absolut nichts sichtbar nachladen. Vorladen gerne, es darf nur nicht
+    ersichtlich sein.“; ergänzt Nr. 67, 83, 89).
+    - **Messung vorher:** Desktop-Pfad nachgebildet – App in Chromium/SwiftShader mit nachgebildeter Tauri-Brücke,
+      Kacheln über `wrtile` aus Jans echtem `tiles.mbtiles` (Schnappschuss der vorhandenen Kacheln, nur gelesen,
+      entpackt wie `src-tauri/src/tiles.rs`); fehlende Kacheln einmal echt geladen (4/s), in den Vergleichsläufen
+      mit der gemessenen Antwortzeit (Median swisstopo 96 ms, AWS 151 ms) und der Drosselung von `wr-net`
+      (4 gleichzeitig, 20/s je Server) nachgespielt. Zermatt 2D/3D, Grindelwald 3D, Engelberg 2D: Ansicht Zoom 10,
+      10 s schauen, dann Zoom 11→15 und zurück, je 400 ms Fahrt + 250 ms Pause.
+      Ergebnis: **nie eine leere Fläche** (MapLibre lässt die gröbere Kachel stehen, bis die feinere da ist), aber
+      **sichtbares Nachschärfen**: je Zoomfolge kamen 74–146 Kacheln erst während des Zoomens aus dem Netz (Zoom
+      13/14 von Basiskarte, Relief und Höhen; Relief schon ab Zoom 12, das Basispaket hatte es nur bis 11).
+      Aus dem lokalen Speicher kommt eine Kachel in 0,2–0,4 ms (SQLite ≈ 0,3 ms, Entpacken ≈ 0,35 ms je
+      Vektorkachel, gemessen auf Jans Speicher) – Rust und `wrtile` bremsen nicht.
+    - **Vorladen um die Ansicht** (`src/logic/ahead.ts`, `src/map/tilecache.ts`): bei jedem Halt der Karte
+      (`moveend`) ein neuer Plan, der den vorigen ersetzt (vorher wuchs die Warteschlange mit jeder Bewegung):
+      zuerst die Stufen hinein bis zur feinsten Stufe der Server (14), Stufe für Stufe; dann die Umgebung der
+      aktuellen Stufe; dann ein und zwei Stufen hinaus, aber nur über Zoom 12 (darunter liegt die ganze Schweiz).
+      Gebiet je Stufe: die Ansicht, die man nach dem Hineinzoomen sähe, mit Rand (×1,5, geneigt ×2) – **um den
+      Mauszeiger** (das Mausrad zoomt dorthin) und um die Kartenmitte (Tasten, Knöpfe). Ebenen: Basiskarte und
+      Relief (Vektor, 512 px: Kachelstufe = abgerundeter Zoom) und Höhen (256 px: gerundeter Zoom + 1; Schattierung
+      bis 14, 3D-Gelände bis 12 aus denselben Kacheln). Nur im CH-Rechteck, höchstens 800 Kacheln je Halt; gemessen
+      88–362 je Halt, davon bei einem ersten Besuch 90–163 neu zu laden, beim zweiten Besuch 0–1.
+    - **Desktop:** neuer Befehl `tiles_missing` (fragt je Kachel nur `fetched_at` ab, keine Bytes zur Webansicht):
+      nur fehlende oder über 90 Tage alte Kacheln werden geladen, über `wrtile` wie bisher, also mit der
+      unveränderten Drosselung von `wr-net`. 8 Ladevorgänge gleichzeitig (vorher 4) – je Server begrenzt Rust
+      weiterhin auf 4 gleichzeitig und 20/s; im Browser bleibt es bei 4 und einer Prüfung im Cache Storage ohne
+      den Inhalt zu lesen.
+    - **Höflich:** Start erst, wenn die Karte still steht und ihre eigenen Kacheln hat (`idle`), jede Kachel nur
+      einmal (danach 90 Tage aus dem Speicher), kein Abruf über die Spiegel `vectortiles0…4` (ein Server, eine
+      Drosselung).
+    - **Basispaket (Desktop `pack_base`, Browser-Übersicht):** Relief neu ebenfalls bis Zoom 12 (vorher 11) – damit
+      liegt alles, was die Karte bis Zoom 12 zeichnet (Höhen, Basiskarte, Relief), für die ganze Schweiz auf dem
+      Rechner. Einmalig ≈ 950 Kacheln, Schätzung ≈ 90 MB (Referenzgrösse Relief z12 ≈ 93 KB). Höhen z13
+      (Schattierung ab Zoom 12,5) nicht für die ganze Schweiz (≈ 3'800 Kacheln, ≈ 420 MB) – das übernimmt das
+      Vorladen um die Ansicht.
+    - **Kachel-Speicher im Arbeitsspeicher:** `maxTileCacheZoomLevels` 8 → 16. MapLibre bemisst ihn nach der
+      flachen Ansicht (Kacheln quer × Stufen); in 3D sind je Stufe viel mehr Kacheln sichtbar.
+    - **Unverändert (geprüft):** Alte Kacheln bleiben stehen, bis die neuen gezeichnet sind (MapLibre-Standard,
+      gemessen: in keinem Lauf eine leere Fläche). `fadeDuration` 300 ms (Beschriftungen blenden weich ein),
+      `raster-fade-duration` 0 bei Luftbild und Hangneigung (beide optional; mit 3D blendet MapLibre ohnehin
+      nicht), `cancelPendingTileRequestsWhileZooming` an. Überhöhung 1,0 und Gelände-maxzoom 12 (Nr. 89) unverändert.
+    - **Messung nachher** (je zwei Läufe, gleiche Abläufe): Kacheln aus dem Netz während des Zoomens in 2D
+      **78/82 → 0/0** (Zermatt) und **78/74 → 0/0** (Engelberg), in 3D 146/129 → 29/32 (Zermatt) und
+      111/112 → 18/19 (Grindelwald); beim Rauszoomen aus dem Netz 0–58 → 0–2. Was bleibt, ist das Aufbereiten
+      der lokalen Kacheln (Zerlegen, Schattierung): in SwiftShader (Grafik auf dem Prozessor, Rechner von anderen
+      Läufen belastet) 0,2–1,8 s nach dem letzten Schritt, vorher wie nachher gleich – mit echter Grafikkarte
+      kürzer, nicht gemessen.
+    - **Grenzen:** In 3D zeigt der geneigte Blick vorne feinere Kacheln ausserhalb des Plans (18–32 je Zoomfolge).
+      Wer in noch nie besuchtem Gebiet zoomt, bevor das Vorladen fertig ist (≈ 5–10 s nach dem Halt), sieht dort
+      noch Nachschärfen. In der echten Desktop-App (WebKitGTK) nicht gemessen.
+
 92. **Ruhigere Farben für Wanderwege und SAC-Stufen** (Rückmeldung Jan, 2026-12-13: Rot und Gelb stechen heraus,
     Rot wirkt wie Gefahr). Reihenfolge der Schweizer Markierung bleibt, aber als Erdtöne statt Signalfarben:
     - Routen und Planer (`src/map/overview.ts` `CAT_COLOR`, `src/ownroute/maplayer.ts` übernimmt sie): Wanderweg

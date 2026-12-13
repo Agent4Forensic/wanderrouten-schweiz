@@ -109,8 +109,10 @@ export function createMap(container: HTMLElement): MlMap {
       [SHEET[0], SHEET[1]],
       [SHEET[2], SHEET[3]],
     ],
-    // keep more already loaded tiles (terrain, relief) when zooming back and forth
-    maxTileCacheZoomLevels: 8,
+    // keep already loaded tiles in memory when zooming back and forth: MapLibre sizes this cache by
+    // the flat view (tiles across × levels); the tilted 3D view shows many more tiles per level, so
+    // zooming out again redrew tiles from the store (DECISIONS Nr. 91)
+    maxTileCacheZoomLevels: 16,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
     maxPitch: 85,

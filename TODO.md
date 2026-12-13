@@ -38,6 +38,13 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [x] Schriften, Symbole und Kachel-Index ebenfalls aus dem lokalen Speicher
   - [x] Zweiter Besuch: sichtbare Ansicht komplett lokal (gemessen); offen nur das einmalige Hintergrund-Laden
   - [ ] Ruckelfreies Zoomen im echten Browser bestätigen (Jan)
+  - [x] Sichtbares Nachladen beim schnellen Zoomen gemessen und behoben (Zermatt, Grindelwald, Engelberg; DECISIONS
+        Nr. 91): 2D keine Kachel mehr aus dem Netz während des Zoomens, 3D −80 %
+  - [x] Vorladen bis Zoom 14 um Mauszeiger und Kartenmitte, Umgebung, Stufen hinaus über 12
+  - [x] Desktop: `tiles_missing` – nur Fehlendes laden, gespeicherte Kacheln nicht lesen
+  - [x] Basispaket: Relief bis Zoom 12 (alles bis Zoom 12 lokal); Text „Relief bis 11“ in Nr. 67/83 ist damit überholt
+  - [ ] Im echten Desktop-Fenster prüfen (Jan): in neuem Gebiet kurz warten, dann schnell rein- und rauszoomen
+  - [ ] Offen: 3D-Vordergrund (geneigter Blick) ins Vorladen nehmen; Höhen z13 ganze Schweiz ins Basispaket?
 - [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
 - [x] **Eigene Route planen** mit Gipfelklick und allen sinnvollen Wegen hinauf (DECISIONS Nr. 70)
 - [x] **Saison neu** (Wunsch Jan, 2026-12-12): Start mit aktuellem Monat plus 2, mehrere Monate wählbar

@@ -248,6 +248,18 @@ async fn tiles_cache_first_and_refresh() {
     // second visit: from the device
     assert_eq!(&net.tile(&url).await.unwrap().data[..], &[1, 2, 3]);
     assert_eq!(net.tile_store().stats().unwrap().tiles, 1);
+    // loading ahead: only what is not stored yet, unknown hosts left out, no request
+    let other = format!("{}/tiles/12/2143/1441.pbf", server.uri());
+    assert_eq!(
+        net.tiles_missing(vec![
+            url.clone(),
+            other.clone(),
+            "https://example.org/x/1/2/3.png".into()
+        ])
+        .await
+        .unwrap(),
+        vec![other]
+    );
     // tiles the server does not have are asked for once only
     let missing = format!("{}/tiles/12/0/0.pbf", server.uri());
     assert!(net.tile(&missing).await.is_err());

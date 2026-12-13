@@ -248,6 +248,24 @@ impl TileStore {
         })
     }
 
+    /// Which of `keys` are stored and fetched at or after `fresh_after` (ms): one answer per key,
+    /// same order. Reads only the fetch time, not the tile bytes (loading ahead around the view).
+    pub fn fresh(&self, keys: &[TileKey], fresh_after: i64) -> Result<Vec<bool>> {
+        self.db.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT fetched_at FROM tiles WHERE source = ?1 AND z = ?2 AND x = ?3 AND y = ?4",
+            )?;
+            keys.iter()
+                .map(|k| {
+                    let at: Option<i64> = st
+                        .query_row(params![k.source, k.z, k.x, k.y], |r| r.get(0))
+                        .optional()?;
+                    Ok(at.is_some_and(|at| at >= fresh_after))
+                })
+                .collect()
+        })
+    }
+
     pub fn stats(&self) -> Result<TileStats> {
         self.db.read(|c| {
             Ok(TileStats {
@@ -389,6 +407,15 @@ mod tests {
         assert_eq!(
             (z12.tiles, z12.bytes, z12.oldest, z12.newest),
             (2, 40, 100, 300)
+        );
+        // stored and fresh / stored but old / not stored
+        assert_eq!(
+            s.fresh(
+                &[key(12, 2143, 1441), key(12, 2142, 1441), key(14, 1, 1)],
+                200
+            )
+            .unwrap(),
+            vec![true, false, false]
         );
         let m = s.fetched_at_map("s/{z}/{x}/{y}.png", 12).unwrap();
         assert_eq!(m.len(), 2);

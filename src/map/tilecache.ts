@@ -1,7 +1,8 @@
 import * as maplibregl from "maplibre-gl";
+import { aheadUrls, type AheadLayer } from "../logic/ahead";
 import { lonLatToTile } from "../logic/tiles";
 import { isTauri, tileSchemeUrl } from "../platform/native";
-import { packBase, packMapBusy } from "../platform/settings";
+import { packBase, packMapBusy, tilesMissing } from "../platform/settings";
 
 type MlMap = maplibregl.Map;
 
@@ -9,8 +10,9 @@ type MlMap = maplibregl.Map;
  * Local tile store: every map tile (relief/terrain, vector map, swisstopo rasters) is kept in the
  * browser's Cache Storage on this device. A tile is fetched from the internet once; afterwards it
  * comes straight from the disk, also after a restart. On top, tiles are loaded ahead in the
- * background (whole of Switzerland at overview zooms, the area around the view one and two levels
- * out and in, and the selected route in full detail), so zooming and panning do not flicker.
+ * background (whole of Switzerland at overview zooms, the finer levels where you are about to zoom
+ * in and the surroundings of the view, the selected route in full detail), so zooming and panning
+ * do not load visibly (DECISIONS Nr. 67, 83, 91).
  */
 const CACHE = "wr-tiles-v1";
 const PROTOCOL = "wrc";
@@ -136,8 +138,13 @@ export function tileUrls(template: string, bbox: Bbox, z0: number, z1: number): 
 
 const queue: string[][] = [[], [], []]; // priority 0 (selected route) … 2 (overview)
 const queued = new Set<string>();
+/** tiles around the current view (priority 1): replaced at every stop of the map */
+let ahead: string[] = [];
+/** tiles already loaded ahead in this session (skip without asking the store again) */
+const warmed = new Set<string>();
 let running = 0;
-const PARALLEL = 4;
+/** downloads at a time; the desktop app throttles each server in Rust (wr-net: 4 at a time, 20/s) */
+const PARALLEL = isTauri() ? 8 : 4;
 let mapRef: MlMap | null = null;
 let waiting = false;
 
@@ -153,8 +160,23 @@ export function prefetch(urls: string[], prio: 0 | 1 | 2 = 2): void {
 }
 
 function next(): string | undefined {
+  if (queue[0].length) return queue[0].shift();
+  while (ahead.length) {
+    const u = ahead.shift()!;
+    if (!warmed.has(cacheKey(u))) return u;
+  }
   for (const q of queue) if (q.length) return q.shift();
   return undefined;
+}
+
+/** Have a tile on this device without handing its bytes to anyone (loading ahead). */
+async function warm(url: string): Promise<void> {
+  const key = cacheKey(url);
+  if (!isTauri()) {
+    const cache = await openStore();
+    if (await cache?.match(key, { ignoreVary: true })) return;
+  }
+  await getTile(url);
 }
 
 function pump(): void {
@@ -173,7 +195,8 @@ function pump(): void {
     const url = next();
     if (!url) return;
     running++;
-    void getTile(url)
+    void warm(url)
+      .then(() => warmed.add(cacheKey(url)))
       .catch(() => undefined)
       .finally(() => {
         running--;
@@ -182,17 +205,39 @@ function pump(): void {
   }
 }
 
-const expand = (b: Bbox, f: number): Bbox => {
-  const dx = (b[2] - b[0]) * f;
-  const dy = (b[3] - b[1]) * f;
-  return [b[0] - dx, b[1] - dy, b[2] + dx, b[3] + dy];
-};
-const clip = (b: Bbox): Bbox => [
-  Math.max(b[0], CH_BBOX[0]),
-  Math.max(b[1], CH_BBOX[1]),
-  Math.min(b[2], CH_BBOX[2]),
-  Math.min(b[3], CH_BBOX[3]),
+/** sources the map draws from swisstopo and AWS, with their finest level (tiles.json: 14) */
+const AHEAD_LAYERS: AheadLayer[] = [
+  { template: BASE_VT_URL, tileSize: 512, maxzoom: 14 },
+  { template: RELIEF_VT_URL, tileSize: 512, maxzoom: 14 },
+  // relief shading (z14) and 3D terrain (z12) read the same height tiles
+  { template: DEM_URL, tileSize: 256, maxzoom: 14 },
 ];
+
+let aheadRun = 0;
+/** New stop of the map: load ahead what this view needs next (replaces the previous plan). */
+async function planAhead(map: MlMap, focus: maplibregl.LngLat | null): Promise<void> {
+  const run = ++aheadRun;
+  const c = map.getCenter();
+  const f = focus && map.getBounds().contains(focus) ? focus : c;
+  const el = map.getContainer();
+  let urls = aheadUrls(
+    {
+      center: [c.lng, c.lat],
+      focus: [f.lng, f.lat],
+      zoom: map.getZoom(),
+      width: el.clientWidth,
+      height: el.clientHeight,
+      pitch: map.getPitch(),
+    },
+    AHEAD_LAYERS,
+    CH_BBOX,
+  ).filter((u) => !warmed.has(cacheKey(u)));
+  // desktop: ask the Rust store once which are missing (stored tiles are not read at all)
+  if (isTauri() && urls.length) urls = await tilesMissing(urls).catch(() => urls);
+  if (run !== aheadRun) return; // the map moved on meanwhile
+  ahead = urls;
+  pump();
+}
 
 /** Tell the Rust loader when the map moves or loads its own tiles (it waits meanwhile). */
 function wirePackBusy(map: MlMap): void {
@@ -208,8 +253,9 @@ function wirePackBusy(map: MlMap): void {
 
 /**
  * Start loading ahead for this map:
- * - at once (in the background): relief and map of all Switzerland up to the regional zoom
- * - after each move: the view one and two levels further out (zooming out), and one level in
+ * - at once (in the background): relief, map and relief shading of all Switzerland up to zoom 12
+ * - at every stop of the map: the finer levels where you are about to zoom in (around the mouse
+ *   pointer and the centre) and the surroundings of the view (src/logic/ahead.ts)
  */
 export function startPrefetch(map: MlMap): void {
   mapRef = map;
@@ -222,26 +268,15 @@ export function startPrefetch(map: MlMap): void {
     // all of Switzerland once into the local store (a few thousand tiles, then never again)
     prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
     prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
-    prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 11), 2);
+    prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 12), 2);
   }
   // one map only (Nr. 78): no raster map looks loaded ahead; aerial image and slope on demand
-  map.on("moveend", () => {
-    const z = Math.round(map.getZoom());
-    const b = map.getBounds();
-    const view: Bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-    const out = clip(expand(view, 0.75));
-    const urls = [
-      ...tileUrls(DEM_URL, out, Math.max(5, z - 2), Math.min(14, z - 1)),
-      ...tileUrls(BASE_VT_URL, out, Math.max(5, z - 2), Math.min(14, z - 1)),
-    ];
-    // one level in, around the centre (where you are about to zoom)
-    const c = map.getCenter();
-    const span = Math.max(view[2] - view[0], view[3] - view[1]) / 4;
-    const inner = clip([c.lng - span, c.lat - span, c.lng + span, c.lat + span]);
-    urls.push(...tileUrls(DEM_URL, inner, Math.min(14, z + 1), Math.min(14, z + 1)));
-    // cap per move: the overview prefetch and the selected route keep their turn
-    prefetch(urls.slice(0, 400), 1);
-  });
+  // wheel zoom keeps the point under the pointer: that is where the finer tiles are needed
+  let focus: maplibregl.LngLat | null = null;
+  map.on("mousemove", (e) => (focus = e.lngLat));
+  map.getContainer().addEventListener("mouseleave", () => (focus = null));
+  map.on("moveend", () => void planAhead(map, focus));
+  void planAhead(map, null);
 }
 
 /** Load the area of the selected route in full 3D detail (relief to the finest level). */

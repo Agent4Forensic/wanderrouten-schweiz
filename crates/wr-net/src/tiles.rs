@@ -202,6 +202,28 @@ impl Net {
         res.or_else(stale_or)
     }
 
+    /// Of `urls`, those not stored (or older than the validity): what loading ahead around the view
+    /// still has to download. Reads only fetch times (no tile bytes cross to the web view); URLs of
+    /// unknown hosts are left out.
+    pub async fn tiles_missing(&self, urls: Vec<String>) -> Result<Vec<String>, NetError> {
+        let (urls, keys): (Vec<String>, Vec<TileKey>) = urls
+            .into_iter()
+            .filter_map(|u| {
+                let k = tile_key(&self.check_url(&u, true).ok()?);
+                Some((u, k))
+            })
+            .unzip();
+        let fresh_after = now_ms() - self.cfg.tile_valid.as_millis() as i64;
+        let s = self.tiles.clone();
+        let fresh = blocking(move || s.fresh(&keys, fresh_after)).await?;
+        Ok(urls
+            .into_iter()
+            .zip(fresh)
+            .filter(|(_, f)| !f)
+            .map(|(u, _)| u)
+            .collect())
+    }
+
     /// Run the size cap now (e.g. after changing it).
     pub async fn enforce_tile_cap(&self) -> Result<usize, NetError> {
         let (s, cap) = (self.tiles.clone(), self.tile_cap());

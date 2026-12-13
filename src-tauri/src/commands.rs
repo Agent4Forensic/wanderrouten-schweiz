@@ -86,6 +86,13 @@ pub async fn tiles_stats(state: State<'_, AppState>) -> Res<TilesInfo> {
     })
 }
 
+/// Loading ahead around the view (src/map/tilecache.ts): which of these tiles still have to be
+/// downloaded. Stored tiles are skipped without reading them.
+#[tauri::command]
+pub async fn tiles_missing(state: State<'_, AppState>, urls: Vec<String>) -> Res<Vec<String>> {
+    state.net.tiles_missing(urls).await.map_err(err)
+}
+
 #[tauri::command]
 pub async fn tiles_clear(state: State<'_, AppState>) -> Res<()> {
     let s = state.net.tile_store().clone();
