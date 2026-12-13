@@ -1146,8 +1146,11 @@ select.f-select:has(option[value=""]:not(:checked)) {
 .tier-grid .tgl-n::after {
   content: " Routen";
 }
+.f-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .f-quick .tgl {
-  flex: 1 1 auto;
   justify-content: center;
 }
 /* ---------- active filter chips ---------- */
@@ -1347,10 +1350,6 @@ select.f-select:has(option[value=""]:not(:checked)) {
   .tier-grid .tgl {
     padding-left: 8px;
     font-size: 0.8125rem;
-  }
-  .f-quick {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .f-quick .tgl {
     gap: 4px;
