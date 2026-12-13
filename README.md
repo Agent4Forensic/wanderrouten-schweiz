@@ -40,6 +40,12 @@ steht als Schätzung da, und jede Angabe zeigt ihre Quelle.
 Daten: © swisstopo · © OpenStreetMap-Mitwirkende (ODbL) · Wetter: Open-Meteo · Fahrplan:
 transport.opendata.ch – Details in [DATA_SOURCES.md](DATA_SOURCES.md).
 
+## Aktueller Stand
+
+Die App ist in Arbeit. Bekannte Probleme werden gerade bearbeitet und hoffentlich bald behoben, unter anderem:
+Ruckeln und Nachladen beim Bewegen der 3D-Karte, nicht jede Bergbahn richtig eingezeichnet, Hütten und Restaurants
+auf der Karte noch nicht klar von gewöhnlichen Häusern zu unterscheiden. Offene Punkte stehen in [TODO.md](TODO.md).
+
 ## Ohne Gewähr – Nutzung auf eigene Gefahr
 
 Wanderrouten Schweiz ist ein privates, nicht kommerzielles Projekt: ohne Bezahlfunktionen, ohne Werbung, ohne
