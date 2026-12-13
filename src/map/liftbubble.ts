@@ -8,6 +8,7 @@ import * as maplibregl from "maplibre-gl";
 import type { Map as MlMap } from "maplibre-gl";
 import { valleyTop, type LiftRecord, type LiftStation } from "../logic/lifts";
 import { liftBubbleContent } from "../ui/lifts";
+import { hiddenByRelief } from "./occlusion";
 
 const STORE_KEY = "wr.liftBubble.v1";
 /** default place of the bubble beside the station, screen px */
@@ -96,6 +97,8 @@ export function openLiftBubble(map: MlMap, r: LiftRecord, si: number | null): vo
   };
 
   const drawLead = () => {
+    // the station behind a mountain: no lead line through the rock (DECISIONS Nr. 105)
+    svg.style.display = hiddenByRelief(map, active.s.c) ? "none" : "";
     const s = map.project(active.s.c);
     const b = map.project(marker.getLngLat());
     for (const l of [halo, line]) {
@@ -122,7 +125,9 @@ export function openLiftBubble(map: MlMap, r: LiftRecord, si: number | null): vo
       const p = map.project(a.s.c);
       return Math.hypot(p.x - c.x, p.y - c.y);
     };
-    const best = anchors.reduce((x, y) => (d(y) < d(x) ? y : x));
+    // a station in sight before one behind a mountain
+    const d2 = (a: { s: LiftStation }) => d(a) + (hiddenByRelief(map, a.s.c) ? 1e6 : 0);
+    const best = anchors.reduce((x, y) => (d2(y) < d2(x) ? y : x));
     if (best !== active) show(best);
   };
 

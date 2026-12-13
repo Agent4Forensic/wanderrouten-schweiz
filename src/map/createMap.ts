@@ -11,6 +11,8 @@ import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 import { calmResize } from "./resize";
 import { preferDetail } from "./detail";
+import { startSphere, TERRAIN_LOD } from "./sphere";
+import { solidReliefQueries } from "./occlusion";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -128,6 +130,8 @@ export function createMap(container: HTMLElement): MlMap {
     trackResize: false,
   });
   calmResize(map, container);
+  // 3D: clicks and hover do not reach symbols hidden behind a mountain (DECISIONS Nr. 105)
+  solidReliefQueries(map);
   // fills and lines of the swisstopo map from finer tiles than the map zoom (DECISIONS Nr. 96):
   // set up before the first tiles are chosen
   map.once("styledata", () => {
@@ -146,7 +150,9 @@ export function createMap(container: HTMLElement): MlMap {
   map.once("load", () => {
     startPrefetch(map);
     // 3D: allow more zoom levels side by side, so distant mountains keep their detail
-    map.setSourceTileLodParams(5, 4, "terrain");
+    map.setSourceTileLodParams(...TERRAIN_LOD, "terrain");
+    // the tiles around the camera decoded in memory before they are needed (DECISIONS Nr. 105)
+    startSphere(map);
   });
   // hut, stop and pass symbols: drawn here, available before the first tiles are laid out
   try {

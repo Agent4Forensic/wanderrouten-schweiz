@@ -1,6 +1,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { MapMouseEvent } from "maplibre-gl";
 import { NAMES_SRC } from "./detail";
+import { hiddenByRelief } from "./occlusion";
 import { prefersReducedMotion } from "./createMap";
 import { isLookingAround, lookingAt, type LookTarget } from "./lookaround";
 import { ownMode } from "../ownroute/mode";
@@ -440,8 +441,18 @@ export function crossesOnScreen(): {
 }
 
 function crossAt(pt: { x: number; y: number }): Cross | null {
-  const hit = pickCross(onScreen, pt.x, pt.y) as (CrossOnScreen & { c: Cross }) | null;
-  return hit?.c ?? null;
+  // a cross behind a mountain is not drawn (depth test) and not clickable (DECISIONS Nr. 105)
+  let list = onScreen;
+  for (;;) {
+    const hit = pickCross(list, pt.x, pt.y) as (CrossOnScreen & { c: Cross }) | null;
+    if (!hit || !mapRef) return hit?.c ?? null;
+    const at = [hit.c.s.lon, hit.c.s.lat] as [number, number];
+    const seen =
+      !hiddenByRelief(mapRef, at, { x: hit.tx, y: hit.ty }) ||
+      !hiddenByRelief(mapRef, at, { x: hit.bx, y: hit.by });
+    if (seen) return hit.c;
+    list = list.filter((o) => o !== hit);
+  }
 }
 
 /** A named summit point/label of the base map under the mouse (when no photo overlay owns it). */

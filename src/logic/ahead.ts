@@ -118,6 +118,13 @@ const FOV_DEG = 36.87;
 const HORIZON_DEG = 89.25;
 const rad = (d: number) => (d * Math.PI) / 180;
 
+/**
+ * MapLibre's level-of-detail parameters of a source: levels on screen at most, ratio of tile counts
+ * (`setSourceTileLodParams`); default 9.314 and 3
+ */
+export type Lod = [number, number];
+export const DEFAULT_LOD: Lod = [9.314, 3];
+
 /** ∫ cos(x)^p dx from x1 to x2 (numerically, as MapLibre) */
 function cosIntegral(p: number, x1: number, x2: number): number {
   const n = 10;
@@ -137,9 +144,9 @@ export function tileZoomAt(
   distZ: number,
   distCenter3d: number,
   fovDeg = FOV_DEG,
+  lod: Lod = DEFAULT_LOD,
 ): number {
-  const maxLevels = 9.314;
-  const ratio = 3;
+  const [maxLevels, ratio] = lod;
   const behaviour =
     2 *
     ((maxLevels - 1) / Math.log2(Math.cos(rad(HORIZON_DEG - fovDeg)) / Math.cos(rad(HORIZON_DEG))) -
@@ -249,7 +256,7 @@ function boxInView(
  */
 export function tiltedTiles(
   c: TiltedCamera,
-  layer: { tileSize: number; vector?: boolean; maxzoom: number },
+  layer: { tileSize: number; vector?: boolean; maxzoom: number; lod?: Lod },
   opts: {
     minzoom?: number;
     grow?: number;
@@ -258,6 +265,8 @@ export function tiltedTiles(
     low?: number;
     /** false: one level for the whole view (MapLibre without relief and not steeply tilted) */
     variable?: boolean;
+    /** false: no extra square around the point below the camera (see below) */
+    under?: boolean;
   } = {},
 ): [number, number, number][] {
   const cam = cameraOf(c);
@@ -268,7 +277,7 @@ export function tiltedTiles(
   const minz = opts.minzoom ?? 0;
   const z0 = -(opts.low ?? 0);
   const z1 = opts.raise ?? 0;
-  const near = z1 > 0 && c.pitch >= UNDER_PITCH ? cam.z : 0;
+  const near = z1 > 0 && c.pitch >= UNDER_PITCH && opts.under !== false ? cam.z : 0;
   const level = (v: number) =>
     Math.min(layer.maxzoom, Math.max(0, round ? Math.round(v) : Math.floor(v)));
   const out: { t: [number, number, number]; d: number }[] = [];
@@ -291,7 +300,10 @@ export function tiltedTiles(
     const dx = Math.max(0, x0 - cam.x, cam.x - x1);
     const dy = Math.max(0, y0 - cam.y, cam.y - y1);
     const d2 = Math.hypot(dx, dy);
-    const want = opts.variable === false ? centerZoom : tileZoomAt(centerZoom, d2, cam.z, cam.dist);
+    const want =
+      opts.variable === false
+        ? centerZoom
+        : tileZoomAt(centerZoom, d2, cam.z, cam.dist, FOV_DEG, layer.lod);
     // far away only coarse levels: nothing of the wanted levels below
     if (level(want + slack) < minz) return;
     if (z >= level(want - slack) && z >= minz) out.push({ t: [z, x, y], d: d2 });

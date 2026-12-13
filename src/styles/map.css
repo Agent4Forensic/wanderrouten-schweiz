@@ -163,3 +163,21 @@
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
 }
+
+/*
+ * 3D: the relief is solid (DECISIONS Nr. 105). MapLibre marks a marker behind a mountain with
+ * `maplibregl-marker-covered` (and would only fade it to 0.2): hidden and not clickable instead.
+ */
+.maplibregl-marker.maplibregl-marker-covered {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+/* start and finish of the selected route stay faint, to find them again behind a ridge */
+.maplibregl-marker.route-pin.maplibregl-marker-covered {
+  opacity: 0.3 !important;
+}
+/* the lift bubble is a window, not a mark on the ground: it stays */
+.maplibregl-marker.lift-bubble.maplibregl-marker-covered {
+  opacity: 1 !important;
+  pointer-events: auto;
+}

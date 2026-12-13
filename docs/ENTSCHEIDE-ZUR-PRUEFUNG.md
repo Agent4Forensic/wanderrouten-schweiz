@@ -504,3 +504,6 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 182. **Hütten (Nr. 103):** **Saison ohne Uhrzeit** („Jun-Sep“) gilt für die Karte als „offen an diesen Tagen“. Ausserhalb der Saison wird das Zeichen durchgestrichen.
 183. **Hütten (Nr. 103):** **Ziel-Markierung der Route** (schwarzer Kreis) liegt auf der Zielhütte und verdeckt ihr Zeichen. Ab Zoom 14,5 ist das Haus trotzdem eingefärbt. Soll das Hüttenzeichen über der Ziel-Markierung liegen?
 184. **Hütten (Nr. 103):** **Dateigrösse**: `data/huts.json` hat 3,1 MB (gzip 0,84 MB) und wird ab Zoom 9,5 geladen. Für das Offline-Paket prüfen.
+185. **Ruckeln/Verdeckung (Nr. 105):** Start und Ziel der gewählten Route bleiben hinter einem Berg zu 30 % sichtbar (nicht klickbar). Alle anderen Marker verschwinden ganz. Passt das?
+186. **Ruckeln/Verdeckung (Nr. 105):** Speicherdeckel 1,5 GB Sphäre plus Rest, zusammen ≈ 1,9 GB Kacheln ausserhalb der Sicht. Die Messung zeigt 2–3,5 GB mehr Prozess-RSS als ohne Sphäre. Ist das bei 30 GB RAM in Ordnung, oder lieber 1 GB?
+187. **Ruckeln/Verdeckung (Nr. 105):** Die geöffnete Seilbahn-Infoblase bleibt sichtbar, auch wenn ihre Station hinter dem Berg liegt (ohne Führungslinie).

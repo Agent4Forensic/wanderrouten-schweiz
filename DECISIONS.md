@@ -2173,6 +2173,54 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       gehört der Hütte), `overlays.ts` (Ebenen-IDs, Hilfetext), `tactical.ts` (Legende), `vite.config.ts` (Datei
       kopieren).
 
+**105. Berge sind massiv, Sphäre im Speicher gegen Ruckeln (2026-12-13)**
+
+- **Teil A: Nichts scheint durch Berge.**
+  - Zeichen (Symbole, Kreise) blendet MapLibre hinter dem Relief schon aus (Tiefentest im Shader). Bisher trafen
+    Klicks und `queryRenderedFeatures` sie aber noch. `solidReliefQueries` (map/occlusion.ts) filtert jetzt
+    Punkt- und Kastenabfragen: Ab 12° Neigung mit Gelände fallen Punkt-Features weg, die hinter dem Relief liegen.
+    Die Prüfung schickt einen Strahl ins Gelände (`map.unproject`) und vergleicht die waagrechte Distanz von der
+    Kamera aus mit 3 % Toleranz. Abfragen über ganze Flächen und solche mit mehr als 300 Treffern bleiben
+    ungefiltert.
+  - HTML-Marker hinter einem Berg: unsichtbar und nicht klickbar (bisher 20 % sichtbar und klickbar).
+    **Ausnahme:** Start und Ziel der gewählten Route bleiben mit 30 % schwach sichtbar, aber nicht klickbar. Man
+    soll wissen, wo die Route beginnt. Die Seilbahn-Infoblase bleibt sichtbar, weil man sie selbst geöffnet hat.
+    Ihre Führungslinie zur Station fehlt aber, wenn die Station verdeckt ist. Ausserdem wählt die Blase bevorzugt
+    eine sichtbare Station.
+  - Gipfelkreuze (peakcross.ts) und 3D-Seile (lifts.ts `CableLayer.pick`) lassen sich hinter dem Relief nicht
+    mehr anklicken. Gezeichnet wurden sie dort schon vorher nicht (Tiefentest).
+- **Teil B: Ursache des Ruckelns.**
+  - Gemessen mit WebKit (WPE 2388, NVIDIA, Renderer „Apple GPU“ wie in Jans App) und denselben Kacheln wie in
+    der App (tiles.mbtiles nur gelesen, Netz aus einem Zwischenspeicher).
+  - Chromium mit derselben GPU läuft flüssig (≤ 1 % der Bilder > 33 ms, obwohl je Schwenk 2'500 Kacheln
+    geladen werden). Das Ruckeln entsteht also im WebKit-Webview: Jede neu eintreffende Kachel wird auf dem
+    Hauptthread übernommen und hochgeladen.
+  - Gegenprobe: Dieselbe Fahrt ein zweites Mal, mit den Kacheln im Speicher, senkt den Anteil der Bilder
+    > 33 ms beim Schwenken von 12,1 auf 5,9 %, beim Drehen von 13 auf 1,7 % und beim Kippen von 8,7 auf 1,8 %.
+- **Sphäre im Speicher** (`logic/sphere.ts`, rein, getestet; `map/sphere.ts`, MapLibre-Seite).
+  - Im Ruhezustand lädt die Karte die Kacheln aller aktiven Quellen vor (Karte, Relief, Höhen, Namen …) und legt
+    sie in MapLibres Speicher für Kacheln ausserhalb der Sicht. Kommen sie ins Bild, übernimmt MapLibre sie ohne
+    Ladevorgang.
+  - Reihenfolge: erst der Ring um die Sicht (¼ und ½ Bild in 8 Richtungen, in 3D auch ±45°), dann in 3D Drehen um
+    ±90°, ±135° und 180°, flach bis 80° und steil bis 30°, dann Zoom ±1 und zuletzt Zoom ±2.
+  - Während einer Bewegung lädt sie nur in Bewegungsrichtung (0,5 s, 1 s und 2 s voraus), nur schwere Quellen und
+    höchstens 2 Kacheln gleichzeitig. So wird der Hauptthread während der Interaktion nicht zugeschüttet.
+  - Die Höhenkacheln erhalten ihre Ränder von den Nachbarn (wie bei MapLibre). Ändern sich Daten oder Stil, werden
+    angefangene Kacheln verworfen.
+  - Leere GeoJSON-Quellen (gewählte Route, Hover, eigene Route … oft 13 Stück) erzeugen keine Kacheln mehr. Das
+    waren rund 1'000 leere Kacheln je 3D-Schwenk.
+  - Höhen: Detailstufen fürs Gelände `[5, 4]` statt MapLibres Standard. Weiter weg wird gröber gerechnet, dadurch
+    sind es weniger Höhenkacheln.
+- **Speicherdeckel:** `SPHERE_BYTES = 1,5 GB` für die Sphäre. Der Speicher ausserhalb der Sicht ist auf das
+  1,25-Fache davon begrenzt (≈ 1,9 GB) und ersetzt MapLibres Grösse nach Sicht (bisher bis zu 5 GB RSS). Dafür
+  werden die Bytes je Kachel geschätzt (`TILE_BYTES`, an der RSS gemessen). Im Browser ohne Tauri gilt 40 % davon.
+- **Debug gegenüber Release:** Kachelauslieferung in Rust (Pack lesen, entpacken). Im Dev-Profil laufen die
+  Abhängigkeiten (SQLite, flate2) schon mit opt-level 3, die heisse Strecke liegt dort. Gemessen wurden bisher
+  0,2–0,4 ms je Kachel (Nr. 91), also kein Engpass gegenüber den Kosten im Webview. Messtest
+  `tiles::tests::tile_speed` (`#[ignore]`, 2'000 Kacheln aus Jans Speicher, nur lesend), gemessen 13.12.: Debug
+  0,041 ms lesen + 0,133 ms entpacken, Release 0,041 + 0,122 ms je Kachel – praktisch gleich. Der Debug-Build ist
+  nicht die Ursache des Ruckelns; Jan nutzt trotzdem den Release-Build.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

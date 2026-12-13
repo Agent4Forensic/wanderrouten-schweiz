@@ -333,6 +333,16 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [ ] Wandersimulator (Jan, 13.12.): geplante Route automatisch in Augenhöhe ablaufen (Start→Ziel, ohne Tasten,
       Tempo, Pause, Sprung), und eine Figur an beliebige Stelle der Karte setzen (wie Street View), dort umschauen und
       mit Tasten auf dem Gelände herumlaufen; Höhe, Steilheit, Gehzeit unterwegs anzeigen
+- [x] Nichts scheint durch Berge, Ruckeln reduziert, „Welt im Speicher“ (Jan, 13.12., DECISIONS Nr. 105): verdeckte
+      Zeichen nicht klickbar, Marker hinter dem Relief unsichtbar; Vorladen einer Sphäre um die Sicht (1,5 GB Deckel);
+      langsame Bilder (> 33 ms) 11,7 % → 4,8 %
+- [ ] 3D-Schwenk bleibt am schwächsten (Grindelwald 13 % > 33 ms). Grund: Der Weg führt über den geplanten Ring
+      hinaus. Mögliche Abhilfen: Sphäre beim Schwenk weiter voraus planen oder Kacheln gestaffelt übernehmen (pro
+      Bild höchstens N Kacheln an die GPU).
+- [ ] RSS in Jans App nach einer Stunde Nutzung prüfen. Der Webview-Prozess wächst auch ohne Sphäre, in der
+      Messung von 1,9 auf 8,5 GB über 18 Fahrten.
+- [ ] Hart wirkender Wechsel zwischen Detailstufen: Überblenden (raster-fade-duration / Symbol-Fade) bewusst
+      einstellen, sobald genug Kacheln im Speicher sind.
 - [ ] Seilbahnen vollständig und richtig (Jan, 13.12.: „nicht jede Seilbahn korrekt eingezeichnet“): Abgleich OSM ↔
       swissTLM3D-Seilbahnen und BAV-Liste, fehlende/falsch verlaufende/falsche Stationen finden und beheben; im
       Ski-Modus auch Skilifte

@@ -30,6 +30,7 @@ import { prefersReducedMotion } from "./createMap";
 import { liftLegendHtml } from "../ui/lifts";
 import { closeLiftBubble, openLiftBubble } from "./liftbubble";
 import { stopHitAt } from "./stops";
+import { hiddenByRelief } from "./occlusion";
 
 export const LIFT_ZOOM = { lines: 10, stations: 11.5, pylons: 14, labels: 12, cable3d: 10.5 };
 export const LIFT_COLOR = "#2f3b48";
@@ -611,22 +612,44 @@ class CableLayer implements maplibregl.CustomLayerInterface {
       const cy = (t[1] * x + t[5] * y + t[9] * z + t[13]) / w;
       return [((cx + 1) / 2) * W, ((1 - cy) / 2) * H];
     };
-    let best: { d: number; id: string; x: number; y: number } | null = null;
+    const hits: { d: number; id: string; x: number; y: number }[] = [];
     for (const l of this.built) {
       let prev: [number, number] | null = null;
       for (let i = 0; i < l.v.length / 4; i++) {
         const p = proj(l.v[i * 4], l.v[i * 4 + 1], l.v[i * 4 + 2] * ex + l.v[i * 4 + 3]);
         if (p && prev) {
           const d = segDist(pt.x, pt.y, prev, p);
-          if (d <= 7 && (!best || d < best.d))
-            best = { d, id: l.id, x: l.v[i * 4] + ORIGIN.x, y: l.v[i * 4 + 1] + ORIGIN.y };
+          if (d <= 7) {
+            // the point of the cable under the mouse (between the two vertices)
+            const f = segT(pt.x, pt.y, prev, p);
+            const a = (i - 1) * 4;
+            const b = i * 4;
+            hits.push({
+              d,
+              id: l.id,
+              x: l.v[a] + (l.v[b] - l.v[a]) * f + ORIGIN.x,
+              y: l.v[a + 1] + (l.v[b + 1] - l.v[a + 1]) * f + ORIGIN.y,
+            });
+          }
         }
         prev = p;
       }
     }
-    if (!best) return null;
-    return { id: best.id, at: new maplibregl.MercatorCoordinate(best.x, best.y).toLngLat() };
+    // nearest first; a cable behind a mountain is not drawn and not clickable (DECISIONS Nr. 105)
+    for (const h of hits.sort((a, b) => a.d - b.d)) {
+      const at = new maplibregl.MercatorCoordinate(h.x, h.y).toLngLat();
+      if (!hiddenByRelief(map, at, pt)) return { id: h.id, at };
+    }
+    return null;
   }
+}
+
+/** position of the point nearest to (px, py) on the segment a–b, 0…1 */
+function segT(px: number, py: number, a: [number, number], b: [number, number]): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  return l2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2)) : 0;
 }
 
 function segDist(px: number, py: number, a: [number, number], b: [number, number]): number {
