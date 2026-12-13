@@ -184,7 +184,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 
 - [x] **Fotos zu Routen und Gipfeln, Hinspringen und umschauen** (Nr. 88): Wikidata-Bild und Commons-Geosuche,
       nur offene Lizenzen, Urheber sichtbar; 489 von 998 Routen mit Foto
-  - [ ] Commons-Geosuche für die restlichen 857 Orte nachholen (`python -m pipeline.photos`, ≈ 2 h wegen Rate-Limit)
+  - [x] Commons-Geosuche für die restlichen 857 Orte nachgeholt (13.12.2026): 564 von 998 Routen mit Foto
   - [ ] Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung
   - [ ] Gipfelklick auch im Planer „Eigene Route“
 
