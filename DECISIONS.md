@@ -2379,6 +2379,82 @@ Lizenzen: swisstopo OGD, OSM ODbL. Keine Heatmaps (Strava, Komoot). Quellen in D
        den SAC-Tönen, heller Morgenhimmel, Orange nur für die Gipfelmarken), hell und dunkel.
      - Nicht umgesetzt (TODO): gelaufene Wanderrouten ins Gipfelbuch.
 
+**107. Wandersimulator: Route ablaufen und Figur absetzen (2026-12-13)**
+
+Wunsch Jan, 2026-12-13: „Wenn ich eine Route geplant habe, dann möchte ich in der Lage sein, zum Beispiel von
+unten nach oben, dass das einmal abgelaufen wird, automatisch … Und ich möchte, wie bei Google Maps, so ein
+Männchen an die Position droppen, dass ich da hingehen kann, mich umschauen kann und mit Tastenbewegung … herumlaufe.
+Ich möchte einfach sehen, wie ist das Gefühl.“
+
+- **Route ablaufen** (Knopf „Ablaufen“ in der Routenkarte des Katalogs und bei der eigenen Route neben „GPX“ und
+  „Aufs Handy“).
+  - Die Kamera fliegt zum Start und geht dann auf **Augenhöhe (1,7 m über dem gezeichneten Gelände,
+    `queryTerrainElevation`, die Überhöhung ist damit enthalten)**. Danach läuft die Route von selbst ab.
+  - Der Track wird alle 5 m neu abgetastet (Knicke bleiben erhalten). Jeder Schritt bekommt seine Gehzeit nach
+    der Schweizer Gehzeitformel (dieselbe Formel wie in `hikingtime.ts`, 50-m-Stücke). **1× ist damit
+    Gehtempo**, bergauf wird es von selbst langsamer. Wählbare Tempi: 1×, 2×, 5×, 10×, 20× (Start), 50×, 100×
+    und 200×.
+  - **Blickrichtung:** Die Kamera schaut auf den Mittelwert von 8 Punkten auf den nächsten 35 bis 400 m (je
+    schneller, desto weiter). Eine Kurve dreht den Blick dadurch über diese Strecke, nie auf einmal. Danach wird
+    die Richtung zeitlich geglättet (τ 0,45 s, ab 50× 0,25 s) und höchstens 90° je Sekunde gedreht. Im Test
+    dreht ein rechter Winkel den Blick um höchstens 6° je Meter.
+  - **Neigung:** 83° (MapLibre, 90° = waagrecht), dazu ± die Hälfte des Wegwinkels: bergauf etwas höher,
+    bergab etwas tiefer. Die Werte liegen zwischen 70° und 84° und werden geglättet (τ 0,8 s).
+  - **Bedienung:** Start/Pause, Tempo-Liste, Fortschrittsleiste (Springen), „Richtung umkehren“ (Start → Ziel
+    bzw. Ziel → Start; die Gehzeit wird für die Gegenrichtung neu gerechnet). Esc oder ✕ beendet. Tasten:
+    Leertaste = Start/Pause, ←/→ = ±2 % springen, ↑/↓ = Tempo, R = Richtung. Mit der Maus ziehen = umsehen,
+    nach 2,5 s ohne Ziehen dreht der Blick zum Weg zurück. Mausrad = Bildwinkel.
+  - **Unterwegs eingeblendet** (Leiste unten): Höhe (Höhe des Tracks), Steigung (± 25 m), verbleibende
+    Distanz und Gehzeit sowie der nächste Wegpunkt mit Abstand. Wegpunkte sind Hütte, Einkehr, Gipfel,
+    Aussicht, Bahnhof und Haltestelle aus den POIs der Route, dazu das Ziel. Bei eigenen Routen sind es B und
+    C. Nur der Name des Wegpunkts steht in einer Live-Region, die Meter nicht (Screenreader).
+  - Seilbahnen in eigenen Routen (zwischen zwei Gehstücken, `walkRanges`) werden übersprungen. Getrennte Stücke
+    eines MultiLineString-Tracks ebenso.
+- **Figur absetzen** (wie Street View): Die Figur steht oben rechts unter Kompass und „Schweiz“.
+  - Man zieht sie auf die Karte. Ein Klick oder Enter stellt sie in die Kartenmitte. Im Rechtsklick-Menü gibt
+    es zusätzlich „Hier hinstellen“.
+  - Danach steht man in Ich-Perspektive auf Augenhöhe. Maus ziehen = umsehen, W/A/S/D bzw. ↑/↓ = laufen,
+    ←/→ (oder Q/E) = drehen, Shift = 3× schneller, Mausrad = Bildwinkel. Die Tasten gelten nach Lage (`code`),
+    also gleich auf QWERTZ und QWERTY.
+  - Das Tempo folgt der Gehzeitformel am Hang in Laufrichtung (Probe 3 m voraus): flach 4,2 km/h, bergauf und
+    steil bergab langsamer, rückwärts ×0,6, seitwärts ×0,8. Ab einer Steigung von 120 % (≈ 50°) heisst es
+    „Zu steil – hier geht es nicht weiter.“ Die Figur kollidiert nur mit dem Gelände.
+  - Esc oder „Zurück zur Karte“ beendet.
+- **Wiederverwendet** (nicht doppelt gebaut):
+  - Aus dem Rundblick (Nr. 102, `map/lookaround.ts`): `standAt` (Bildmitte ≈ 8 km voraus), `saveView` /
+    `restoreView` (exakte Rückkehr zur Ansicht davor, auch 3D aus/an), `cameraNow`, `waitIdle`, neu
+    `showPeakNames` (Gipfelnamen ringsum, aus dem Rundblick herausgelöst).
+  - Neu `enterEyeLevel`: Der Simulator gilt als „stehend“, also Kreuze und Namen bis 15 km, Kartenklicks
+    gesperrt, der beendende Klick wirkt nicht auf die Karte.
+  - Ziehen und Bildwinkel wie im Rundblick (`wheelFov`).
+- **Was auf Augenhöhe stört, ist während des Simulators aus**:
+  - Kreise, die flach auf dem Boden liegen und mehrere Meter breit wirken, sind ausgeblendet (POIs der Route,
+    Stunden-Marken, Startpunkte).
+  - Ebenfalls aus: andere Routen, der breite Saum der gewählten Route, HTML-Marker (Start/Ziel-Nadeln), Legende,
+    Höhenprofil-Dock und Kartenknöpfe.
+  - Alle übrigen Kreis-Ebenen behalten ihre Bildschirmgrösse (`circle-pitch-scale: viewport`).
+  - Die gewählte Route bleibt als Linie am Boden. Nach dem Ende ist alles wie vorher.
+- **Vorladen entlang des Tracks** (`map/sphere.ts` `sphereAlong`, `logic/sphere.ts` `alongTiles`):
+  - Alle 0,5 s plant der Simulator 5 Ansichten voraus: dort, wo die Kamera in 1, 2,5, 5, 9 und 15 s sein wird
+    (mindestens 40 bis 600 m entlang des Tracks), mit derselben Blickrichtung und Neigung, wie sie dann gelten.
+  - Die Kacheln dieser Ansichten (alle Quellen ausser den kleinen GeoJSON) kommen zuerst in MapLibres Speicher.
+    Die Planung nach der Bewegung der Kamera pausiert dabei.
+  - Das Kameramodell der Sphäre (`logic/ahead.ts`) kennt dafür jetzt einen eigenen Bildwinkel (`fov`,
+    Simulator 50° statt 36,87°).
+- **Verdeckung (Nr. 105):** Es gilt alles unverändert. Klicks sind während des Simulators ohnehin gesperrt, und
+  Marker sind aus.
+- **Messung** (Chromium, GPU RTX 5060 Ti, 1600 × 1000, Schwarzsee – Kaiseregg, je 20 s Ablaufen, Kacheln aus
+  dem HTTP-Speicher nach einem Aufwärmlauf): siehe (e). Kurz: Mit dem Vorladen entlang des Tracks lädt die Karte
+  30–40 % weniger Kacheln selbst als mit der Sphäre allein, die langsamen Bilder werden dadurch aber nicht
+  seltener (2 Ladevorgänge gleichzeitig, 6 brachten nichts). Etwa 30 %
+  der Bilder brauchen > 33 ms, ob mit oder ohne Vorladen und auch ganz ohne Sphäre. Der Blick zum Horizont
+  (Kacheln bis weit hinaus) begrenzt hier das Zeichnen, nicht das Laden.
+- Code: `src/logic/simulator.ts` (rein, Tests `tests/simulator.test.ts`), `src/map/simulator.ts`,
+  `src/ui/simulator.ts`, `src/styles/simulator.css`. Kleine Eingriffe: `map/lookaround.ts` (Exporte,
+  `showPeakNames`, `enterEyeLevel`), `map/sphere.ts` (`sphereAlong`), `logic/sphere.ts` (`alongTiles`),
+  `logic/ahead.ts` (`fov`), `ui/detail.ts` (Knopf), `ownroute/ui.ts` (Knopf, Rechtsklick „Hier hinstellen“),
+  `app.ts` (Einbindung).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

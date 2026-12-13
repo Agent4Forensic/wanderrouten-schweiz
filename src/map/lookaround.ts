@@ -51,7 +51,7 @@ const ALL_PEAKS: maplibregl.FilterSpecification = [
     false,
   ],
 ];
-let running: { stop: () => void; target: LookTarget } | null = null;
+let running: { stop: () => void; target: LookTarget | null } | null = null;
 
 export function isLookingAround(): boolean {
   return running != null;
@@ -73,7 +73,23 @@ export function stopLookAround(): void {
   running?.stop();
 }
 
-function waitIdle(map: MlMap, ms: number): Promise<void> {
+/**
+ * Another view at eye height (walking simulator, map/simulator.ts) counts as standing: crosses and
+ * names around, clicks on the map held back, the click that ends it ignored. `stop` ends it from
+ * outside (a new look-around). Returns the function to call when it has ended.
+ */
+export function enterEyeLevel(stop: () => void): () => void {
+  running?.stop();
+  const me = { stop, target: null };
+  running = me;
+  return () => {
+    if (running !== me) return;
+    running = null;
+    endedAt = performance.now();
+  };
+}
+
+export function waitIdle(map: MlMap, ms: number): Promise<void> {
   return new Promise((resolve) => {
     const t = window.setTimeout(done, ms);
     function done() {
@@ -100,8 +116,11 @@ function groundAt(map: MlMap, t: LookTarget): number {
   return g;
 }
 
-/** Stand at (lon, lat, alt) looking along `v`: centre plane dropped so the zoom stays allowed. */
-function standAt(map: MlMap, lon: number, lat: number, alt: number, v: LookView): void {
+/**
+ * Stand at (lon, lat, alt) looking along `v`: centre plane dropped so the zoom stays allowed. Also
+ * used by the walking simulator (map/simulator.ts).
+ */
+export function standAt(map: MlMap, lon: number, lat: number, alt: number, v: LookView): void {
   if (Math.abs(map.getVerticalFieldOfView() - v.fov) > 0.01) map.setVerticalFieldOfView(v.fov);
   let drop = centerDrop(v.pitch);
   let o: maplibregl.CameraOptions & { elevation?: number } = {};
@@ -114,7 +133,7 @@ function standAt(map: MlMap, lon: number, lat: number, alt: number, v: LookView)
   map.jumpTo(o);
 }
 
-interface SavedView {
+export interface SavedView {
   center: maplibregl.LngLat;
   zoom: number;
   bearing: number;
@@ -126,7 +145,7 @@ interface SavedView {
   terrain: boolean;
 }
 
-function saveView(map: MlMap): SavedView {
+export function saveView(map: MlMap): SavedView {
   return {
     center: map.getCenter(),
     zoom: map.getZoom(),
@@ -140,7 +159,7 @@ function saveView(map: MlMap): SavedView {
   };
 }
 
-function restoreView(map: MlMap, s: SavedView): void {
+export function restoreView(map: MlMap, s: SavedView): void {
   map.stop();
   if (!s.terrain && isTerrainOn(map)) {
     setTerrainOn(map, false, false);
@@ -161,6 +180,43 @@ function restoreView(map: MlMap, s: SavedView): void {
 /** fly from the current camera down to the eye: share of the way at time f (0..1), eased */
 const ease = (f: number) => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
 
+/**
+ * Names of all summits around, a little larger, above the crosses – for standing at eye height
+ * (look-around, walking simulator). Returns the function that puts the layers back as they were.
+ */
+export function showPeakNames(map: MlMap): () => void {
+  const shown: [string, string, maplibregl.FilterSpecification | null | undefined][] = [];
+  let textSize: maplibregl.DataDrivenPropertyValueSpecification<number> | undefined;
+  let textOffset: maplibregl.DataDrivenPropertyValueSpecification<[number, number]> | undefined;
+  // peak names on (they may be switched off under "Ebenen"), all named summits
+  for (const id of LABEL_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    const v = (map.getLayoutProperty(id, "visibility") as string | undefined) ?? "visible";
+    shown.push([id, v, map.getFilter(id) ?? null]);
+    map.setLayoutProperty(id, "visibility", "visible");
+    map.setFilter(id, ALL_PEAKS);
+    if (id === "ov-peak-label") {
+      // far names shrink with the perspective: a little larger for the time of the look-around
+      textSize = map.getLayoutProperty(id, "text-size") as typeof textSize;
+      textOffset = map.getLayoutProperty(id, "text-offset") as typeof textOffset;
+      map.setLayoutProperty(id, "text-size", LABEL_PX);
+      // names above the crosses (map/peakcross.ts)
+      map.setLayoutProperty(id, "text-offset", [0, -(CROSS_PX + 6) / LABEL_PX]);
+    }
+  }
+  return () => {
+    for (const [id, v, f] of shown) {
+      if (!map.getLayer(id)) continue;
+      map.setLayoutProperty(id, "visibility", v as "visible" | "none");
+      map.setFilter(id, f);
+      if (id === "ov-peak-label") {
+        if (textSize !== undefined) map.setLayoutProperty(id, "text-size", textSize);
+        if (textOffset !== undefined) map.setLayoutProperty(id, "text-offset", textOffset);
+      }
+    }
+  };
+}
+
 export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
   running?.stop();
   const reduced = prefersReducedMotion();
@@ -168,9 +224,6 @@ export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
   let stopped = false;
   let raf = 0;
   let ready = false;
-  const shown: [string, string, maplibregl.FilterSpecification | null | undefined][] = [];
-  let textSize: maplibregl.DataDrivenPropertyValueSpecification<number> | undefined;
-  let textOffset: maplibregl.DataDrivenPropertyValueSpecification<[number, number]> | undefined;
   const container = map.getContainer();
   const canvas = map.getCanvas();
   const status = statusBox(container, t, !saved.terrain);
@@ -276,15 +329,7 @@ export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
     document.removeEventListener("keydown", onKey, true);
     document.removeEventListener("wr:terrain", onTerrain);
     container.classList.remove("look-active", "look-drag");
-    for (const [id, v, f] of shown) {
-      if (!map.getLayer(id)) continue;
-      map.setLayoutProperty(id, "visibility", v as "visible" | "none");
-      map.setFilter(id, f);
-      if (id === "ov-peak-label") {
-        if (textSize !== undefined) map.setLayoutProperty(id, "text-size", textSize);
-        if (textOffset !== undefined) map.setLayoutProperty(id, "text-offset", textOffset);
-      }
-    }
+    hideNames();
     status.remove();
     running = null;
     restoreView(map, saved);
@@ -293,22 +338,7 @@ export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
   status.querySelector("button")?.addEventListener("click", stop);
   status.querySelector("button")?.focus({ preventScroll: true });
 
-  // peak names on (they may be switched off under "Ebenen"), all named summits
-  for (const id of LABEL_LAYERS) {
-    if (!map.getLayer(id)) continue;
-    const v = (map.getLayoutProperty(id, "visibility") as string | undefined) ?? "visible";
-    shown.push([id, v, map.getFilter(id) ?? null]);
-    map.setLayoutProperty(id, "visibility", "visible");
-    map.setFilter(id, ALL_PEAKS);
-    if (id === "ov-peak-label") {
-      // far names shrink with the perspective: a little larger for the time of the look-around
-      textSize = map.getLayoutProperty(id, "text-size") as typeof textSize;
-      textOffset = map.getLayoutProperty(id, "text-offset") as typeof textOffset;
-      map.setLayoutProperty(id, "text-size", LABEL_PX);
-      // names above the crosses (map/peakcross.ts)
-      map.setLayoutProperty(id, "text-offset", [0, -(CROSS_PX + 6) / LABEL_PX]);
-    }
-  }
+  const hideNames = showPeakNames(map);
 
   if (!saved.terrain) setTerrainOn(map, true, false);
   // 1. approach: summit in the middle, close enough for detailed terrain under it
@@ -365,7 +395,9 @@ export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
 }
 
 /** Current camera position (lon, lat, altitude m) and pitch, from MapLibre's camera maths. */
-function cameraNow(map: MlMap): { lon: number; lat: number; alt: number; pitch: number } | null {
+export function cameraNow(
+  map: MlMap,
+): { lon: number; lat: number; alt: number; pitch: number } | null {
   const c = map.getCenter();
   const pitch = map.getPitch();
   const bearing = map.getBearing();

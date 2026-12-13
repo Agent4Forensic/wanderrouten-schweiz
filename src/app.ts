@@ -11,6 +11,7 @@ import "./styles/ownroute.css";
 import "./styles/home.css";
 import "./styles/photos.css";
 import "./styles/summit.css";
+import "./styles/simulator.css";
 import { createMap } from "./map/createMap";
 import { mountMapControls } from "./map/mapControls";
 import { loadOverview, loadPlaces, loadRoutes } from "./data/load";
@@ -36,6 +37,7 @@ import { mountHome } from "./ui/home";
 import { homeRoutes } from "./state/home";
 import { watchFrames } from "./map/framewatch";
 import { isTauri } from "./platform";
+import { mountSimulator } from "./ui/simulator";
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -84,6 +86,7 @@ async function start(): Promise<void> {
     attachHuts(map);
     if (PHOTOS_SHOWN) attachPeakPhotos(map);
     attachSummits(map);
+    mountSimulator(map);
     void attachSummitWays(map, "ov-peak");
     attachWayEngine(map, "tk-trail-road");
     mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));

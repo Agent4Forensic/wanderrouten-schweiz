@@ -44,6 +44,7 @@ import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/
 import { fillPlanner, plannerHtml } from "./planner";
 import { hikeQuickHtml, syncHikeQuick, wireHikeQuick } from "./hikelog-form";
 import { mountHomeDetail } from "./home";
+import { simulateCatalogRoute } from "./simulator";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -64,6 +65,9 @@ const I = {
   chevron: ic('<path d="M6 9l6 6 6-6"/>'),
   mountain: ic('<path d="M3 20l6-10 4 6 3-4 5 8z"/><path d="M8 12l1-2 1.5 2"/>'),
   close: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  walk: ic(
+    '<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v4M7 12l3-4 4 1 2 3 3 1M11 15l1-5"/>',
+  ),
 };
 
 const nfM = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
@@ -352,6 +356,7 @@ function detailHtml(r: Route): string {
         <button type="button" class="btn act-compare" aria-pressed="false">${I.compare}Zum Vergleich</button>
         ${hasTrack ? `<button type="button" class="btn act-fit">${I.map}Auf Karte zeigen</button>` : ""}
         ${hasTrack ? `<button type="button" class="btn act-3d">${I.mountain}Route in 3D ansehen</button>` : ""}
+        ${hasTrack ? `<button type="button" class="btn act-sim" title="In Augenhöhe automatisch ablaufen (Wandersimulator)">${I.walk}Ablaufen</button>` : ""}
       </div>
       <section class="home-detail-slot" hidden></section>
       ${hasTrack ? plannerHtml() : ""}
@@ -597,6 +602,13 @@ export function mountDetail(
     detailEl.querySelector(".act-compare")!.addEventListener("click", () => toggleCompare(r.id));
     detailEl.querySelector(".act-fit")?.addEventListener("click", () => fitSelection(true));
     detailEl.querySelector(".act-3d")?.addEventListener("click", () => viewSelectionIn3d());
+    detailEl.querySelector(".act-sim")?.addEventListener("click", async () => {
+      try {
+        simulateCatalogRoute(r, await loadTrack(r.id));
+      } catch {
+        showToast("Route konnte nicht geladen werden.");
+      }
+    });
 
     // Meine Wanderung
     detailEl

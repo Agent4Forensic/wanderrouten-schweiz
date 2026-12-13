@@ -1,5 +1,6 @@
 import type * as maplibregl from "maplibre-gl";
 import {
+  alongTiles,
   CACHE_SHARE,
   SPHERE_BYTES,
   sphereBudget,
@@ -9,6 +10,7 @@ import {
   type SphereTile,
   type SphereView,
 } from "../logic/sphere";
+import type { AheadCam } from "../logic/simulator";
 import { isTauri } from "../platform/native";
 import { DETAIL_SRC, detailTileSize } from "./detail";
 
@@ -104,6 +106,13 @@ const TILED = new Set(["vector", "geojson", "raster-dem", "raster"]);
 const PARALLEL_IDLE = isTauri() ? 6 : 3;
 /** loads at a time while the map moves: only the tiles ahead of the motion */
 const PARALLEL_MOVING = 2;
+/**
+ * loads at a time while the walking simulator follows its track: as while moving (measured, Nr. 107:
+ * 6 at a time gave no smoother frames than 2, only more work at once; dev: measurements may set it)
+ */
+const PARALLEL_ALONG =
+  (import.meta.env.DEV && (globalThis as { __alongParallel?: number }).__alongParallel) ||
+  PARALLEL_MOVING;
 /** Switzerland with a margin [W, S, E, N]: there is no map data outside */
 const AREA_LONLAT: [number, number, number, number] = [5.8, 45.7, 10.65, 47.9];
 /** level-of-detail parameters of the 3D relief (createMap.ts sets them on "terrain") */
@@ -238,6 +247,21 @@ function backfill(tm: ManagerLike, tile: TileLike): void {
     if (!tile.neighboringTiles[key].backfilled) fillBorder(tile, other);
     if (!other.neighboringTiles?.[tile.tileID.key]?.backfilled) fillBorder(other, tile);
   }
+}
+
+/** set by {@link startSphere}: load the tiles of these views first (walking simulator) */
+let alongHook: ((cams: AheadCam[] | null) => void) | null = null;
+
+/**
+ * Walking simulator (DECISIONS Nr. 107): the camera follows a known track, so the views a few
+ * seconds ahead are known. Their tiles are loaded first, before the camera gets there, and the
+ * usual plan by the motion of the camera pauses meanwhile. `null`: back to normal. Returns false
+ * when the sphere does not run.
+ */
+export function sphereAlong(cams: AheadCam[] | null): boolean {
+  if (!alongHook) return false;
+  alongHook(cams);
+  return true;
 }
 
 /**
@@ -421,8 +445,33 @@ export function startSphere(map: MlMap): boolean {
     }
   };
 
+  /** the walking simulator plans ahead along its track (see {@link sphereAlong}) */
+  let along = false;
+  alongHook = (cams) => {
+    if (!cams) {
+      along = false;
+      return;
+    }
+    if (!learn()) return;
+    along = true;
+    const v = viewOf();
+    const jobs: Job[] = [];
+    for (const [id, tm] of active()) {
+      const kind = kindOf(id, tm._source.type);
+      if (kind === "tiny") continue;
+      const per = Math.max(8, tm._inViewTiles.getAllTiles().length);
+      const tiles = alongTiles(cams, v, sourceOf(id, tm, v.terrain), per * cams.length, AREA);
+      tiles.forEach((t, i) => jobs.push({ id, tm, t, prio: i / per, ahead: true }));
+    }
+    jobs.sort((a, b) => a.prio - b.prio);
+    queue = jobs;
+    sphereStats.planned = jobs.length;
+    pump();
+  };
+
   const pump = () => {
-    const limit = moving ? PARALLEL_MOVING : PARALLEL_IDLE;
+    // along a track: only the views ahead on it
+    const limit = moving ? (along ? PARALLEL_ALONG : PARALLEL_MOVING) : PARALLEL_IDLE;
     while (running < limit && queue.length) {
       const job = queue.shift()!;
       // while moving only what lies ahead; the rest waits for the next rest
@@ -474,6 +523,7 @@ export function startSphere(map: MlMap): boolean {
       pitch: (cur.p - last.p) / dt,
     };
     last = cur;
+    if (along) return;
     if (cur.t - lastPlan > 400) {
       lastPlan = cur.t;
       plan(vel);

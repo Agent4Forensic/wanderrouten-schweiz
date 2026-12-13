@@ -1,0 +1,150 @@
+/* Wandersimulator (map/simulator.ts, ui/simulator.ts), DECISIONS Nr. 107 */
+
+/* the figure in the map corner (top right, below the compass) */
+.sim-figure-btn {
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.sim-figure-svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--c-accent);
+}
+.sim-figure-btn:active {
+  cursor: grabbing;
+}
+.sim-figure-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  margin: -30px 0 0 -17px;
+  pointer-events: none;
+  opacity: 0.55;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+.sim-figure-ghost .sim-figure-svg {
+  width: 34px;
+  height: 34px;
+}
+.sim-figure-ghost.sim-figure-ok {
+  opacity: 1;
+}
+.sim-dropping .maplibregl-canvas {
+  cursor: copy !important;
+}
+
+/* controls while walking */
+.sim-hud {
+  position: absolute;
+  left: 50%;
+  /* clear of the scale bar and the attribution (as the profile dock) */
+  bottom: 36px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: min(760px, calc(100% - 2 * var(--sp-4)));
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--c-surface) 90%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--c-text);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-sm);
+}
+.sim-hud.sim-walk {
+  bottom: auto;
+  top: var(--sp-3);
+}
+.sim-hud p {
+  margin: 0;
+}
+.sim-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.sim-top .sim-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sim-top .sim-dir,
+.sim-walk .sim-facts {
+  color: var(--c-text-muted);
+  flex: 1 1 auto;
+}
+.sim-close {
+  margin-left: auto;
+}
+.sim-play {
+  min-width: 6.5em;
+}
+.sim-speed-l {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.sim-speed {
+  height: var(--ctl);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+.sim-progress {
+  flex: 1 1 160px;
+  min-width: 120px;
+  accent-color: var(--c-accent);
+}
+.sim-facts {
+  gap: var(--sp-3);
+  font-variant-numeric: tabular-nums;
+}
+.sim-next {
+  min-height: 1.3em;
+  font-variant-numeric: tabular-nums;
+}
+.sim-next-dist {
+  color: var(--c-text-muted);
+}
+.sim-help {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+.sim-steep {
+  color: var(--c-unverified);
+  font-weight: 600;
+}
+
+/* while walking: no other boxes over the view (look-active of the summit look-around hides the
+   map controls, popups and tips) */
+.map-wrap:has(.sim-active) .legend,
+.map-wrap:has(.sim-active) .profile-dock,
+.map-wrap:has(.sim-active) .map-controls,
+.sim-active .look-status {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .sim-help {
+    display: none;
+  }
+  .sim-hud {
+    bottom: 40px;
+  }
+}
+
+/* HTML markers (start/end pins, bubbles) would float metres wide in front of the eye */
+.sim-active .maplibregl-marker {
+  display: none;
+}

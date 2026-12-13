@@ -332,9 +332,16 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
 - [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
-- [ ] Wandersimulator (Jan, 13.12.): geplante Route automatisch in Augenhöhe ablaufen (Start→Ziel, ohne Tasten,
-      Tempo, Pause, Sprung), und eine Figur an beliebige Stelle der Karte setzen (wie Street View), dort umschauen und
-      mit Tasten auf dem Gelände herumlaufen; Höhe, Steilheit, Gehzeit unterwegs anzeigen
+- [x] Wandersimulator (Jan, 13.12., DECISIONS Nr. 107): „Ablaufen“ für Katalog- und eigene Routen (Augenhöhe,
+      1×–200×, Pause, Springen, Richtung umkehren, Höhe/Steigung/Rest/nächster Wegpunkt), Figur oben rechts auf
+      die Karte ziehen oder Rechtsklick „Hier hinstellen“ (umsehen, W/A/S/D, Steilheit bremst, Esc zurück)
+- [ ] Wandersimulator flüssiger: ≈ 30 % der Bilder > 33 ms auf Augenhöhe (Chromium, mit und ohne Vorladen
+      gleich) – Grund: Blick zum Horizont zeichnet sehr viele Kacheln. Zu prüfen: Detailstufen (LOD) während
+      des Simulators senken, Sichtweite/Nebel begrenzen, in WebKit (Jans App) nachmessen
+- [ ] Wandersimulator: Boden nah am Auge wirkt unscharf und Linien der Karte werden breite Bänder (Karte ist
+      als Textur aufs Gelände gelegt). Luftbild als Boden in Augenhöhe prüfen (Absturz/Neuladen beim
+      Einschalten im Test beobachtet, siehe Zur Prüfung)
+- [ ] Wandersimulator: Position im Höhenprofil mitlaufen lassen; Pausen an Hütten (Tagesplan) übernehmen
 - [x] Nichts scheint durch Berge, Ruckeln reduziert, „Welt im Speicher“ (Jan, 13.12., DECISIONS Nr. 105): verdeckte
       Zeichen nicht klickbar, Marker hinter dem Relief unsichtbar; Vorladen einer Sphäre um die Sicht (1,5 GB Deckel);
       langsame Bilder (> 33 ms) 11,7 % → 4,8 %

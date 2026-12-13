@@ -140,6 +140,7 @@ import { escapeHtml, fmtDuration, fmtKm, fmtM } from "../ui/format";
 import { openPhoneDialogFor } from "../ui/phone";
 import { openHikeDialog } from "../ui/hikelog-form";
 import { showToast } from "../ui/toast";
+import { simulateOwnRoute, startFigure } from "../ui/simulator";
 
 export const SNAP_MAX_M = 150;
 /** a lift station may lie a bit farther from the network (station building, square) */
@@ -1843,6 +1844,7 @@ function actionsHtml(): string {
       <button type="button" class="btn${S.stored ? "" : " btn-primary"}" data-act="save">${S.savedId ? "Änderungen speichern" : "In «Meine Routen» speichern"}</button>
       <button type="button" class="btn" data-act="gpx">GPX</button>
       <button type="button" class="btn" data-act="phone">Aufs Handy</button>
+      <button type="button" class="btn" data-act="simulate" title="In Augenhöhe automatisch ablaufen (Wandersimulator)">Ablaufen</button>
       ${S.savedId ? `<button type="button" class="btn" data-act="hike">Gelaufen – eintragen</button>` : ""}
       ${S.savedId ? `<button type="button" class="btn own-del" data-act="delete">Löschen</button>` : ""}
     </div>
@@ -2156,6 +2158,9 @@ function onContentClick(e: MouseEvent): void {
         coords: r.walked.map(lonlat),
         gpx: buildOwnGpx(r.name, r.walked, walkRanges(r)),
       });
+  } else if (act === "simulate") {
+    const r = toOwnRoute();
+    if (r) simulateOwnRoute(r);
   } else if (act === "hike") {
     if (S.savedId)
       openHikeDialog({
@@ -2280,7 +2285,8 @@ function wireContextMenu(map: MlMap): void {
     el.className = "own-ctx";
     el.innerHTML = `<button type="button" class="btn" data-ctx="to">Wege hierher</button>
       <button type="button" class="btn" data-ctx="from">Start hier</button>
-      ${ownMode.active && !S.stored ? `<button type="button" class="btn" data-ctx="end">Ziel hier</button><button type="button" class="btn" data-ctx="via">Zwischenpunkt hier</button>` : ""}`;
+      ${ownMode.active && !S.stored ? `<button type="button" class="btn" data-ctx="end">Ziel hier</button><button type="button" class="btn" data-ctx="via">Zwischenpunkt hier</button>` : ""}
+      <button type="button" class="btn" data-ctx="stand">Hier hinstellen</button>`;
     popup = new maplibregl.Popup({ closeButton: true, offset: 8, className: "own-ctx-popup" })
       .setLngLat(lngLat)
       .setDOMContent(el)
@@ -2289,6 +2295,11 @@ function wireContextMenu(map: MlMap): void {
       const c = (e.target as HTMLElement).closest<HTMLElement>("[data-ctx]")?.dataset.ctx;
       if (!c) return;
       popup?.remove();
+      if (c === "stand") {
+        // Wandersimulator: the figure stands here (ui/simulator.ts)
+        startFigure(lngLat.lng, lngLat.lat);
+        return;
+      }
       if (c === "to" || !ownMode.active || S.stored) {
         if (ownMode.active) reset();
         open(null);

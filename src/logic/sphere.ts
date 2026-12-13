@@ -223,6 +223,39 @@ export function sphereTiles(
   max: number,
   area?: [number, number, number, number],
 ): SphereTile[] {
+  return collect(
+    sphereCameras(v).map((group) => group.map((c) => camTiles(c, v, src))),
+    max,
+    area,
+  );
+}
+
+/**
+ * Walking simulator (DECISIONS Nr. 107): the tiles of views along a track, in the given order (the
+ * nearest view first), at most `max`. `cams` carry their own field of view; the relief may rise far
+ * above the centre plane (the eye stands on the ground, the centre lies kilometres ahead below it).
+ */
+export function alongTiles(
+  cams: (Cam & { fov?: number })[],
+  v: SphereView,
+  src: SphereSource,
+  max: number,
+  area?: [number, number, number, number],
+): SphereTile[] {
+  const relief = { raise: 5000, low: 1500, grow: GROW, under: true };
+  return collect(
+    cams.map((c) => [camTiles(c, v, src, relief)]),
+    max,
+    area,
+  );
+}
+
+/** the tiles of groups of views: per group interleaved, each tile once, inside `area`, at most `max` */
+function collect(
+  groups: SphereTile[][][],
+  max: number,
+  area?: [number, number, number, number],
+): SphereTile[] {
   const out: SphereTile[] = [];
   const seen = new Set<string>();
   const inArea = (t: SphereTile) => {
@@ -235,8 +268,7 @@ export function sphereTiles(
       t.y / n <= area[3]
     );
   };
-  for (const group of sphereCameras(v)) {
-    const lists = group.map((c) => camTiles(c, v, src));
+  for (const lists of groups) {
     // interleave the views of a group: nearest tiles of every view first
     const longest = Math.max(0, ...lists.map((l) => l.length));
     for (let i = 0; i < longest; i++)

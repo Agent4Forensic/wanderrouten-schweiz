@@ -535,3 +535,21 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 210. **Gipfelbuch (Nr. 104):** **Wechsel Karte ↔ Gipfelbuch lädt die Seite neu** (eigene Seite, wie gewünscht); die Kartenansicht der App beginnt danach wieder in der Übersicht.
 211. **Gipfelbuch (Nr. 104):** Datum in der Zukunft wird abgelehnt; Höchstzahl 500 Einträge (Spiegel in user.db).
 212. **Gipfelbuch (Nr. 104):** Jahresfilter wirkt auf Berglinie, Kennzahlen, Liste und Karte; der Titelsatz zählt immer alles.
+213. **Wandersimulator (Nr. 107):** **Start-Tempo 20×** (1 h Gehzeit in 3 min). Bei 1× dauert eine 5-h-Wanderung 5 h. Anderes Start-Tempo?
+214. **Wandersimulator (Nr. 107):** **Die Route startet sofort**, sobald die Kamera auf Augenhöhe ist (ohne Tasten, wie gewünscht). Bei
+   „Bewegung reduzieren“ gibt es keinen Anflug, das Ablaufen läuft aber trotzdem. Oder lieber pausiert starten?
+215. **Wandersimulator (Nr. 107):** **Augenhöhe auf dem gezeichneten Gelände.** Das Höhenmodell (Mapzen, ≈ 10–30 m) glättet Grate: Auf einem
+   schmalen Grat steht man etwas tiefer oder schwebt neben der Kante. Angezeigt wird die Höhe aus den
+   Routendaten bzw. dem Gelände.
+216. **Wandersimulator (Nr. 107):** **Was ausgeblendet wird**: POI-Kreise, Stunden-Marken, andere Routen, Start/Ziel-Nadeln, Legende,
+   Höhenprofil. Die gewählte Route bleibt als Linie am Boden (mit konstanter Bildschirmbreite, wirkt nahe
+   breit). Soll auch sie weg?
+217. **Wandersimulator (Nr. 107):** **Vorladen entlang des Tracks** reduziert das Nachladen der Karte, macht das Bild aber nicht flüssiger (siehe
+   Messung). Behalten (weniger sichtbares Nachladen von Kacheln) oder weglassen? Derzeit drin.
+218. **Wandersimulator (Nr. 107):** **Luftbild auf Augenhöhe**: Im Test hat das Einschalten von „Luftbild“ während des Simulators die Seite neu
+   geladen (vermutlich Speicher/GPU, sehr viele Luftbildkacheln bis zum Horizont). Darum wird das Luftbild nicht
+   automatisch eingeschaltet. Bitte in der App nicht während des Ablaufens einschalten, bis das geklärt ist.
+219. **Wandersimulator (Nr. 107):** **Figur nach Lage der Tasten** (W/A/S/D, auf QWERTZ gleich). ←/→ drehen statt seitwärts gehen (A/D gehen
+   seitwärts). Passt das?
+220. **Wandersimulator (Nr. 107):** Shift = **3× schneller** (≈ 12 km/h flach). Wird es während des Simulators gedrückt, ist dies keine
+   Gehzeit-Simulation mehr.

@@ -173,12 +173,14 @@ export interface TiltedCamera {
   bearing: number;
   width: number;
   height: number;
+  /** vertical field of view, degrees (default: the map's 36.87°; walking simulator: wider) */
+  fov?: number;
 }
 
 /** camera position (world units, z = height above the ground at the centre) and distance */
 function cameraOf(c: TiltedCamera): { x: number; y: number; z: number; dist: number } {
   const worldPx = 512 * 2 ** c.zoom;
-  const dist = ((0.5 / Math.tan(rad(FOV_DEG / 2))) * c.height) / worldPx;
+  const dist = ((0.5 / Math.tan(rad((c.fov ?? FOV_DEG) / 2))) * c.height) / worldPx;
   const h = Math.sin(rad(c.pitch));
   return {
     x: c.cx - dist * h * Math.sin(rad(c.bearing)),
@@ -206,7 +208,7 @@ export function viewPlanes(c: TiltedCamera, grow = 1): Plane[] {
   const f = [Math.sin(p) * Math.sin(b), -Math.sin(p) * Math.cos(b), -Math.cos(p)];
   const r = [Math.cos(b), Math.sin(b), 0];
   const u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
-  const focal = (0.5 * c.height) / Math.tan(rad(FOV_DEG / 2));
+  const focal = (0.5 * c.height) / Math.tan(rad((c.fov ?? FOV_DEG) / 2));
   const th = ((c.width / 2) * grow) / focal;
   const tv = ((c.height / 2) * grow) / focal;
   const o = [cam.x, cam.y, cam.z];
@@ -303,7 +305,7 @@ export function tiltedTiles(
     const want =
       opts.variable === false
         ? centerZoom
-        : tileZoomAt(centerZoom, d2, cam.z, cam.dist, FOV_DEG, layer.lod);
+        : tileZoomAt(centerZoom, d2, cam.z, cam.dist, c.fov ?? FOV_DEG, layer.lod);
     // far away only coarse levels: nothing of the wanted levels below
     if (level(want + slack) < minz) return;
     if (z >= level(want - slack) && z >= minz) out.push({ t: [z, x, y], d: d2 });
