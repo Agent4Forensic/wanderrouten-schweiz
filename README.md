@@ -61,7 +61,7 @@ Gelände gilt, was vor Ort signalisiert ist, nicht die Karte.
 
 © 2026 Jan (GitHub: Agent4Forensic). Alle Rechte vorbehalten. Das Projekt gehört Jan; ansehen und die App
 privat nutzen ist erlaubt, alles Weitere nur mit seiner Zustimmung. Karten- und Geodaten sowie verwendete
-Bibliotheken behalten ihre eigenen Lizenzen. Die vollständigen Bedingungen stehen in [LICENSE](LICENSE).
+Bibliotheken behalten ihre eigenen Lizenzen. Die vollständigen Bedingungen stehen in [LICENSE.md](LICENSE.md).
 
 ---
 

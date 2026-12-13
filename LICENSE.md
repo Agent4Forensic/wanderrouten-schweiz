@@ -1,14 +1,15 @@
-Wanderrouten Schweiz
+# Lizenz – Wanderrouten Schweiz
+
 Copyright (c) 2026 Jan (GitHub: Agent4Forensic). Alle Rechte vorbehalten.
 
-1. Eigentum
+## 1. Eigentum
 
 Dieses Projekt ist ein privates, nicht kommerzielles Projekt und gehört Jan (GitHub-Konto Agent4Forensic), im
 Folgenden „der Inhaber“. Es ist nicht auf Gewinn ausgerichtet: keine Bezahlfunktionen, keine Werbung, kein
 Verkauf von Daten. Das Eigentum umfasst den Quellcode, die Gestaltung, die Texte, das Logo, die Screenshots und alle übrigen
 eigenen Bestandteile, soweit unten nichts anderes steht.
 
-2. Was erlaubt ist
+## 2. Was erlaubt ist
 
 Das Repository ist öffentlich sichtbar. Ansehen, Herunterladen und die private, nicht kommerzielle Nutzung
 der veröffentlichten App sind erlaubt. Jede weitere Nutzung braucht die vorherige schriftliche Zustimmung
@@ -16,7 +17,7 @@ des Inhabers. Dazu gehören insbesondere Kopieren, Verändern, Weitergeben, Ver�
 Verkaufen und die Verwendung in anderen Projekten. Die Nutzungsbedingungen von GitHub (z. B. das Ansehen und
 Forken innerhalb von GitHub) bleiben unberührt.
 
-3. Fremde Bestandteile
+## 3. Fremde Bestandteile
 
 Nicht vom Inhaber stammende Bestandteile behalten ihre eigenen Lizenzen und gehen diesen Bedingungen vor:
 
@@ -27,7 +28,7 @@ Nicht vom Inhaber stammende Bestandteile behalten ihre eigenen Lizenzen und gehe
 
 Die Quellenangaben in der App und in DATA_SOURCES.md dürfen nicht entfernt werden.
 
-4. Keine Gewähr, eigene Gefahr
+## 4. Keine Gewähr, eigene Gefahr
 
 Das Projekt dient nur dazu, mögliche Wanderrouten zu visualisieren, aufzufinden und zu planen. Es wird
 „wie besehen“ bereitgestellt, ohne jede Gewähr. Es gibt keine Garantie, dass Routen, Wege, Schwierigkeiten,

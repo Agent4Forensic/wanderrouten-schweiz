@@ -80,7 +80,7 @@ function staticHtml(): string {
       <p class="st-note">© 2026 Jan (GitHub: Agent4Forensic). Alle Rechte vorbehalten. Ein privates, nicht kommerzielles
         Projekt: keine Bezahlfunktionen, keine Werbung, kein Konto, kein Tracking, kein Verkauf von Daten. Ansehen und
         die App privat nutzen ist erlaubt, alles Weitere nur mit Zustimmung –
-        <a href="${REPO}/blob/main/LICENSE" target="_blank" rel="noopener">Bedingungen (LICENSE)</a>.</p>
+        <a href="${REPO}/blob/main/LICENSE.md" target="_blank" rel="noopener">Bedingungen (LICENSE.md)</a>.</p>
     </section>
     <section class="st-sec ab-warn" aria-labelledby="ab-h-risk">
       <h3 id="ab-h-risk">Ohne Gewähr – Nutzung auf eigene Gefahr</h3>
