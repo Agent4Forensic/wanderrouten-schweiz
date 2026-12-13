@@ -100,6 +100,19 @@ impl NetConfig {
                 },
             );
         }
+        // photos of places (DECISIONS Nr. 88): Wikimedia Commons thumbnails only, loaded when
+        // shown, stored like map resources; at most ~5 requests/s
+        tile_hosts.push(HostRule::new(
+            "upload.wikimedia.org",
+            "/wikipedia/commons/thumb/",
+        ));
+        throttle.insert(
+            "upload.wikimedia.org".into(),
+            Throttle {
+                gap: ms(200),
+                burst: 2,
+            },
+        );
         Self {
             user_agent: format!("wanderrouten-schweiz/{version} (+{USER_AGENT_URL})"),
             api_hosts: vec![
@@ -151,5 +164,30 @@ mod tests {
         // polite default gap (0.5 s) for the new host
         assert!(!c.throttle.contains_key("aws.slf.ch"));
         assert_eq!(c.default_throttle.gap, Duration::from_millis(500));
+    }
+
+    #[test]
+    fn commons_thumbnails_only() {
+        let c = NetConfig::production("t");
+        let thumb = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/X.jpg/500px-X.jpg";
+        assert!(allowed(&c.tile_hosts, thumb));
+        // not the originals, not other wikis, not as JSON answer
+        assert!(!allowed(
+            &c.tile_hosts,
+            "https://upload.wikimedia.org/wikipedia/commons/a/a6/X.jpg"
+        ));
+        assert!(!allowed(
+            &c.tile_hosts,
+            "https://upload.wikimedia.org/wikipedia/de/thumb/a/a6/X.jpg/500px-X.jpg"
+        ));
+        assert!(!allowed(&c.api_hosts, thumb));
+        assert_eq!(
+            c.throttle["upload.wikimedia.org"].gap,
+            Duration::from_millis(200)
+        );
+        // a thumbnail is never mistaken for a z/x/y tile: stored under its full URL
+        let k = crate::tiles::tile_key(&url::Url::parse(thumb).unwrap());
+        assert_eq!((k.z, k.x, k.y), (-1, -1, -1));
+        assert_eq!(crate::tiles::content_type(thumb), "image/jpeg");
     }
 }

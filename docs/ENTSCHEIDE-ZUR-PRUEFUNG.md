@@ -166,3 +166,29 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 68. **Gelände/Vegetation (Nr. 84):** **Licht 2D von Nordwesten, 3D von der Nachmittagssonne** – Alternative: überall Sonnenstand (2D wirkt dann bei
     Licht aus Süden „umgekehrt“).
 69. **Gelände/Vegetation (Nr. 84):** **Felsschraffur/Geröllpunkte leiser im realistischen Modus** – taktisch noch sichtbar; Alternative: unverändert.
+70. **Fotos (Nr. 88):** **swisstopo-Archivfotos zugelassen** („Attribution-Swisstopo“ auf Commons = swisstopo OGD, frei mit Quellenangabe,
+    wie die übrigen swisstopo-Daten der App). Viele sind historische Terrestrische Aufnahmen (schwarz-weiss) – passend
+    benannt, aber nicht immer „schön“. Alternative: nur CC0/PD/CC BY/CC BY-SA (dann 14 Orte weniger).
+71. **Fotos (Nr. 88):** **Radius 300 m und Namenspflicht** für Commons-Geosuche (Vorgabe „z. B. ≤ 300 m“). Kamera-Koordinaten liegen oft
+    am Aufnahmeort, nicht am Gipfel; deshalb zusätzlich Name im Titel oder in der Kategorie. Folge: wenige Treffer
+    (54 von 395 geprüften Orten). Die Regel lässt auch Fotos zu, die einen gleichnamigen Ort zeigen (z. B. „Kohlestollen
+    Sonnenberg“ beim Gipfel Sonnenberg, ein Gebäude „Martinsberg“) – Alternative: nur Kategorie-Treffer oder Titel mit
+    Gipfel-Stichwort. Alternative: grösserer Radius (1 km) bei Name im Titel.
+72. **Fotos (Nr. 88):** **P18 ohne Abstandsgrenze zum Aufnahmeort**: ein Wikidata-Bild zeigt den Ort, ist aber oft von weit weg
+    aufgenommen (z. B. Pizzo Erra, 1,2 km). Geprüft wird nur die Wikidata-Koordinate des Objekts (≤ 1 km).
+73. **Fotos (Nr. 88):** **Wikidata-Verknüpfung über OSM** (`wikidata`, ersatzweise `wikipedia`) – falsche OSM-Tags werden nur über die
+    1-km-Prüfung abgefangen.
+74. **Fotos (Nr. 88):** **Alle benannten OSM-Gipfel nur mit P18** (keine Geosuche ausserhalb der Routen: ≈ 7'300 Anfragen mehr). Ein
+    Gipfel ohne Wikidata-Bild zeigt beim Klick „Kein freies Foto gefunden“, auch wenn Commons Fotos hätte.
+75. **Fotos (Nr. 88):** **Rundumblick:** Augenhöhe 60 m über dem gezeichneten (überhöhten) Gelände, Neigung 80°, 36 s je Umdrehung,
+    reduzierte Bewegung 8 Schritte – Werte bitte am echten Bildschirm beurteilen (in der Testumgebung nur Software-
+    Rendering). Alternative: Augenhöhe 2 m (wirklich „stehend“, dann verdeckt naher Fels oft die Sicht).
+76. **Fotos (Nr. 88):** **Galerie höchstens 8 Bilder** je Route, bei mehr zuerst Gipfel und Seen.
+77. **Fotos (Nr. 88):** **Geosuche nur teilweise abgearbeitet / User-Agent:** Mit dem vorgegebenen User-Agent ohne Kontaktangabe erlaubt
+    Wikimedia 10 Anfragen/min; die Geosuche für alle ≈ 1'250 Orte dauert so ≈ 2½ h. Dieser Lauf hatte ein Budget von
+    350 neuen Anfragen (Gipfel und Seen zuerst); der Rest ist „nicht geprüft“ (`stats.geo_unchecked`) und wird mit
+    `python -m pipeline.photos` (alles im Cache bleibt, nur Neues wird gefragt) nachgeholt. Vorschlag: im User-Agent
+    die öffentliche Projekt-URL (`+https://github.com/Agent4Forensic/wanderrouten-schweiz`, wie die Desktop-App)
+    angeben → 200 Anfragen/min erlaubt, Abstand dann 0,5 s.
+78. **Fotos (Nr. 88):** **Vorschaubild 500 px gespeichert, Galerie 250 px** (Standard-Thumbnail-Stufen von Wikimedia, damit der Server
+    keine neuen Grössen rechnen muss).

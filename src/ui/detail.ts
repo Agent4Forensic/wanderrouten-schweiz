@@ -9,7 +9,7 @@ import {
   toggleCompare,
   updateUser,
 } from "../state/store";
-import { loadTrack } from "../data/load";
+import { loadPhotos, loadTrack } from "../data/load";
 import { downloadGpx } from "../logic/gpx";
 import { openPhoneDialog } from "./phone";
 import { fitSelection, highlightPoi, showPoi, viewSelectionIn3d } from "../map/layers";
@@ -31,6 +31,9 @@ import {
 import { createProfileChart, type ProfileChart, profileSplit, walkedProfile } from "./profile";
 import { setPlannedDay } from "../logic/poihours";
 import { renderPoiSection } from "./pois";
+import { renderPhotoGallery } from "./photos";
+import { osmIdOf, routeGallery } from "../logic/photos";
+import { showPhotoPlace } from "../map/peakphoto";
 import { fieldValue, officialText, safeUrl, sourcesHtml } from "./sources";
 import { showToast } from "./toast";
 import { appStars, ICON } from "./icons";
@@ -343,6 +346,7 @@ function detailHtml(r: Route): string {
       ${travelHtml(r)}
       <div class="detail-lifts-slot"></div>
       <div class="detail-about-slot"></div>
+      <div class="detail-photos-slot"></div>
       <div class="detail-pois-slot"></div>
       ${mineHtml(r)}
       <div class="detail-sources-slot"></div>
@@ -495,6 +499,19 @@ export function mountDetail(
             tpl.innerHTML = travelHtml(r, t.properties.pois ?? []);
             travel.replaceWith(tpl.content);
           }
+          const pois = t.properties.pois ?? [];
+          void loadPhotos().then((ix) => {
+            if (my !== token || !ix) return;
+            detailEl.querySelector(".detail-photos-slot")?.replaceWith(
+              renderPhotoGallery(routeGallery(ix, r.id), {
+                onShow: showPhotoPlace,
+                onHighlight: (p) => {
+                  const i = p ? pois.findIndex((q) => osmIdOf(q.osm) === p.id) : -1;
+                  highlightPoi(i >= 0 ? i : null);
+                },
+              }),
+            );
+          });
           const slot = detailEl.querySelector(".detail-pois-slot");
           slot?.replaceWith(
             renderPoiSection(

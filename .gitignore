@@ -33,3 +33,5 @@ pipeline/cache/tlm/
 pipeline/cache/names/
 # GTFS-Fahrplan (gross, wird von pipeline/stops.py geladen)
 pipeline/cache/gtfs/
+# Wikimedia-API-Antworten der Foto-Pipeline (pipeline/photos.py), gzip; neu abrufbar
+pipeline/cache/photos/

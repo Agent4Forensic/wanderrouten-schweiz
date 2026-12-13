@@ -21,6 +21,7 @@ function copyData(): Plugin {
         "places.json",
         "lifts.json", // mountain transport (pipeline/lifts.py)
         "stops.json", // timetable stops and lines (pipeline/stops.py)
+        "photos.json", // photo references, Wikimedia Commons (pipeline/photos.py)
       ];
       for (const f of files) {
         const src = resolve(import.meta.dirname, "data", f);

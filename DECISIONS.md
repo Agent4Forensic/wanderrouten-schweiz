@@ -1467,6 +1467,71 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Geprüft:** YAML beider Dateien mit PyYAML gelesen; `cargo fmt --all --check` lokal grün. **Nicht
       geprüft:** clippy/test lokal (kein Tauri-Kompilieren gewünscht), Lauf auf GitHub (kein Push), Windows/macOS.
 
+88. **Fotos zu Routen und Gipfeln, „Hinspringen und umschauen“** (Wunsch Jan, 2026-12-12, TODO „Fotos zu Routen und
+    Gipfeln“ und „Hinspringen und umschauen“; ändert Nr. 12 „keine fremden Fotos“: jetzt offen lizenzierte Fotos
+    von Wikimedia Commons, nur Metadaten gespeichert, Bild beim Ansehen geladen).
+    - **Quellen (nur offene Lizenzen, kein Schlüssel, kein Konto):** Wikidata-Bild **P18** des Orts (Verknüpfung über
+      die OSM-Tags `wikidata`, sonst `wikipedia` → Wikidata über die Wikipedia-API) und **Commons-Geosuche**. Mapillary
+      (Client-Token/Konto nötig) und Flickr (API-Schlüssel nötig, Lizenz je Bild) weggelassen; Komoot/Google/Instagram
+      ausgeschlossen.
+    - **Passend oder nichts** (`pipeline/photos.py`): (1) P18 des Objekts selbst; Schutz gegen falsche OSM-Verknüpfungen:
+      Wikidata-Koordinate P625 ≤ 1 km vom OSM-Punkt (30 Objekte verworfen; Seen ohne Prüfung, P625 = Seemitte).
+      (2) nur wenn kein P18: Commons-Datei, deren Hauptkoordinate ≤ **300 m** vom Ort liegt **und** deren Dateiname oder
+      sichtbare Kategorie den Ortsnamen enthält (Akzente/Umlaut-Schreibweisen vereinheitlicht, ganze Wörter, ≥ 4
+      Buchstaben, Teilnamen an „/“, „(…)“, „ - “, Artikel und elidierte „d’/l’“ entfernt; Gattungsnamen wie
+      „Aussichtspunkt“, „Wasserfall“, „Hütte“ zählen nie). Reihenfolge: Qualitätsbild, Name im Titel vor Kategorie,
+      näher, grösser. Sonst **„Kein freies Foto gefunden“**.
+    - **Filter je Datei:** Lizenz nur CC0, Public Domain, CC BY, CC BY-SA, dazu swisstopo-Archivfotos
+      („Attribution-Swisstopo“ = swisstopo OGD, frei mit Quellenangabe; siehe Prüfpunkt); GFDL-only, „Attribution“,
+      FAL, NC/ND, „Copyrighted free use“ verworfen. Urheber Pflicht ausser CC0/PD. Nur JPEG/PNG/TIFF/WebP ≥ 640 px,
+      Titel ohne Karte/Wappen/Logo/Wegweiser.
+    - **Orte:** an den Routen benannte Gipfel, Hütten, Aussichtspunkte, Wasserfälle (POIs der Tracks) und Seen
+      (Ufer ≤ 300 m vom Track, Punkt = nächster Uferpunkt; aus dem Scenery-Cache Nr. 61); zusätzlich **alle benannten
+      OSM-Gipfel der Schweiz** nur mit P18 (für den Gipfelklick ausserhalb der Routen).
+    - **Ergebnis (Abruf 2026-12-13):** 1'643 Orte an den 998 Routen (741 Gipfel, 274 Hütten, 396
+      Aussichtspunkte, 93 Wasserfälle, 139 Seen); davon **434 mit Foto**: Wikidata-Bild 380 (Gipfel 151, Seen 103,
+      Hütten 86, Aussichtspunkte 29, Wasserfälle 11), Commons-Geosuche 54 (Gipfel 52, Seen 2; davon 14 swisstopo-
+      Archivfotos). **489 von 998 Routen** haben mindestens ein Foto. Weitere 7'297 OSM-Gipfel nur per P18 geprüft:
+      1'350 mit Foto. Verworfen: 30 Wikidata-Verknüpfungen (> 1 km), 95 Bilder < 640 px, 16 nicht offene Lizenzen,
+      13 ohne Urheber, 2 Karten. Geosuche: 395 von 1'252 Orten geprüft, **857 „nicht geprüft“** (Rate-Limit, siehe
+      Prüfpunkt 8). `data/photos.json` 1,08 MB (gzip 0,19 MB), 1'784 Orte; Cache 7,6 MB.
+    - **Gespeichert:** `data/photos.json` (Format 1): je Ort mit Foto Datei, Vorschaubild 500 px auf
+      upload.wikimedia.org (ohne `utm_*`), Breite/Höhe, Urheber, Lizenz, Lizenz-Link, Dateiseite, Aufnahme-Koordinate,
+      Abstand, Quelle, Treffer (Titel/Kategorie); je Route [Ort, km] in Gehrichtung. Abfrage höflich (User-Agent
+      `wanderrouten-schweiz-pipeline/0.1 (+local, non-commercial)`, eine Anfrage nach der anderen, ≥ 6,5 s – Wikimedia
+      begrenzt Clients ohne Kontaktangabe im User-Agent seit 2026 auf 10 Anfragen/min (bei 0,5 s kam HTTP 429), `maxlag`,
+      Rückzug bei „too busy“/429/5xx, Zeitlimit 30 s, Fortschrittsausgabe); alle Antworten gzip in
+      `pipeline/cache/photos/` (nicht versioniert, Neubau ohne Netz). Orte, deren Geosuche auch nach 5 Versuchen
+      „too busy“ blieb, gelten als „nicht geprüft“ (`stats.geo_unchecked`) – beim nächsten Lauf neu.
+    - **App:** Detail-Abschnitt **„Fotos am Weg“** (höchstens 8, in Gehrichtung; bei mehr Gipfel und Seen zuerst),
+      Vorschaubild 250 px (Panoramen 500 px), unter jedem Bild sichtbar „Foto: Urheber, Lizenz, Wikimedia Commons“ mit
+      Links und der Herkunft („Bild des Orts auf Wikidata“ / „180 m vom Ort aufgenommen, Dateiname nennt den Ort“).
+      Klick: Karte fliegt hin, Markierung, Foto-Fenster. **Gipfelklick** in der Karte (Gipfel der Basiskarte
+      `ov-peak`/`ov-peak-label`, swisstopo): leichtes Fenster mit Foto (OSM-Gipfel gleichen Namens ≤ 300 m, sonst
+      „Kein freies Foto gefunden“), Name, Höhe, Urheber, Lizenz. POI-Fenster der gewählten Route (Gipfel, Hütte,
+      Aussichtspunkt, Wasserfall) zeigen das Foto ebenfalls. `data/photos.json` wird erst beim ersten Bedarf geladen.
+      Bilder: Browser direkt (Browser-Cache), Desktop über `wrtile://` → `wr-net` (Cache-First); Host
+      `upload.wikimedia.org` nur Pfad `/wikipedia/commons/thumb/` freigegeben, 0,2 s Abstand (Test
+      `commons_thumbnails_only`). Kein Tracking: keine `utm_*`-Parameter, keine weiteren Anfragen.
+    - **„Hinspringen und umschauen“** (`src/map/lookaround.ts`): Knopf im Gipfel-Fenster. 3D an (falls aus), Flug zum
+      Gipfel (2,5 s), dann Kamera **am Gipfel 60 m über dem gezeichneten Gelände** (höchster Wert aus Gipfelpunkt und
+      8 Punkten im Umkreis von 120 m, mindestens Gipfelhöhe × Überhöhung), Blick 80° geneigt zum Horizont, **eine
+      Umdrehung in 36 s**. Gipfelnamen: die bestehende Beschriftung `ov-peak-label` wird für die Dauer eingeschaltet,
+      auf alle benannten Gipfel erweitert und etwas grösser (16 px), danach genau wie vorher. Abbruch mit jeder Taste
+      (Esc schliesst dabei nicht die Route), Klick, Rad, Berührung oder „Beenden“. **Reduzierte Bewegung:** kein
+      Flug, Drehung in 8 Schritten à 45° alle 2,5 s ohne Animation. MapLibre hält den Bildmittelpunkt sonst am
+      Boden und flacht den Blick ab; deshalb während des Rundumblicks `centerClampedToGround = false`, danach zurück.
+    - **Tests:** pytest `test_photos.py` (Namensvergleich, Radius inkl. 299/320 m, Lizenzfilter, Urheber-Text,
+      Vorschaubild-URL inkl. TIFF, P18 mit Rang und Koordinatenprüfung, Ausgabe, Offline-Cache ohne Netz);
+      Vitest `photos.test.ts` (Format, Galerie-Reihenfolge und Kürzung, Gipfel nur gleicher Name ≤ 300 m, gleiche
+      Namen an zwei Orten, Quellenangabe, Herkunftstext, Vorschaubild-Breite, Drehschritte, Bodenring);
+      cargo test `commons_thumbnails_only`. UI mit Playwright (Galerie, Klick → Karte, Gipfelklick, Rundumblick,
+      Esc, reduzierte Bewegung).
+    - **Nicht umgesetzt:** Klick auf Gipfel im Planer „Eigene Route“ (der Planer besitzt dort die Karte; Foto nur
+      ausserhalb des Planers). Ferne Gipfel nahe am Horizont bleiben beim Rundumblick unbeschriftet (MapLibre blendet
+      Beschriftungen bei starker Neigung in der Ferne aus); eine eigene Panorama-Berechnung aus Höhenmodell und
+      swissNAMES3D (Sichtbarkeit) wäre der nächste Schritt.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

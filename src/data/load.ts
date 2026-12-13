@@ -1,6 +1,7 @@
 import type { Place, Route, TrackFeature } from "../types";
 import { isLiftsData, type LiftsData } from "../logic/lifts";
 import { isStopsData, type StopsData } from "../logic/stops";
+import { indexPhotos, isPhotosData, type PhotoIndex } from "../logic/photos";
 import { fromLegacy, isOverviewData, type OverviewData } from "../map/overview";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
@@ -73,4 +74,17 @@ export function loadStops(): Promise<StopsData | null> {
     .then((d) => (isStopsData(d) ? d : null))
     .catch(() => null);
   return stopsP;
+}
+
+let photosP: Promise<PhotoIndex | null> | null = null;
+
+/**
+ * Photo references (pipeline/photos.py: Wikidata image or Commons file near the place), loaded once
+ * on first use (detail gallery, peak click); null if missing or in an unknown format.
+ */
+export function loadPhotos(): Promise<PhotoIndex | null> {
+  photosP ??= getJson<unknown>("photos.json")
+    .then((d) => (isPhotosData(d) ? indexPhotos(d) : null))
+    .catch(() => null);
+  return photosP;
 }

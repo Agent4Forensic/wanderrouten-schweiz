@@ -182,6 +182,12 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] **Desktop: beim Reinzoomen kamen keine Details** – Vektorkacheln kamen gzip-komprimiert an die Karte;
       Rust entpackt jetzt beim Ausliefern (2026-12-12)
 
+- [x] **Fotos zu Routen und Gipfeln, Hinspringen und umschauen** (Nr. 88): Wikidata-Bild und Commons-Geosuche,
+      nur offene Lizenzen, Urheber sichtbar; 489 von 998 Routen mit Foto
+  - [ ] Commons-Geosuche für die restlichen 857 Orte nachholen (`python -m pipeline.photos`, ≈ 2 h wegen Rate-Limit)
+  - [ ] Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung
+  - [ ] Gipfelklick auch im Planer „Eigene Route“
+
 ## Vor dem nächsten Release (v0.6.0)
 
 - [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken

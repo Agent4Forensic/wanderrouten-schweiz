@@ -44,6 +44,9 @@ import {
 } from "./createMap";
 import { interpolateAt } from "../ui/profile";
 import { POI_COLOR, poiPopupContent } from "../ui/pois";
+import { appendPoiPhoto } from "../ui/photos";
+import { peakHitAt, startLookAround } from "./peakphoto";
+import { lookEndedRecently } from "./lookaround";
 import { homeLine } from "../ui/home";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
 import type { Profile, Route, Sac, TrackFeature } from "../types";
@@ -952,6 +955,9 @@ function openPoiPopup(index: number): void {
     .setLngLat([poi.lon, poi.lat])
     .setDOMContent(poiPopupContent(poi))
     .addTo(map);
+  // photo of a peak, hut, viewpoint, waterfall (data/photos.json); peaks: look around
+  const content = popup.getElement().querySelector<HTMLElement>(".poi-popup");
+  if (content) appendPoiPhoto(content, poi, startLookAround);
   popup
     .getElement()
     .querySelector(".maplibregl-popup-close-button")
@@ -1004,7 +1010,9 @@ function wireInteraction(map: MlMap): void {
   });
   map.on("click", (e) => {
     if (ownMode.active) return; // the "Eigene Route" planner owns the map
-    if (liftHitAt(e.point) || stopHitAt(e.point)) return; // own info windows (lifts.ts, stops.ts)
+    // own info windows (lifts.ts, stops.ts, peakphoto.ts)
+    if (liftHitAt(e.point) || stopHitAt(e.point) || peakHitAt(e.point)) return;
+    if (lookEndedRecently()) return; // that click only ended "Hinspringen und umschauen"
     const f = pick(e.point);
     if (!f) {
       // a trail of the network: its facts (category, kind, surface, gradient, surroundings)
