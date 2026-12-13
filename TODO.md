@@ -190,9 +190,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 
 ## Vor dem nächsten Release (v0.6.0)
 
-- [ ] Tests, Lint, Build komplett grün; Tauri-App lokal starten und durchklicken
-- [ ] Screenshots für das README (`docs/screenshots/uebersicht.png`, `route.png`)
-- [ ] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
+- [x] Tests, Lint, Build komplett grün (457 Vitest, 184 pytest, cargo test/clippy); Tauri-App läuft – durchklicken Jan
+- [x] Screenshots für das README (`docs/screenshots/uebersicht.png`, `route.png`)
+- [x] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
 - [ ] DECISIONS: Kartenbedienung (Nr. 58 aktualisieren), Zoom-Relief, Seitenleiste, Kachel-Speicher, Planer,
       ÖV-Radius, Saison, Highlights, Vegetation
 - [ ] Push auf github.com/Agent4Forensic/wanderrouten-schweiz, Tag v0.6.0, Release-Bau für macOS, Windows,
