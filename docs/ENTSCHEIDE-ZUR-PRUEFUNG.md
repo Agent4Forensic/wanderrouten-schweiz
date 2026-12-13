@@ -412,3 +412,25 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     oder eigener Wahl). Alternative: nur markieren, nicht übernehmen.
 148. **Beste Variante (Nr. 100):** Anbindung nach Zahl der Linien bis 600 m, nicht nach Takt (unbekannt).
     Alternative: Fahrplan-Abfrage je Haltestelle (online, langsamer).
+149. **Gratwanderung (Nr. 99):** **Definition „auf dem Grat“: Gelände fällt auf beiden Seiten ab** (30 m: ≥ 4 m, 60 m: ≥ 12 m).
+   Alternative: eine Seite steil und die andere nur leicht abfallend zulassen (asymmetrische Grate).
+   Folge: Strenger Massstab, Hangwege zählen nie dazu. „Gratweg Riederalp–Bettmerhorn“ (0 %), Albisgrat (7 %),
+   Belchenflue (3 %) und Moléson (8 %) gelten nicht als Gratwanderung.
+150. **Gratwanderung (Nr. 99):** **Schwelle für „Gratwanderung“: ≥ 1 km und ≥ 10 %, oder ≥ 0,5 km und ≥ 25 %** → 96 Routen.
+   Alternative: ≥ 1 km oder ≥ 15 % (Vorschlag im Auftrag) → 121 Routen. Dann zählen auch lange Höhenwege mit
+   kurzem Grat dazu (Jura-Höhenweg 6 %, Via Alpina 5 %, Schynige Platte–First 7,6 %).
+   Folge: Der Filter zeigt Touren mit spürbarem Gratanteil. Schynige Platte–First (1,3 km Grat) fällt heraus.
+151. **Gratwanderung (Nr. 99):** **Die Schwelle legt die Pipeline fest** (`ridge.walk`), die App liest nur das Feld.
+   Alternative: die Schwelle in der App, eventuell mit einem Schieber „Gratanteil ab … %“.
+   Folge: Für eine neue Schwelle braucht es `python -m pipeline.ridge` (offline ca. 9 s). Dafür gibt es nur eine
+   Stelle, an der die Regel steht.
+152. **Gratwanderung (Nr. 99):** **Kartenhervorhebung weggelassen.** Dafür hätte src/map/layers.ts geändert werden müssen, während andere Agenten
+   an der Karte arbeiten.
+   Alternative: sofort in layers.ts einbauen.
+   Folge: Die Abschnitte stehen vorerst nur als Text („km 3.1–5.4“) im Detail (TODO).
+153. **Gratwanderung (Nr. 99):** **Neue Anfragen an swisstopo:** ca. 1'100 POST-Anfragen an profile.json, nacheinander mit 0,5 s Pause,
+   User-Agent der Pipeline. Der Cache wuchs um ca. 41 MB (`pipeline/cache/http-bulk`, nicht versioniert). Darin
+   liegen ca. 110 verwaiste Dateien aus einem ersten, verworfenen Ansatz (Profilpunkte statt Weglinie), ca. 2–4 MB
+   (Schätzung).
+   Alternative: ein lokales swissALTI3D (grosser Download).
+   Folge: Ein späterer Lauf ohne Geometrieänderung braucht kein Netz.

@@ -15,6 +15,7 @@ import { openPhoneDialog } from "./phone";
 import { fitSelection, highlightPoi, showPoi, viewSelectionIn3d } from "../map/layers";
 import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
 import { seasonCovers } from "../logic/filter";
+import { ridgeText } from "../logic/ridge";
 import {
   METHOD_LABEL,
   SAC_COLOR,
@@ -162,6 +163,16 @@ function trailFig(r: Route): string {
   return `<div class="fig fig-wide${pct < 90 ? " fig-warn" : ""}"><dt>Auf signalisiertem Wanderweg</dt><dd>${escapeHtml(value)}<small>${escapeHtml(notes.join(" · "))}</small></dd></div>`;
 }
 
+/** "Gratanteil" from the swisstopo height model (pipeline/ridge.py, DECISIONS Nr. 99). */
+function ridgeFig(r: Route): string {
+  const t = ridgeText(r);
+  if (!t) return "";
+  const how =
+    "aus dem swisstopo-Höhenmodell berechnet: Gelände fällt quer zum Weg beidseits ab (30 m und 60 m), Tunnel nicht erkannt";
+  const note = [t.note, how].filter(Boolean).join(" · ");
+  return `<div class="fig fig-wide"><dt>Gratanteil</dt><dd>${escapeHtml(t.value)}<small>${escapeHtml(note)}</small></dd></div>`;
+}
+
 function figuresHtml(r: Route): string {
   const fig = (label: string, value: string, note = "", wide = false) =>
     `<div class="fig${wide ? " fig-wide" : ""}"><dt>${label}</dt><dd>${escapeHtml(value)}${note ? `<small>${note}</small>` : ""}</dd></div>`;
@@ -178,6 +189,7 @@ function figuresHtml(r: Route): string {
       ${fig("Saison", fieldValue(r, "season"), seasonNow(r))}
       ${fig("Familientauglich", fieldValue(r, "family_friendly"), "T1/T2, bis 3 h, je ≤ 500 m")}
       ${trailFig(r)}
+      ${ridgeFig(r)}
       ${fig("Routenform", TYPE_LABEL[r.type], "", true)}
       ${ptHtml(r)}
       <div class="fig fig-wide"><dt>Start → Ziel</dt><dd>${escapeHtml(r.start?.name ?? "–")} <span aria-hidden="true">→</span><span class="visually-hidden">bis</span> ${escapeHtml(r.type === "loop" ? (r.start?.name ?? "–") : (r.end?.name ?? "–"))}</dd></div>

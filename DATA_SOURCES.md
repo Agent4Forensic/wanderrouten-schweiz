@@ -29,6 +29,7 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | Quelle | Verwendung | Lizenz / Bedingungen | Abruf |
 |---|---|---|---|
 | swisstopo `api3.geo.admin.ch/rest/services/profile.json` (swissALTI3D/DHM25) | Höhenprofil, Auf- und Abstieg, höchster/tiefster Punkt | swisstopo OGD, Quellenangabe | 2026-12-12, Antworten in `pipeline/cache/http/` |
+| swisstopo `profile.json` (COMB: swissALTI3D, sonst DHM25), `distinct_points` | Gratanteil (`ridge`, DECISIONS Nr. 99): alle 30 m Höhe am Weg und 30 m / 60 m quer dazu beidseits (≈ 2,2 Mio. Punkte, eine Anfrage je Route bzw. je 4'000 Punkte) | swisstopo OGD, „© swisstopo“ | 2026-12-13, Antworten in `pipeline/cache/http-bulk/` |
 | Wanderzeit-Formel SchweizMobil, Koeffizienten aus geoadmin/web-mapviewer (`hikingTime`, Code BSD-3-Clause) | Gehzeit | Formel als Rechenvorschrift, Quelle zitiert | 2026-12-12 |
 | ASTRA/Schweizer Wanderwege, Handbuch „Signalisation Wanderwege“ (2013) | 4,2 km/h, Rundung auf 5 min | zitiert | 2026-12-12 |
 | OpenStreetMap (gleicher Geofabrik-Auszug) | Hütten, Restaurants, ÖV, Trinkwasser, Aussichtspunkte | ODbL 1.0 | Datenstand 2026-12-11 |

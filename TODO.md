@@ -12,6 +12,14 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
+- [x] **Filter „Gratwanderung“** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 99): Gratanteil je Route aus dem
+      swisstopo-Höhenmodell (Gelände quer zum Weg beidseits abfallend), Schalter in der Filterleiste,
+      „Gratanteil“ im Detail; 96 von 998 Routen.
+  - [ ] Gratabschnitte auf der Karte bzw. im Höhenprofil hervorheben (`ridge.segments_km`; Karte über
+        src/map/layers.ts, erst wenn die Karten-Dateien frei sind)
+  - [ ] Asymmetrische Grate (eine Flanke flach, z. B. Riederalp–Bettmerhorn) prüfen: eigene Regel oder bewusst nicht
+  - [ ] Tunnel (OSM `tunnel=yes`) aus dem Gratanteil ausnehmen, falls eine Route betroffen ist (bisher keine bekannt)
+  - [ ] Im App-Fenster ansehen (Schalter-Zeile mit 4 Knöpfen, Detailzeile) – Jan
 - [x] **Planer wählt die beste Variante selbst** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 100): Gehzeit, Steilheit,
       Bahn, Bus-/Bahnanbindung.
   - [ ] Auch die Wegwahl zwischen zwei Punkten nach Steilheit gewichten (Router), nicht nur zwischen Varianten.

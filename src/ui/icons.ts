@@ -39,6 +39,7 @@ export const ICON = {
     '<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8.5 13h.01M15.5 13h.01"/>',
   ),
   view: svg('<path d="m3 19 6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>'),
+  ridge: svg('<path d="M2 19 8 10l3 3 4-7 7 13"/><path d="m8 10 3 3 4-7" stroke-width="3"/>'),
   award: svg('<circle cx="12" cy="9" r="5"/><path d="m8.5 13-1.5 8 5-3 5 3-1.5-8"/>'),
   signpost: svg('<path d="M12 3v18M5 6h11l3 2.5L16 11H5zM19 13H8l-3 2.5L8 18h11z"/>'),
   globe: svg(

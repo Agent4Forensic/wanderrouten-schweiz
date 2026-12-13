@@ -25,6 +25,9 @@ import { escapeHtml } from "./format";
 import { ICON } from "./icons";
 import { NET_LEVEL_LABEL, SAC_COLOR, SAC_LABEL, TIER_HINT, TIER_LABEL, TYPE_LABEL } from "./labels";
 
+/** on/off filters of the quick row (data-flag) */
+type FlagKey = "view" | "ptStart" | "known" | "ridge";
+
 const SACS: Sac[] = ["T1", "T2", "T3", "T4", "T5", "T6"];
 const HOURS = [2, 3, 4, 5, 6, 8];
 const LEN_KM = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40];
@@ -230,6 +233,7 @@ export function mountFilters(
       ${toggleBtn("tgl-flag", 'data-flag="view"', `${ICON.view}Aussicht`, ' title="Mindestens ein Aussichtspunkt oder benannter Gipfel am Weg"')}
       ${toggleBtn("tgl-flag", 'data-flag="ptStart"', `${ICON.train}ÖV am Start`, ' title="Bahnhof oder Haltestelle beim Start"')}
       ${toggleBtn("tgl-flag", 'data-flag="known"', `${ICON.award}Bekannt`, ' title="Mit Lexikon-Eintrag (Wikidata) oder kuratierter Klassiker"')}
+      ${toggleBtn("tgl-flag", 'data-flag="ridge"', `${ICON.ridge}Gratwanderung`, ' title="Mindestens 1 km und 10 % der Strecke auf einem Grat (kurze Routen: 0,5 km und 25 %) – berechnet aus dem swisstopo-Höhenmodell (Gelände fällt quer zum Weg beidseits ab)"')}
     </div>
     <div class="tgl-row f-scenery" role="group" aria-labelledby="f-scenery-label">
       <span class="f-label" id="f-scenery-label">Highlights</span>
@@ -335,7 +339,7 @@ export function mountFilters(
   );
   flagBtns.forEach((b) =>
     b.addEventListener("click", () => {
-      const k = b.dataset.flag as "view" | "ptStart" | "known";
+      const k = b.dataset.flag as FlagKey;
       setFilters({ [k]: !getState().filters[k] });
     }),
   );
@@ -499,7 +503,7 @@ export function mountFilters(
     const { filters: f, routes } = getState();
     chips.forEach((c) => pressed(c, f.sac.includes(c.dataset.sac as Sac)));
     tierBtns.forEach((b) => pressed(b, f.tiers.includes(b.dataset.tier as Tier)));
-    flagBtns.forEach((b) => pressed(b, !!f[b.dataset.flag as "view" | "ptStart" | "known"]));
+    flagBtns.forEach((b) => pressed(b, !!f[b.dataset.flag as FlagKey]));
     sceneryBtns.forEach((b) => pressed(b, f.scenery.includes(b.dataset.scenery as SceneryTag)));
     typeBtns.forEach((b) => pressed(b, f.types.includes(b.dataset.type as RouteType)));
     netBtns.forEach((b) => pressed(b, f.networks.includes(b.dataset.net as NetLevel)));

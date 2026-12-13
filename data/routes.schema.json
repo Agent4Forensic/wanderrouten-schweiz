@@ -508,6 +508,54 @@
               }
             }
           ]
+        },
+        "ridge": {
+          "description": "Gratanteil aus dem swisstopo-Höhenmodell (pipeline/ridge.py, DECISIONS.md 99): Gelände fällt quer zur Laufrichtung beidseits ab; null ohne Höhenprofil",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "km",
+                "share",
+                "segments_km",
+                "walk"
+              ],
+              "properties": {
+                "km": {
+                  "description": "km auf Grat",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "share": {
+                  "description": "Anteil (0..1) an der Profillänge",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "segments_km": {
+                  "description": "Gratabschnitte als [von_km, bis_km] entlang des Höhenprofils",
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "walk": {
+                  "description": "gilt als Gratwanderung: ≥ 1 km und ≥ 10 % auf Grat, oder ≥ 0,5 km und ≥ 25 %",
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
         }
       }
     }

@@ -80,6 +80,8 @@ export interface Route {
   scenery?: SceneryTag[] | null;
   /** match with the official hiking network swissTLM3D (pipeline/trail_network.py), null without track */
   trail_network?: TrailNetwork | null;
+  /** stretches on a ridge, computed from the swisstopo height model (pipeline/ridge.py), null without profile */
+  ridge?: RouteRidge | null;
   pt_start: string | null;
   pt_end: string | null;
   /** reason when there is no track (verification "unverified") */
@@ -155,6 +157,17 @@ export interface TrailNetwork {
   categories: { wanderweg: number; bergwanderweg: number; alpinwanderweg: number };
   /** km outside Switzerland (no network data there) */
   outside_km: number;
+}
+
+export interface RouteRidge {
+  /** km on a ridge (terrain falls away on both sides) */
+  km: number;
+  /** share of the route length, 0–1 */
+  share: number;
+  /** ridge stretches [from km, to km] along the profile */
+  segments_km: [number, number][];
+  /** counts as "Gratwanderung" (pipeline threshold, DECISIONS Nr. 99) */
+  walk: boolean;
 }
 
 /** Detail file data/tracks/<id>.geojson → features[0] */
@@ -277,6 +290,8 @@ export interface Filters {
   /** "bekannt": Wikidata item or curated */
   known: boolean;
   family: boolean;
+  /** only ridge walks ("Gratwanderung", Route.ridge.walk) */
+  ridge: boolean;
   /** "all" | "bookmarked" | "wish" | "done" | "open" (not done) */
   list: "all" | "bookmarked" | "wish" | "done" | "open";
   query: string;
@@ -326,6 +341,7 @@ export const DEFAULT_FILTERS: Filters = {
   ptStart: false,
   known: false,
   family: false,
+  ridge: false,
   list: "all",
   query: "",
 };

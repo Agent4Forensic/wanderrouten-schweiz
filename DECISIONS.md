@@ -1932,6 +1932,37 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Blöcke nur im Geröll und grösser unter Fels, z13 = Teilmenge von z14, Schlüssel-Präfix, Dichte je
       Bildfläche, Reichweite der Stufen, Kamera, Mesh geschlossen mit Stamm, Astgerüst).
 
+99. **Filter „Gratwanderung“ und Gratanteil aus dem Höhenmodell** (Wunsch Jan, 2026-12-13: „Ich möchte, dass auch
+    ein Filter für Gratwanderungen eingebaut wird.“)
+    - **Messung, keine Schätzung** (`pipeline/ridge.py`): Die Pipeline tastet den begangenen Weg alle 30 m ab
+      (`walked_geometry`, sonst `geometry` der Trackdatei; das ist dieselbe Linie wie beim Höhenprofil). Die Höhe
+      kommt aus dem swisstopo-Höhenmodell (profile.json, COMB = swissALTI3D 2 m, sonst DHM25, `distinct_points`).
+      Gelesen wird sie am Weg und 30 m und 60 m quer zur Laufrichtung beidseits. Die Laufrichtung ist die Sehne
+      zwischen den Nachbarpunkten (±30 m). Ein Punkt liegt **auf dem Grat**, wenn das Gelände auf **beiden** Seiten
+      abfällt: bei 30 m mindestens 4 m tiefer und bei 60 m mindestens 12 m tiefer. Bei einer Hangquerung (eine
+      Seite steigt), auf einem Talboden, an einem Seeufer oder auf einem breiten Alprücken (weniger als 12 m Gefälle
+      auf 60 m) trifft das nicht zu.
+    - **Glätten:** Lücken bis 90 m werden geschlossen (Sattel, kurzer Schritt neben der Kante). Gratstücke unter
+      150 m fallen weg (Kuppe, einzelner Gipfel). Die km-Angaben werden auf die Profillänge skaliert und passen so
+      zum Höhenprofil der App.
+    - **Gratwanderung** heisst: mindestens 1 km **und** mindestens 10 % der Strecke auf einem Grat. Für kurze
+      Routen gilt auch: mindestens 0,5 km und 25 %. Ein Höhenweg mit 1–2 km Grat auf 20–40 km (Jura-Höhenweg 6 %,
+      Via Alpina 5 %) ist damit keine Gratwanderung. Ergebnis: **96 von 998 Routen**.
+    - **Kalibriert** an bekannten Gratwegen und an See- und Talwegen der Daten (Werte in der Abgabe). Hardergrat
+      84 %, Brienzergrat 83 %, Lägerngrat 59 %, Lisengrat 59 %, Stoos-Grat 55 %, Niederhorn–Gemmenalphorn 42 %,
+      Kronberg 41 %. Alle 11 See- und Talwege haben 0 %.
+    - **Daten:** In `data/routes.json` steht je Route `ridge: {km, share, segments_km, walk}` (Schema ergänzt),
+      `null` ohne Track. Die Höhen sind in `pipeline/cache/http-bulk` zwischengespeichert, eine Anfrage je Route
+      bzw. je 4'000 Punkte, insgesamt ca. 1'100 Anfragen. `python -m pipeline.ridge` aktualisiert nur
+      routes.json (offline mit Cache in ca. 9 s). `build.py` ruft dasselbe nach dem Einrasten auf.
+    - **App:** In der Schnellzeile neben Aussicht, ÖV am Start und Bekannt gibt es den Schalter „Gratwanderung“. Er
+      wird in `wr.filters.v2` gespeichert (Feld `ridge`) und erscheint als Chip „Gratwanderung“. Die Detailansicht
+      zeigt „Gratanteil: 2.3 km (18 %)“ mit „Gratwanderung“, den Abschnitten (km von–bis, höchstens 4) und dem
+      Hinweis zur Methode.
+    - **Grenzen:** Ein Tunnel wird nicht erkannt, weil das Höhenmodell den Berg darüber zeigt. Liegt ein Weg knapp
+      neben der Gratkante oder ist der Grat asymmetrisch (eine Flanke flach), zählt er nicht als Grat (Beispiel:
+      „Gratweg Riederalp–Bettmerhorn“ 0 %, Albisgrat 7 %). Nur der Name reicht also nicht.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

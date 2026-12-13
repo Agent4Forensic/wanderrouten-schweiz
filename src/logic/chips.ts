@@ -67,6 +67,7 @@ export function filterChips(f: Filters): FilterChip[] {
   if (f.known) c.push({ key: "known", label: "Bekannt" });
   if (f.months.length) c.push({ key: "months", label: `Saison ${seasonLabel(f.months)}` });
   if (f.family) c.push({ key: "family", label: "Familientauglich" });
+  if (f.ridge) c.push({ key: "ridge", label: "Gratwanderung" });
   if (f.list !== "all") c.push({ key: "list", label: LIST[f.list] });
   if (f.query) c.push({ key: "query", label: `«${f.query}»` });
   return c;

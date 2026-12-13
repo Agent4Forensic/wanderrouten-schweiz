@@ -112,6 +112,7 @@ export function sanitizeFilters(raw: unknown): Filters {
   f.ptStart = o.ptStart === true;
   f.known = o.known === true;
   f.family = o.family === true;
+  f.ridge = o.ridge === true;
   f.list = LISTS.includes(o.list as Filters["list"]) ? (o.list as Filters["list"]) : "all";
   f.query = typeof o.query === "string" ? o.query : "";
   return f;

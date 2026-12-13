@@ -23,6 +23,9 @@ export const NET_LEVEL: Record<NonNullable<Route["network"]>, NetLevel> = {
 export const viewCount = (r: Route): number =>
   (r.poi_counts?.viewpoint ?? 0) + (r.poi_counts?.peak ?? 0);
 
+/** "Gratwanderung": enough of the route on a ridge (threshold set by the pipeline, ridge.walk). */
+export const isRidgeWalk = (r: Route): boolean => r.ridge?.walk === true;
+
 /** "Bekannt": encyclopedia coverage (Wikidata) or curated classic. */
 export const isKnown = (r: Route): boolean => r.wikidata != null || r.tier === "empfohlen";
 
@@ -84,6 +87,7 @@ export function activeFilterCount(f: Filters): number {
     (f.ptStart ? 1 : 0) +
     (f.known ? 1 : 0) +
     (f.family ? 1 : 0) +
+    (f.ridge ? 1 : 0) +
     (f.list !== "all" ? 1 : 0)
   );
 }
@@ -134,6 +138,7 @@ export function routePredicate(
     if (f.ptStart && r.pt_start == null) return false;
     if (f.known && !isKnown(r)) return false;
     if (f.family && r.family_friendly !== true) return false;
+    if (f.ridge && !isRidgeWalk(r)) return false;
     if (f.list !== "all") {
       const u = user[r.id];
       switch (f.list) {

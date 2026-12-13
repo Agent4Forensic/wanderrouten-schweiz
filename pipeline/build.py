@@ -14,7 +14,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-from . import catalog, osm_extract, scenery, snap, trail_network
+from . import catalog, osm_extract, ridge, scenery, snap, trail_network
 from . import routes as routes_mod
 from .assemble import member_way_ids
 from .cantons import canton_at, region_for
@@ -354,6 +354,10 @@ def run(only: set[str] | None = None, with_catalog: bool = True,
     for k in ("snapped", "full", "matched_share_km", "share_median"):
         if k in snap_stats:
             cat_stats[f"eingerastet_{k}"] = snap_stats[k]
+    # on the stored walked line, so the standalone run (python -m pipeline.ridge) hits the same cache
+    print("  Gratanteil aus dem Höhenmodell (DECISIONS Nr. 99)")
+    ridge_stats = ridge.update_routes(routes)
+    cat_stats["gratwanderungen"] = ridge_stats["ridge_routes"]
     for tag in scenery.TAGS:
         cat_stats[f"landschaft_{tag}"] = sum(1 for r in routes if tag in (r.get("scenery") or []))
     write_places(pois_all)
