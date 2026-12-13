@@ -553,3 +553,4 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    seitwärts). Passt das?
 220. **Wandersimulator (Nr. 107):** Shift = **3× schneller** (≈ 12 km/h flach). Wird es während des Simulators gedrückt, ist dies keine
    Gehzeit-Simulation mehr.
+221. **Installation (Jan, 13.12.):** Jan will nichts extra installieren müssen; der Test mit sudo (Installieren/Deinstallieren des Linux-Pakets) entfällt. Die App läuft direkt als gebautes Programm; das Paket bleibt als Angebot im README, wird aber nicht weiter geprüft. Schwerpunkt bleibt: Route, Höhen und alle Informationen zur Route sehen.
