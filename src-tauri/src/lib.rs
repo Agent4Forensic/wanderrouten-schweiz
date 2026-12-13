@@ -14,6 +14,20 @@ mod veg;
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// WebKitGTK on the proprietary NVIDIA driver hands every frame over as a DMA-BUF; that path stutters
+/// while panning the 3D map (Jan, 2026-12-13: the same map is smooth in Chromium on the same machine,
+/// in-app frame times stay normal). Use WebKit's older frame path there, unless the user set the
+/// variable himself. Must run before the first WebView exists.
+#[cfg(target_os = "linux")]
+fn tune_webkit() {
+    const VAR: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
+    if std::env::var_os(VAR).is_none() && std::path::Path::new("/proc/driver/nvidia").exists() {
+        // SAFETY: called at the very start of `run`, before any other thread is spawned.
+        unsafe { std::env::set_var(VAR, "1") };
+        tracing::info!("NVIDIA-Treiber erkannt: {VAR}=1 (flüssigeres Bewegen der Karte)");
+    }
+}
+
 pub fn run() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -22,6 +36,8 @@ pub fn run() {
         )
         .try_init()
         .ok();
+    #[cfg(target_os = "linux")]
+    tune_webkit();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
