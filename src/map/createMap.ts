@@ -19,28 +19,11 @@ export const prefersReducedMotion = (): boolean =>
 export const MIN_ZOOM = 6.3;
 export const MAX_ZOOM = 18.5;
 export const PITCH_3D = 65;
-/** close to reality: a light boost only, so mountains keep their true proportions */
-export const EXAGGERATION_3D = 1.15;
-
 /**
- * Relief height by zoom: close up true to scale (light 1.15 boost), further out stronger, so the
- * Alps still read as mountains in the overview instead of a flat sheet.
+ * Relief height: true to scale and the same at every zoom (Jan, 2026-12-13). A height that follows the zoom
+ * made the mountains grow and shrink while zooming in and out.
  */
-export function exaggerationFor(zoom: number): number {
-  const stops: [number, number][] = [
-    [7, 2.6],
-    [9, 1.9],
-    [11, 1.45],
-    [13, EXAGGERATION_3D],
-  ];
-  if (zoom <= stops[0][0]) return stops[0][1];
-  for (let i = 1; i < stops.length; i++) {
-    const [z1, e1] = stops[i];
-    const [z0, e0] = stops[i - 1];
-    if (zoom <= z1) return e0 + ((e1 - e0) * (zoom - z0)) / (z1 - z0);
-  }
-  return EXAGGERATION_3D;
-}
+export const EXAGGERATION_3D = 1;
 
 /** Steepest tilt by zoom: far out a flatter view, so the horizon (and the edge of the sheet) stays out of sight. */
 export function maxPitchFor(zoom: number): number {
@@ -143,20 +126,13 @@ export function createMap(container: HTMLElement): MlMap {
   });
   calmResize(map, container);
   map.scrollZoom.setWheelZoomRate(1 / 300);
-  // relief height and tilt limit follow the zoom (one update per frame)
+  // tilt limit follows the zoom (one update per frame); the relief height does not
   let raf = 0;
-  let lastEx = 0;
   map.on("zoom", () => {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
-      const z = map.getZoom();
-      map.setMaxPitch(maxPitchFor(z));
-      if (!map.getTerrain()) return;
-      const ex = exaggerationFor(z);
-      if (Math.abs(ex - lastEx) < 0.02) return;
-      lastEx = ex;
-      setExaggeration(map, ex);
+      map.setMaxPitch(maxPitchFor(map.getZoom()));
     });
   });
   map.once("load", () => {
@@ -174,23 +150,6 @@ export function createMap(container: HTMLElement): MlMap {
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   return map;
-}
-
-/**
- * Change the relief height without `setTerrain`: that call destroys the terrain and every rendered
- * tile texture and builds them anew – visible as reloading on every zoom step. The height is a shader
- * value, so updating it on the live terrain (and its elevation sampler) is enough; fallback: setTerrain.
- */
-function setExaggeration(map: MlMap, ex: number): void {
-  const t = (map as unknown as { terrain?: { exaggeration: number; coverage?: object } }).terrain;
-  if (t && typeof t.exaggeration === "number") {
-    t.exaggeration = ex;
-    if (t.coverage && "exaggeration" in t.coverage)
-      (t.coverage as { exaggeration: number }).exaggeration = ex;
-    map.triggerRepaint();
-    return;
-  }
-  map.setTerrain({ source: "terrain", exaggeration: ex });
 }
 
 let lookReady: Promise<boolean> | null = null;
@@ -229,7 +188,7 @@ export function setTerrainOn(map: MlMap, on: boolean, moveCamera = true): void {
   const duration = prefersReducedMotion() ? 0 : 900;
   document.querySelector('[data-toggle="terrain"]')?.setAttribute("aria-pressed", String(on));
   if (on) {
-    map.setTerrain({ source: "terrain", exaggeration: exaggerationFor(map.getZoom()) });
+    map.setTerrain({ source: "terrain", exaggeration: EXAGGERATION_3D });
     if (moveCamera)
       map.easeTo({
         pitch: PITCH_3D,

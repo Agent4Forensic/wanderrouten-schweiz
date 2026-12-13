@@ -195,3 +195,7 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     vollständig, User-Agent bleibt ohne Kontaktangabe.
 78. **Fotos (Nr. 88):** **Vorschaubild 500 px gespeichert, Galerie 250 px** (Standard-Thumbnail-Stufen von Wikimedia, damit der Server
     keine neuen Grössen rechnen muss).
+79. **Zoom (Nr. 89):** **Überhöhung fest 1,0** statt zoomabhängig 2,6 → 1,15. Alternative: fest 1,15 oder 1,5 (Alpen im
+    Überblick plastischer, aber nicht massstabsgetreu).
+80. **Zoom (Nr. 89):** **3D-Gelände nur bis Höhenstufe z12** (keine springenden Gipfel). Alternative: z13 (≈ 13 m,
+    feinere Grate, aber ≈ 11'000 statt ≈ 2'800 Kacheln für die ganze Schweiz vorladen, ≈ 700 MB).

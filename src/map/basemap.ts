@@ -53,8 +53,10 @@ export function createStyle(month = new Date().getMonth() + 1): StyleSpecificati
         attribution: SWISSTOPO_ATTR,
       },
       // Global terrain-RGB (Terrarium encoding), AWS Open Data "Terrain Tiles", native up to z15; used to z14 (finer levels add no real detail for Switzerland, only downloads)
-      // (≈ 3–5 m/px grid; real accuracy depends on Mapzen's source data): zooming in loads finer meshes.
-      terrain: dem(14),
+      // The 3D mesh uses z12 at most (≈ 26 m grid, loaded for the whole country at the first start), so the
+      // heights stay the same from z12 inwards: finer levels used to make peaks jump while zooming
+      // (Jan, 2026-12-13). The fine shading keeps z14.
+      terrain: dem(12),
       // separate source for the hillshade layers (MapLibre advises against sharing it with terrain)
       hillshade: dem(14),
       // selected vector content (water, rail, roads, names), styled in overlays.ts

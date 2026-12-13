@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { EXAGGERATION_3D, exaggerationFor, maxPitchFor } from "../src/map/createMap";
+import { EXAGGERATION_3D, maxPitchFor } from "../src/map/createMap";
+import { createStyle } from "../src/map/basemap";
 
 describe("relief by zoom", () => {
-  it("is strong far out and true to scale close up", () => {
-    expect(exaggerationFor(6.5)).toBe(2.6);
-    expect(exaggerationFor(10)).toBeCloseTo(1.675);
-    expect(exaggerationFor(15)).toBe(EXAGGERATION_3D);
+  it("is true to scale at every zoom", () => {
+    expect(EXAGGERATION_3D).toBe(1);
+  });
+  it("uses one fixed mesh level from z12 inwards", () => {
+    const t = createStyle().sources.terrain as { maxzoom?: number };
+    expect(t.maxzoom).toBe(12);
   });
   it("keeps the view flatter far out", () => {
     expect(maxPitchFor(7)).toBe(50);

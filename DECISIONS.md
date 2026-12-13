@@ -1532,6 +1532,18 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Beschriftungen bei starker Neigung in der Ferne aus); eine eigene Panorama-Berechnung aus Höhenmodell und
       swissNAMES3D (Sichtbarkeit) wäre der nächste Schritt.
 
+89. **Fenster ziehen ohne Flackern, Berghöhe beim Zoomen fest** (Rückmeldung Jan, 2026-12-13).
+    - Fensterrand ziehen: MapLibre setzte bei jeder Grössenänderung die Zeichenfläche zurück; mit 3D-Gelände blieb
+      das Bild kurz leer (WebKitGTK, NVIDIA, X11). Jetzt `trackResize: false` und `src/map/resize.ts`: während des
+      Ziehens wird das letzte Bild per CSS gestreckt, nach 150 ms Stillstand einmal `resize()` und `redraw()`.
+    - Die zoomabhängige Überhöhung (2,6 bei z7 bis 1,15 ab z13, Nr. 58/84) liess die Berge beim Zoomen wachsen und
+      schrumpfen. Jetzt fest **1,0 (massstabsgetreu)** auf allen Zoomstufen; `exaggerationFor` entfällt.
+    - Das 3D-Gelände nutzt das Höhenmodell nur noch bis **z12** (≈ 26 m Raster, beim ersten Start für die ganze
+      Schweiz geladen). Vorher wechselte es bis z14 auf feinere Kacheln, und Gipfel sprangen beim Reinzoomen. Die
+      Schattierung bleibt bei z14. Rauszoomen unter z12 nimmt MapLibre weiterhin gröbere Höhenkacheln (fest im
+      Code: nie feiner als die Geländekachel); die Änderung liegt dort aber unter etwa einem Bildpunkt.
+    - Folge: Nah dran sind Grate etwas weicher als mit z14-Höhen; die Überblickskarte wirkt flacher als vorher.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
