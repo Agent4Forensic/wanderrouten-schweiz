@@ -109,8 +109,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] **Eine taktische Karte statt drei Kartenarten** (2026-12-12, DECISIONS Nr. 78): Umschalter weg; Wanderwegnetz,
       Hütten, Haltestellen, Pässe, Gipfel, Fels, Geröll, Gletscher, Gewässer, Höhenlinien aus swisstopo-Vektorkacheln;
       Luftbild nur noch als Prüfoption unter „Ebenen“; Ebene „Hangneigung über 30°“ (swisstopo).
-  - [ ] Offen: SLF-Lawinenbulletin (Quelle offen nutzbar; Desktop-Host `aws.slf.ch` in `crates/wr-net` freigeben,
-        eigene Anzeige mit Gültigkeit und Volltext-Link).
+  - [x] SLF-Lawinenbulletin als Ebene unter „Taktik“, mit Gültigkeit und Volltext-Link (Nr. 86)
   - [ ] Offen: Sperrungen/Umleitungen (ASTRA, nur WMS/identify; Desktop-Host und kurze Gültigkeit nötig).
   - [ ] Offen: Wegweiser-Standorte – keine offene Vektorquelle gefunden.
 - [x] **Wanderwege auf der taktischen Karte eindeutig lesbar** (Wunsch Jan, 2026-12-12) – für alle Wege, nicht
@@ -130,7 +129,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - Stand (Nr. 78): Kategorie als Farbe, Wegart als Linienart, Belag/Bauwerk/Umgebung/Steigung per Klick umgesetzt.
   - [x] Steigung je Wegstück als Kartenfarbe (Ebene „Steigung der Wege“ unter „Taktik“) und Wegart/Belag/Steigung
         im Planer „Eigene Route“ mit Vorlieben „Hartbelag meiden“ / „Fahrwege meiden“ (Nr. 82)
-  - [ ] Routen-Zeichnung (Nr. 72): Pfad gestrichelt, Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2
+  - [x] Routen-Zeichnung: Pfad gestrichelt, Fahrweg durchgezogen, Strasse hohl – aus Graph Format 2 (Nr. 85)
   - [ ] Wegstücke (Wegart/Belag/Steigung) in gespeicherten eigenen Routen ablegen
   - [ ] Wegart/Belag/Steigung als Band unter dem Höhenprofil des Planers
 - [x] **Fotorealistische Berge und Landschaft ohne Luftbild** (Nr. 84: Bodenfarbe nach Höhe und Monat, Materialien, Licht, Dunst; Standard an)
@@ -185,7 +184,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] **Fotos zu Routen und Gipfeln, Hinspringen und umschauen** (Nr. 88): Wikidata-Bild und Commons-Geosuche,
       nur offene Lizenzen, Urheber sichtbar; 489 von 998 Routen mit Foto
   - [x] Commons-Geosuche für die restlichen 857 Orte nachgeholt (13.12.2026): 564 von 998 Routen mit Foto
-  - [ ] Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung
+  - **Fotosuche zurückgestellt (Jan, 13.12.2026):** keine weiteren Läufe von `pipeline.photos`, kein Ausbau der Fotos;
+    der jetzige Stand (564 Routen mit Foto) bleibt in der App. Frage Kontaktangabe im User-Agent damit hinfällig.
+  - [ ] Zurückgestellt: Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung
   - [ ] Gipfelklick auch im Planer „Eigene Route“
 
 ## Vor dem nächsten Release (v0.6.0)
@@ -195,8 +196,8 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
 - [ ] DECISIONS: Kartenbedienung (Nr. 58 aktualisieren), Zoom-Relief, Seitenleiste, Kachel-Speicher, Planer,
       ÖV-Radius, Saison, Highlights, Vegetation
-- [ ] Push auf github.com/Agent4Forensic/wanderrouten-schweiz, Tag v0.6.0, Release-Bau für macOS, Windows,
-      Linux beobachten
+- [x] Push auf github.com/Agent4Forensic/wanderrouten-schweiz, Tag v0.6.0, Release-Bau für macOS, Windows,
+      Linux beobachten (13.12.2026: CI grün, Release v0.6.0 veröffentlicht)
 - [ ] Nutzungsbedingungen FOSSGIS-Routing (Autoroute) vollständig lesen (Jan):
       https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
 
@@ -214,7 +215,7 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [x] Vorladen in Rust mit Fortschritt (Nr. 83, `crates/wr-net/src/pack.rs`)
   - [x] Phase 4: Offline-Paket Schweiz (Nr. 83)
   - [x] Phase 6: CI mit cargo fmt/clippy/test auf Linux, macOS, Windows (Nr. 87)
-  - [ ] Phase 5: `routes.sqlite`, CI mit `cargo test/clippy` auf allen drei Systemen
+  - [ ] Phase 5: `routes.sqlite` (CI auf allen drei Systemen ist mit Phase 6 erledigt)
 - [ ] Taktische Ansicht (Hangneigung über 30° ✓, Lawinenbulletin SLF ✓ Nr. 86, Sperrungen: Quelle ASTRA gefunden, nicht gebaut) – Recherche in
       docs/research/taktische-karte.md
 - [x] Fussweg Haltestelle → Startpunkt im Tagesplaner (Nr. 77); Zahlen aus echtem Weg über das Wanderwegnetz, sonst

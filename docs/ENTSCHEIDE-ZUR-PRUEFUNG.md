@@ -191,6 +191,7 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     350 neuen Anfragen (Gipfel und Seen zuerst); der Rest ist „nicht geprüft“ (`stats.geo_unchecked`) und wird mit
     `python -m pipeline.photos` (alles im Cache bleibt, nur Neues wird gefragt) nachgeholt. Vorschlag: im User-Agent
     die öffentliche Projekt-URL (`+https://github.com/Agent4Forensic/wanderrouten-schweiz`, wie die Desktop-App)
-    angeben → 200 Anfragen/min erlaubt, Abstand dann 0,5 s.
+    angeben → 200 Anfragen/min erlaubt, Abstand dann 0,5 s. **Jan 13.12.2026: Fotosuche zurückgestellt** – Geosuche ist
+    vollständig, User-Agent bleibt ohne Kontaktangabe.
 78. **Fotos (Nr. 88):** **Vorschaubild 500 px gespeichert, Galerie 250 px** (Standard-Thumbnail-Stufen von Wikimedia, damit der Server
     keine neuen Grössen rechnen muss).
