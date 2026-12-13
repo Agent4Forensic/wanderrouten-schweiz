@@ -25,6 +25,7 @@ import gzip
 import itertools
 import json
 import math
+import re
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -115,6 +116,46 @@ def parse_duration_min(v: str | None) -> float | None:
     else:
         return None
     return round(m, 1) if m > 0 else None
+
+
+# plausible travel speed along the mapped line (horizontal length / OSM duration), m/s: slow chair lifts and
+# rack railways ≈ 1–3, gondolas ≈ 5–6, large cable cars ≈ 10–12; outside this range the value was misread
+SPEED_MIN_MS = 0.5
+SPEED_MAX_MS = 15.0
+
+
+def plausible_duration(raw: str | None, length_m: float) -> float | None:
+    """OSM duration checked against the line length (Jan 2026-12-13: "6:30" for a 1.7-km funicular is
+    6 min 30 s, not 6 h 30). Read as tagged first; if the speed is implausible, read "a:b" as min:s and a
+    plain number as seconds; still implausible (or no length) → None ("nicht erfasst")."""
+    dur = parse_duration_min(raw)
+    if dur is None or length_m <= 0:
+        return None
+
+    def ok(m: float) -> bool:
+        return SPEED_MIN_MS <= length_m / (m * 60) <= SPEED_MAX_MS
+
+    if ok(dur):
+        return dur
+    s = (raw or "").strip()
+    if not s.upper().startswith("PT") and s.count(":") <= 1:
+        alt = round(dur / 60, 1)
+        if alt >= 0.5 and ok(alt):  # no ride shorter than 30 s
+            return alt
+    return None
+
+
+_PTV2_NAME = re.compile(r"^[A-Za-z]{1,5}\s*\d*\s*:\s*(?:[\w.]+\s*:\s*)?(.+)$")
+
+
+def clean_name(name: str | None) -> str | None:
+    """Public-transport route names like "FUN: 2355: Beatenberg => Beatenbucht" → "Beatenberg – Beatenbucht"."""
+    if not name:
+        return name
+    m = _PTV2_NAME.match(name.strip())
+    n = m.group(1) if m else name.strip()
+    n = re.sub(r"\s*(=>|->|<=>|<->|→)\s*", " – ", n)
+    return n or name
 
 
 def _rack(tags: dict[str, str]) -> bool:
@@ -497,11 +538,12 @@ def lift_record(lf: Lift) -> dict[str, Any]:
     for key, src in (("n", "name"), ("op", "operator"), ("ref", "ref"), ("oh", "opening_hours"),
                      ("wd", "wikidata")):
         if t.get(src):
-            put(key, t[src])
+            put(key, clean_name(t[src]) if key == "n" else t[src])
     web = t.get("website") or t.get("url")
     if web and web.startswith(("http://", "https://")):
         put("web", web)
-    dur = parse_duration_min(t.get("duration") or t.get("aerialway:duration"))
+    length = sum(line_length_m(ln) for ln in lf.lines)
+    dur = plausible_duration(t.get("duration") or t.get("aerialway:duration"), length)
     if dur is not None:
         put("dur", dur)
     cap = _num(t.get("aerialway:capacity"))

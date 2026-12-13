@@ -151,7 +151,7 @@ describe("timetable", () => {
           { stop: { departure: null } },
         ],
       }),
-    ).toEqual([{ time: "2026-12-13T08:00:00+0100", line: "PB 1", to: "Berg" }]);
+    ).toEqual([{ time: "2026-12-13T08:00:00+0100", line: "PB 1", to: "Berg", cat: "PB" }]);
   });
 });
 

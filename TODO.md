@@ -12,6 +12,10 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
+- [x] **Bergbahn-Info als Sprechblase** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 98): an Tal-/Bergstation,
+      mitlaufend, verschiebbar und gespeichert; nur Name, Von/Bis, Höhendifferenz, Fahrzeit (geprüft), Betrieb jetzt.
+- [ ] **Keine Bäume im Wasser und in Gebäuden** (Wunsch Jan, 2026-12-13): Bäume enden genau an der Grünfläche –
+      an Agent „Laubbäume, Fernwald, Fels“ übergeben.
 - [x] **Routenplaner neu, einfacher** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 93): Start, Ziel, Zwischenpunkte setzen; Abschnitte
       „von Station X bis Station Y mit der Bahn“; Varianten vergleichen (alles zu Fuss / hinauf mit Bahn /
       hinunter mit Bahn / beides); ganzer Tag mit Anreise (Auto: im Tal parken, Bahn hinauf, zurück zum

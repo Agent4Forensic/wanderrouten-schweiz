@@ -151,3 +151,112 @@
     color: var(--c-link);
   }
 }
+
+/* Info bubble anchored at the valley/top station (map/liftbubble.ts), draggable */
+.lift-bubble {
+  width: 250px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2);
+  background: color-mix(in srgb, var(--stone-50) 94%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--stone-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  color: var(--stone-900);
+  cursor: grab;
+  user-select: none;
+}
+.lift-bubble:active {
+  cursor: grabbing;
+}
+.lift-bubble p {
+  margin: 0;
+}
+.lift-bubble-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.lift-bubble-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--stone-500);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lift-bubble-close:hover,
+.lift-bubble-close:focus-visible {
+  background: var(--stone-100);
+  color: var(--stone-900);
+}
+.lift-status {
+  margin-top: var(--sp-2) !important;
+  padding: 3px var(--sp-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: var(--stone-100);
+  color: var(--stone-700);
+}
+.lift-status-wait,
+.lift-status-unknown {
+  font-weight: 400;
+  font-style: italic;
+}
+.lift-status-running {
+  background: #e3efe1;
+  color: #2f5a2a;
+}
+.lift-status-later {
+  background: #f3ecd8;
+  color: #6a5320;
+}
+.lift-status-notToday,
+.lift-status-none {
+  background: #ecebe6;
+  color: #55534c;
+}
+.lift-bubble-lead {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.lift-bubble-lead line {
+  stroke: var(--stone-900);
+  stroke-width: 1.5;
+  stroke-opacity: 0.8;
+}
+.lift-bubble-lead line.halo {
+  stroke: var(--stone-50);
+  stroke-width: 4;
+  stroke-opacity: 0.85;
+}
+.lift-bubble-lead circle {
+  fill: var(--stone-50);
+  stroke: var(--stone-900);
+  stroke-width: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  .lift-status-running {
+    background: #23361f;
+    color: #bfe0b8;
+  }
+  .lift-status-later {
+    background: #3a3220;
+    color: #e8d6a6;
+  }
+  .lift-status-notToday,
+  .lift-status-none {
+    background: #2c2b27;
+    color: #c9c7bf;
+  }
+}

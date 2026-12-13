@@ -200,3 +200,32 @@ def test_real_file():
             assert ("z" in s) == ("zs" in s)
             if "z" in s:
                 assert 190 < s["z"] < 4500
+
+
+@pytest.mark.parametrize(
+    ("raw", "length", "minutes"),
+    [
+        ("06:30", 1678, 6.5),  # Beatenbucht–Beatenberg: min:s, not 6 h 30
+        ("210", 418, 3.5),  # plain seconds on a short chair lift
+        ("8", 2300, 8),  # as tagged
+        ("00:08", 2300, 8),
+        ("15", 32, None),  # mapped line far too short: no believable value
+        ("PT500M", 900, None),
+    ],
+)
+def test_plausible_duration(raw, length, minutes):
+    assert lifts.plausible_duration(raw, length) == minutes
+
+
+@pytest.mark.parametrize(
+    ("name", "clean"),
+    [
+        ("FUN: 2355: Beatenberg => Beatenbucht", "Beatenberg – Beatenbucht"),
+        ("Luftseilbahn Beatenberg-Niederhorn", "Luftseilbahn Beatenberg-Niederhorn"),
+        ("Firstbahn", "Firstbahn"),
+        ("FUN 2225: Sierre/Siders => Crans-Montana", "Sierre/Siders – Crans-Montana"),
+        ("RE42: Zermatt => Fiesch", "Zermatt – Fiesch"),
+    ],
+)
+def test_clean_name(name, clean):
+    assert lifts.clean_name(name) == clean

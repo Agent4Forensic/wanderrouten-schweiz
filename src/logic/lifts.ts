@@ -6,6 +6,7 @@
  * give stays empty and is shown as "ungeprüft" / "nicht erfasst".
  */
 import type { Route } from "../types";
+import { fmtMin, outOfSeason, parseOpeningHours, spansOn, spansText } from "./openinghours";
 
 export type LiftKind =
   "cable_car" | "gondola" | "chair_lift" | "mixed_lift" | "funitel" | "funicular" | "rack";
@@ -298,7 +299,8 @@ export function liftFacts(r: LiftRecord): Fact[] {
     isAerial(r.k) ? "Länge (horizontal)" : "Streckenlänge",
     r.len >= 1000 ? `${nf1.format(r.len / 1000)} km` : `${nf0.format(r.len)} m`,
   );
-  add("Fahrzeit", r.dur != null ? `${nf1.format(r.dur)} min` : null, "nicht erfasst");
+  const dur = plausibleDur(r);
+  add("Fahrzeit", dur != null ? `${nf1.format(dur)} min` : null, "nicht erfasst");
   if (isAerial(r.k)) {
     add("Kapazität", r.cap != null ? `${nf0.format(r.cap)} Personen pro Stunde` : null);
     add("Plätze pro Kabine/Sessel", r.occ != null ? nf0.format(r.occ) : null);
@@ -350,6 +352,8 @@ export interface Departure {
   time: string; // ISO
   line: string;
   to: string;
+  /** timetable category (FUN, PB, GB, SL, LB, CC, R …) */
+  cat?: string;
 }
 
 interface ApiBoardEntry {
@@ -368,7 +372,101 @@ export function parseDepartures(j: { stationboard?: ApiBoardEntry[] } | null): D
       time: t,
       line: [e.category, e.number].filter(Boolean).join(" ").trim(),
       to: e.to ?? "",
+      ...(e.category ? { cat: e.category } : {}),
     });
   }
   return out;
+}
+
+// ------------------------------------------------------------------------------------------
+// operating status for the info bubble (Jan 2026-12-13: "intelligent, ob die Bahn aktiv ist")
+// ------------------------------------------------------------------------------------------
+
+/** Timetable categories of mountain transport (opentransportdata / HAFAS), by lift kind. */
+const CABLE_CATS = new Set(["FUN", "PB", "GB", "SL", "LB", "SB", "ASC", "CC", "BAV", "TRO"]);
+
+/** stationboard of one stop, only the means of transport of this lift */
+export function stationboardLiftUrl(stopId: string, k: LiftKind, limit = 20): string {
+  const tr = k === "rack" ? "train" : "cableway";
+  return `${TRANSPORT_API}/stationboard?id=${encodeURIComponent(stopId)}&limit=${limit}&transportations[]=${tr}`;
+}
+
+/** Departures that belong to a lift of kind `k` (a rack railway runs as a train, the rest as cableway). */
+export function liftDepartures(deps: Departure[], k: LiftKind): Departure[] {
+  if (k === "rack") return deps;
+  return deps.filter((d) => !d.cat || CABLE_CATS.has(d.cat.toUpperCase()));
+}
+
+export type LiftStatusKind = "running" | "later" | "notToday" | "none" | "hours" | "unknown";
+
+export interface LiftStatus {
+  kind: LiftStatusKind;
+  /** one short line, e.g. "In Betrieb – nächste Fahrt 14:20" */
+  text: string;
+  /** source in words, e.g. "Fahrplan" */
+  source: string;
+}
+
+const hhmm = (d: Date): string =>
+  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+const isoDate = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const parseApiTime = (t: string): Date => new Date(t.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+
+/**
+ * Status from the next departures of the lift (timetable): running = a ride within 60 min, later = a
+ * ride later today, notToday = the next ride is on another day, none = no ride in the answer.
+ */
+export function statusFromDepartures(deps: Departure[], now: Date): LiftStatus {
+  const next = deps
+    .map((d) => parseApiTime(d.time))
+    .filter((t) => !Number.isNaN(t.getTime()) && t.getTime() >= now.getTime() - 60_000)
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const source = "Fahrplan";
+  if (!next)
+    return { kind: "none", text: "Keine Fahrten im Fahrplan – vermutlich ausser Betrieb", source };
+  if (isoDate(next) !== isoDate(now)) {
+    const day = next.toLocaleDateString("de-CH", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+    return {
+      kind: "notToday",
+      text: `Heute keine Fahrten mehr – nächste ${day}, ${hhmm(next)}`,
+      source,
+    };
+  }
+  if (next.getTime() - now.getTime() <= 60 * 60_000)
+    return { kind: "running", text: `In Betrieb – nächste Fahrt ${hhmm(next)}`, source };
+  return { kind: "later", text: `Heute ab ${hhmm(next)}`, source };
+}
+
+/** Status from OSM opening_hours (when no timetable stop is known). */
+export function statusFromHours(oh: string | undefined, now: Date): LiftStatus | null {
+  const p = parseOpeningHours(oh);
+  if (!p) return null;
+  const iso = isoDate(now);
+  const min = now.getHours() * 60 + now.getMinutes();
+  const source = "Betriebszeiten laut OpenStreetMap";
+  if (outOfSeason(p, iso)) return { kind: "notToday", text: "Ausserhalb der Saison", source };
+  const sp = spansOn(p, iso);
+  if (!sp.length) return { kind: "notToday", text: "Heute geschlossen", source };
+  const cur = sp.find((s) => s.from <= min && min < s.to);
+  if (cur) return { kind: "running", text: `In Betrieb bis ${fmtMin(cur.to)}`, source };
+  const later = sp.find((s) => s.from > min);
+  if (later) return { kind: "later", text: `Heute ${spansText(sp)}`, source };
+  return { kind: "notToday", text: `Heute geschlossen (war ${spansText(sp)})`, source };
+}
+
+/**
+ * Travel time shown only if it fits the line (speed 0.5–15 m/s, like pipeline/lifts.py); otherwise
+ * null ("nicht erfasst") – Jan 2026-12-13: a wrong travel time is worse than none.
+ */
+export function plausibleDur(r: Pick<LiftRecord, "dur" | "len">): number | null {
+  if (r.dur == null || !(r.dur > 0) || !(r.len > 0)) return null;
+  const v = r.len / (r.dur * 60);
+  return v >= 0.5 && v <= 15 ? r.dur : null;
 }

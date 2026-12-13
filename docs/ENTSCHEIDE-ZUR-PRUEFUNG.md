@@ -370,3 +370,11 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     angelegt; das Paket auf Jans Rechner direkt in den App-Ordner gelegt (`~/.local/share/ch.wanderrouten.app/veg.mbtiles`).
     Alternativen: Repository öffentlich machen; Paket auf einem anderen offenen Speicherort ablegen; nur „Datei
     wählen …“ anbieten. Folge: Bis zur Entscheidung zeigt die App anderen „noch nicht veröffentlicht“.
+
+136. **Bergbahn-Sprechblase (Nr. 98):** Die Sprechblase wechselt nach jeder Kartenbewegung zur Station, die näher an
+    der Bildmitte liegt (Tal oder Berg). Alternative: immer an der angeklickten Station bleiben.
+137. **Bergbahn-Sprechblase (Nr. 98):** „In Betrieb“ heisst: laut Fahrplan fährt innert 60 Minuten eine Bahn. Der
+    Fahrplan kennt keine Revisionen ausserhalb der Fahrplandaten; Quelle steht im Tooltip. Alternative: Schwelle 30 min.
+138. **Bergbahn-Fahrzeiten (Nr. 98):** Unplausible OSM-Fahrzeiten werden umgedeutet (min:s bzw. Sekunden) oder
+    weggelassen, Grenze 0,5–15 m/s entlang der gezeichneten Linie. Die korrigierten Werte gehen nicht an OSM zurück.
+    Alternative: falsche Werte an OSM melden/korrigieren (Jan als OSM-Nutzer).

@@ -27,7 +27,8 @@ import {
 import { getState, routeById, subscribe } from "../state/store";
 import { ownMode } from "../ownroute/mode";
 import { prefersReducedMotion } from "./createMap";
-import { liftLegendHtml, liftPopupContent } from "../ui/lifts";
+import { liftLegendHtml } from "../ui/lifts";
+import { closeLiftBubble, openLiftBubble } from "./liftbubble";
 import { stopHitAt } from "./stops";
 
 export const LIFT_ZOOM = { lines: 10, stations: 11.5, pylons: 14, labels: 12, cable3d: 10.5 };
@@ -53,7 +54,6 @@ export const LIFT_LAYERS = [
 let mapRef: MlMap | null = null;
 let data: LiftsData | null = null;
 let index: LiftIndex | null = null;
-let popup: maplibregl.Popup | null = null;
 let cable: CableLayer | null = null;
 let hlIds: string[] = [];
 let visible = true;
@@ -265,7 +265,7 @@ export function setLiftsVisible(map: MlMap, on: boolean): void {
   visible = on;
   for (const id of LIFT_LAYERS)
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-  if (!on) popup?.remove();
+  if (!on) closeLiftBubble();
 }
 
 function applyRouteHighlight(): void {
@@ -343,24 +343,11 @@ function wire(map: MlMap): void {
   });
 }
 
-function openPopup(id: string, si: number | null, at: maplibregl.LngLat): void {
+function openPopup(id: string, si: number | null, _at: maplibregl.LngLat): void {
   const map = mapRef;
   const rec = index?.byId.get(id);
   if (!map || !rec || !data) return;
-  popup?.remove();
-  popup = new maplibregl.Popup({
-    maxWidth: "320px",
-    offset: 10,
-    focusAfterOpen: false,
-    className: "lift-popup-wrap",
-  })
-    .setLngLat(at)
-    .setDOMContent(liftPopupContent(rec, si, data))
-    .addTo(map);
-  popup
-    .getElement()
-    .querySelector(".maplibregl-popup-close-button")
-    ?.setAttribute("aria-label", "Info schliessen");
+  openLiftBubble(map, rec, si);
 }
 
 /** "Auf Karte zeigen" from the route detail: fly to the station and open the info window. */

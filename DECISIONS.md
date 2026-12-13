@@ -1844,6 +1844,25 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Übersicht mit Legende, Ebenen-Panel, Saison Juli → ausgeblendet. **Nicht geprüft:** Desktop-App (Tauri),
       Handy-Ansicht, Dunkelmodus, Leistung auf echter GPU.
 
+98. **Bergbahn-Info als Sprechblase an der Station; Fahrzeiten geprüft; Betrieb jetzt** (Rückmeldung Jan,
+    2026-12-13: nur Name, von wo bis wo, Höhendifferenz, Fahrzeit; Fahrzeit war falsch; OSM-Quelle und
+    Abfahrts-Knöpfe raus; Betrieb „intelligent“; Overlay an Tal-/Bergstation, mitlaufend, verschiebbar, gespeichert).
+    - **Fahrzeit:** 50 von 499 OSM-Fahrzeiten waren unplausibel (z. B. Beatenbucht–Beatenberg „06:30“ als 6 h 30
+      statt 6 min 30 s gelesen). `pipeline/lifts.py` prüft jetzt die Geschwindigkeit entlang der Linie (0,5–15 m/s);
+      passt sie nicht, wird „a:b“ als Minuten:Sekunden bzw. eine Zahl als Sekunden gelesen; passt es dann noch nicht,
+      steht „nicht erfasst“ (49 korrigiert, 1 entfernt). Dieselbe Prüfung im Frontend (`plausibleDur`).
+    - **Namen:** Fahrplan-Namen wie „FUN: 2355: Beatenberg => Beatenbucht“ → „Beatenberg – Beatenbucht“ (40 Bahnen).
+    - **Sprechblase** (`src/map/liftbubble.ts`): Karten-Marker neben der Station mit dünner Linie zur Station; folgt
+      Verschieben, Drehen, Neigen; bleibt aufrecht lesbar; hängt nach jeder Bewegung an der Station (Tal oder Berg),
+      die näher an der Bildmitte liegt; ziehbar, Ort je Bahn und Station in `localStorage` (`wr.liftBubble.v1`).
+      Schliessen mit × oder Esc. Inhalt: Art, Name, Von, Bis (mit Höhe), Höhendifferenz, Fahrzeit, Betrieb.
+    - **Betrieb:** Fahrplan der Tal- (sonst Berg-)Station über transport.opendata.ch, nur Seilbahn-/Standseilbahn-
+      Kategorien (Zahnradbahn: Zug) – „In Betrieb – nächste Fahrt hh:mm“ (≤ 60 min), „Heute ab hh:mm“, „Heute keine
+      Fahrten mehr – nächste …“, „Keine Fahrten im Fahrplan – vermutlich ausser Betrieb“. Ohne Haltestelle oder offline:
+      OSM-Betriebszeiten („In Betrieb bis …“, „Ausserhalb der Saison“); sonst „Betrieb ungeprüft“. Quelle als Tooltip.
+    - Entfernt aus dem Fenster: Betreiber, Länge, Kapazität, Plätze, Links „Website“/„auf OpenStreetMap“, Quellenblock,
+      Abfahrts-Knöpfe. Die OSM-Nennung bleibt in der Karten-Attribution (Lizenz ODbL).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

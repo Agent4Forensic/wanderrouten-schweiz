@@ -5,27 +5,27 @@
 import { cachedJson, DAY, HOUR } from "../data/apicache";
 import {
   LIFT_KIND_LABEL,
-  liftFacts,
   liftName,
   liftsForRoute,
+  liftDepartures,
   locationsUrl,
   parseDepartures,
+  plausibleDur,
+  stationboardLiftUrl,
+  statusFromDepartures,
+  statusFromHours,
+  type LiftStatus,
   pickStop,
-  stationboardUrl,
   stationName,
   valleyTop,
   ROUTE_LIFT_RADIUS_M,
-  STOP_MATCH_M,
   type ApiLocation,
   type LiftRecord,
-  type LiftsData,
-  type LiftStation,
   type NearLift,
 } from "../logic/lifts";
 import type { Route } from "../types";
 import { liftIndex, showLift } from "../map/lifts";
 import { loadLifts } from "../data/load";
-import { safeUrl } from "./sources";
 
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 
@@ -40,125 +40,88 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-function extA(href: string, text: string): HTMLAnchorElement {
-  const a = el("a", undefined, text);
-  a.href = href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  return a;
-}
+const nf1 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
 
-/** Info window for a lift; `si` = clicked station (shown first in the timetable buttons). */
-export function liftPopupContent(r: LiftRecord, si: number | null, d: LiftsData): HTMLElement {
-  const root = el("div", "lift-popup");
-  const kind = el("p", "lift-popup-kind", LIFT_KIND_LABEL[r.k]);
-  const name = el("p", "lift-popup-name", liftName(r));
-  root.append(kind, name);
-  if (si != null && r.st[si]) {
-    root.append(el("p", "lift-popup-at", `Station: ${stationName(r.st[si])}`));
-  }
+/**
+ * Info bubble of a lift (Jan 2026-12-13): only name, from valley to top station, height difference,
+ * travel time (checked against the line) and whether it runs now – no source block, no timetable
+ * buttons (the map attribution names OpenStreetMap). `onClose` closes the bubble.
+ */
+export function liftBubbleContent(r: LiftRecord, onClose: () => void): HTMLElement {
+  const root = el("div", "lift-bubble-body");
+  const head = el("div", "lift-bubble-head");
+  const titles = el("div");
+  titles.append(
+    el("p", "lift-popup-kind", LIFT_KIND_LABEL[r.k]),
+    el("p", "lift-popup-name", liftName(r)),
+  );
+  const close = el("button", "lift-bubble-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Info schliessen");
+  close.addEventListener("click", onClose);
+  head.append(titles, close);
+  root.append(head);
+
+  const vt = valleyTop(r);
   const dl = el("dl", "lift-facts");
-  for (const f of liftFacts(r)) {
-    const row = el("div");
-    row.append(el("dt", undefined, f.label), el("dd", f.unknown ? "muted" : undefined, f.value));
-    dl.append(row);
+  const row = (label: string, value: string, muted = false) => {
+    const d = el("div");
+    d.append(el("dt", undefined, label), el("dd", muted ? "muted" : undefined, value));
+    dl.append(d);
+  };
+  if (vt) {
+    row("Von", `${stationName(vt.valley)} · ${nf0.format(vt.valley.z!)} m`);
+    row("Bis", `${stationName(vt.top)} · ${nf0.format(vt.top.z!)} m`);
+    row("Höhendifferenz", `${nf0.format(vt.rise)} m`);
+  } else if (r.st.length >= 2) {
+    row("Von", stationName(r.st[0]));
+    row("Bis", stationName(r.st[r.st.length - 1]));
   }
+  const dur = plausibleDur(r);
+  row("Fahrzeit", dur != null ? `${nf1.format(dur)} min` : "nicht erfasst", dur == null);
   root.append(dl);
 
-  // timetable: on request only (one query to transport.opendata.ch per station)
-  const tt = el("div", "lift-timetable");
-  const vt = valleyTop(r);
-  const order: LiftStation[] = [];
-  if (si != null && r.st[si]) order.push(r.st[si]);
-  for (const s of vt ? [vt.valley, vt.top] : r.st) if (!order.includes(s)) order.push(s);
-  const btns = el("div", "lift-tt-buttons");
-  for (const s of order.slice(0, 3)) {
-    const b = el("button", "btn btn-small", `Abfahrten ${stationName(s)}`);
-    b.type = "button";
-    b.addEventListener("click", () => void showDepartures(s, out, b));
-    btns.append(b);
-  }
-  const out = el("div", "lift-tt-out");
-  out.setAttribute("aria-live", "polite");
-  tt.append(btns, out);
-  root.append(tt);
-
-  const links = el("p", "lift-popup-links");
-  const web = safeUrl(r.web);
-  if (web) links.append(extA(web, "Website"));
-  links.append(extA(`https://www.openstreetmap.org/${r.osm}`, "auf OpenStreetMap"));
-  root.append(links);
-  root.append(
-    el(
-      "p",
-      "lift-popup-src",
-      `Quelle: OpenStreetMap-Mitwirkende (ODbL), Stand ${d.source.osm_date?.slice(0, 10) ?? "unbekannt"}. Betriebszeiten und Saison vor der Fahrt beim Betreiber prüfen.`,
-    ),
-  );
+  const status = el("p", "lift-status lift-status-wait", "Betrieb wird geprüft …");
+  status.setAttribute("aria-live", "polite");
+  root.append(status);
+  void liftStatus(r).then((st) => {
+    status.className = `lift-status lift-status-${st.kind}`;
+    status.textContent = st.text;
+    status.title = `Quelle: ${st.source}`;
+  });
   return root;
 }
 
-async function showDepartures(
-  s: LiftStation,
-  out: HTMLElement,
-  btn: HTMLButtonElement,
-): Promise<void> {
-  btn.disabled = true;
-  out.textContent = "Fahrplan wird geladen …";
-  try {
-    const loc = await cachedJson<{ stations?: ApiLocation[] }>(locationsUrl(s), {
-      ttlMs: 30 * DAY,
-    });
-    const stop = pickStop(s, loc.data.stations);
-    if (!stop) {
-      out.textContent = `Keine Fahrplan-Haltestelle bis ${STOP_MATCH_M} m von dieser Station gefunden (transport.opendata.ch).`;
-      return;
+/** Whether the lift runs: timetable of its valley (or first) station, else OSM hours, else unknown. */
+async function liftStatus(r: LiftRecord): Promise<LiftStatus> {
+  const now = new Date();
+  const vt = valleyTop(r);
+  const stations = vt ? [vt.valley, vt.top] : r.st.slice(0, 2);
+  for (const s of stations) {
+    try {
+      const loc = await cachedJson<{ stations?: ApiLocation[] }>(locationsUrl(s), {
+        ttlMs: 30 * DAY,
+      });
+      const stop = pickStop(s, loc.data.stations);
+      if (!stop) continue;
+      const board = await cachedJson<Parameters<typeof parseDepartures>[0]>(
+        stationboardLiftUrl(stop.id, r.k),
+        { ttlMs: HOUR / 4 },
+      );
+      return statusFromDepartures(liftDepartures(parseDepartures(board.data), r.k), now);
+    } catch {
+      break; // offline: fall back to the opening hours
     }
-    const board = await cachedJson<Parameters<typeof parseDepartures>[0]>(
-      stationboardUrl(stop.id),
-      { ttlMs: HOUR / 4 },
-    );
-    const deps = parseDepartures(board.data);
-    out.replaceChildren();
-    out.append(
-      el(
-        "p",
-        "lift-tt-head",
-        `${stop.name} (${nf0.format(Math.max(10, Math.round(stop.distM / 10) * 10))} m von der Station)`,
-      ),
-    );
-    if (!deps.length) {
-      out.append(el("p", "muted", "Keine Abfahrten im Fahrplan gefunden (z. B. ausser Betrieb)."));
-    } else {
-      const ul = el("ul", "lift-tt-list");
-      for (const dp of deps) {
-        const t = new Date(dp.time.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
-        const time = Number.isNaN(t.getTime())
-          ? dp.time
-          : t.toLocaleString("de-CH", {
-              weekday: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-        ul.append(el("li", undefined, `${time} · ${dp.line || "Fahrt"} → ${dp.to}`));
-      }
-      out.append(ul);
-    }
-    out.append(
-      el(
-        "p",
-        "lift-popup-src",
-        `Fahrplan: transport.opendata.ch${board.stale ? " (gespeicherte Antwort, evtl. veraltet)" : ""}.`,
-      ),
-    );
-  } catch {
-    out.textContent = "Fahrplan nicht erreichbar.";
-  } finally {
-    btn.disabled = false;
   }
+  return (
+    statusFromHours(r.oh, now) ?? {
+      kind: "unknown",
+      text: "Betrieb ungeprüft – kein Fahrplan und keine Betriebszeiten erfasst",
+      source: "keine",
+    }
+  );
 }
 
-/** Legend block (appended to the map legend). */
 export function liftLegendHtml(fromZoom: number): string {
   return `<div class="legend-lifts">
     <p class="legend-head" id="legend-lifts">Bergbahnen (ab Zoom ${fromZoom}, OSM)</p>
