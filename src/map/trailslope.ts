@@ -14,7 +14,7 @@
  */
 import type { Map as MlMap, GeoJSONSource, LayerSpecification } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString } from "geojson";
-import { QUANT, type GraphEdge } from "../ownroute/graphcodec";
+import { CAT_MASK, CAT_UNSIGNED, QUANT, type GraphEdge } from "../ownroute/graphcodec";
 import { GRADE_COLOR, GRADE_LABEL, GRADE_RANGE, gradeRuns } from "../ownroute/ways";
 import { loadGraphTile } from "./tactical";
 
@@ -195,6 +195,8 @@ export function attachTrailSlope(
       for (const e of edges) {
         if (seen.has(e.id)) continue;
         seen.add(e.id);
+        // only the signed network: unsigned OSM paths have coarse DEM heights (Nr. 101)
+        if ((e.attr & CAT_MASK) === CAT_UNSIGNED) continue;
         let f = byEdge.get(e.id);
         if (!f) {
           f = edgeSlopeFeatures(e);

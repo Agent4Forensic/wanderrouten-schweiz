@@ -135,7 +135,10 @@ def test_built_network_size_and_topology():
     sizes = sorted(idx["tiles"].values())
     assert sizes[len(sizes) // 2] < 300e3 and sizes[-1] < 600e3
     assert idx["largest_component_share"] > 0.99
-    assert 50_000 < sum(idx["km"].values()) < 80_000  # Swiss hiking network ≈ 65'000 km
+    signed = sum(v for k, v in idx["km"].items() if k != "nicht_signalisiert")
+    assert 50_000 < signed < 80_000  # Swiss hiking network ≈ 65'000 km
+    # unsigned OSM paths linked to the network (DECISIONS Nr. 101); 0 when built with --no-wild
+    assert idx["km"].get("nicht_signalisiert", 0) < 150_000
 
 
 # ---------------------------------------------------------------- format 2 (DECISIONS.md 82)

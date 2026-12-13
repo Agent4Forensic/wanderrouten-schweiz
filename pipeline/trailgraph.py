@@ -1,7 +1,10 @@
 """Routable graph of the official Swiss hiking network (swissTLM3D Wanderwege) for "Eigene Route".
 
-The app plans own routes only on this graph (DECISIONS.md 70): every edge is a real, signposted
-swissTLM3D line, nothing is guessed, no straight connectors. Steps:
+The app plans own routes only on this graph (DECISIONS.md 70): every edge is a real, mapped line,
+nothing is guessed, no straight connectors. Since DECISIONS.md 101 the graph also holds the paths
+**outside** the signed network from OpenStreetMap (category 3 "nicht signalisiert", ``wildpaths.py``,
+heights from a DEM, ends tied onto the signed lines by ``tie_pieces``); ``--no-wild`` builds the
+signed network alone. Steps:
 
 1. **Read** the GeoPackage (already downloaded and SHA-256-checked by ``trail_network.fetch``) with
    its **3D coordinates**: swissTLM3D lines carry a height per vertex (from the swisstopo height
@@ -277,18 +280,23 @@ def _proj(px: float, py: float, a: Pt3, b: Pt3) -> tuple[float, float]:
 
 
 def split_t_junctions(
-    lines: list[Line], roots: list[int], tol: float = SNAP_M, dz: float = SNAP_DZ_M
+    lines: list[Line],
+    roots: list[int],
+    tol: float = SNAP_M,
+    dz: float = SNAP_DZ_M,
+    tie_ends: set[int] | frozenset[int] = frozenset(),
 ) -> tuple[list[Line], int]:
     """Dangling ends (cluster of size 1) lying on the interior of another line: split that line at
-    the touching point (the inserted vertex takes the end's exact coordinates). Returns the new
-    line list and the number of splits."""
+    the touching point (the inserted vertex takes the end's exact coordinates). Ends listed in
+    ``tie_ends`` (unsigned paths tied onto a signed line, DECISIONS.md 101) split the line even when
+    several of them meet at that point. Returns the new line list and the number of splits."""
     size: dict[int, int] = {}
     for r in roots:
         size[r] = size.get(r, 0) + 1
     cell = 10.0
     dangling: dict[tuple[int, int], list[int]] = {}
     for e, r in enumerate(roots):
-        if size[r] == 1:
+        if size[r] == 1 or e in tie_ends:
             x, y, _ = _end(lines[e >> 1], e & 1)
             dangling.setdefault((math.floor(x / cell), math.floor(y / cell)), []).append(e)
     # line index → list of (vertex index, t, point)
@@ -350,6 +358,87 @@ def split_t_junctions(
     return out, n_split
 
 
+TIE_MAX_M = 15.0  # an unsigned path end is tied onto a signed line at most this far away
+TIE_FADE_M = 150.0  # DEM → swissTLM3D height offset at a tie fades out over this distance
+
+
+def tie_pieces(lines: list[Line], pieces: Sequence, max_m: float = TIE_MAX_M) -> tuple[set[int], dict]:
+    """Append unsigned path pieces (``wildpaths.GraphPiece``) to ``lines``. A piece end flagged
+    ``tie_a`` / ``tie_b`` is moved onto the nearest signed line (exact point and swissTLM3D height),
+    so ``split_t_junctions`` connects it; the DEM heights of the piece are shifted by the height
+    difference at the tie, fading out over ``TIE_FADE_M`` (no step at the junction). Returns the end
+    indices (2 * line + side) of the tied ends and statistics."""
+    cell = 20.0
+    want: set[tuple[int, int]] = set()
+    for pc in pieces:
+        for flag, q in ((pc.tie_a, pc.pts[0]), (pc.tie_b, pc.pts[-1])):
+            if flag:
+                cx, cy = math.floor(q[0] / cell), math.floor(q[1] / cell)
+                for gx in (cx - 1, cx, cx + 1):
+                    for gy in (cy - 1, cy, cy + 1):
+                        want.add((gx, gy))
+    grid: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    n_signed = len(lines)
+    for li in range(n_signed):
+        pts = lines[li].pts
+        for vi in range(len(pts) - 1):
+            a, b = pts[vi], pts[vi + 1]
+            for gx in range(math.floor(min(a[0], b[0]) / cell), math.floor(max(a[0], b[0]) / cell) + 1):
+                for gy in range(math.floor(min(a[1], b[1]) / cell),
+                                math.floor(max(a[1], b[1]) / cell) + 1):
+                    if (gx, gy) in want:
+                        grid.setdefault((gx, gy), []).append((li, vi))
+
+    def snap(q: Pt3) -> Pt3 | None:
+        cx, cy = math.floor(q[0] / cell), math.floor(q[1] / cell)
+        best: tuple[float, Pt3] | None = None
+        for gx in (cx - 1, cx, cx + 1):
+            for gy in (cy - 1, cy, cy + 1):
+                for li, vi in grid.get((gx, gy), ()):
+                    a, b = lines[li].pts[vi], lines[li].pts[vi + 1]
+                    d2, t = _proj(q[0], q[1], a, b)
+                    if d2 <= max_m * max_m and (best is None or d2 < best[0]):
+                        best = (d2, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]),
+                                     a[2] + t * (b[2] - a[2])))
+        return None if best is None else best[1]
+
+    tie_ends: set[int] = set()
+    stats = {"pieces": len(pieces), "tied": 0, "tie_missed": 0}
+    for pc in pieces:
+        pts = list(pc.pts)
+        cum = [0.0]
+        for a, b in itertools.pairwise(pts):
+            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        total = cum[-1] or 1.0
+        offs = [0.0, 0.0]
+        li = len(lines)
+        for side, flag in ((0, pc.tie_a), (1, pc.tie_b)):
+            if not flag:
+                continue
+            i = 0 if side == 0 else len(pts) - 1
+            p = snap(pts[i])
+            if p is None:
+                stats["tie_missed"] += 1
+                continue
+            offs[side] = p[2] - pts[i][2]
+            pts[i] = p
+            tie_ends.add(2 * li + side)
+            stats["tied"] += 1
+        if offs[0] or offs[1]:
+            for i in range(1, len(pts) - 1):
+                da, db = cum[i], total - cum[i]
+                w0 = max(0.0, 1 - da / TIE_FADE_M) if offs[0] else 0.0
+                w1 = max(0.0, 1 - db / TIE_FADE_M) if offs[1] else 0.0
+                x, y, z = pts[i]
+                pts[i] = (x, y, z + offs[0] * w0 + offs[1] * w1)
+        pts = [q for i, q in enumerate(pts) if i == 0 or q[:2] != pts[i - 1][:2]]
+        if len(pts) >= 2:
+            lines.append(Line(pts, pc.attr, pc.kind))
+        else:
+            tie_ends.difference_update({2 * li, 2 * li + 1})
+    return tie_ends, stats
+
+
 # ---------------------------------------------------------------- graph
 
 
@@ -380,11 +469,16 @@ class Graph:
     stats: dict
 
 
-def build_graph(lines: Sequence[Line], tol: float = SNAP_M, dz: float = SNAP_DZ_M) -> Graph:
+def build_graph(
+    lines: Sequence[Line],
+    tol: float = SNAP_M,
+    dz: float = SNAP_DZ_M,
+    tie_ends: set[int] | frozenset[int] = frozenset(),
+) -> Graph:
     """Nodes from clustered line ends (with T-junction splits), edges merged through degree-2
     nodes with the same attributes."""
     roots, st1 = cluster_ends(lines, tol, dz)
-    lines2, n_split = split_t_junctions(list(lines), roots, tol, dz)
+    lines2, n_split = split_t_junctions(list(lines), roots, tol, dz, tie_ends)
     if n_split:
         roots, st1 = cluster_ends(lines2, tol, dz)
     lines = lines2
@@ -916,17 +1010,60 @@ class SegmentIndex:
 # ---------------------------------------------------------------- main
 
 
-def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True) -> dict:
+def build(
+    out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True, wild: bool = True
+) -> dict:
     t0 = time.time()
     meta = fetch(tlm_dir)
     lines, rstats = read_lines(tlm_dir / meta["gpkg"])
     nv = sum(len(ln.pts) for ln in lines)
     _log(f"  gelesen: {len(lines)} Linien, {nv} Punkte, {rstats} ({time.time() - t0:.0f}s)")
-    graph = build_graph(lines)
+    tie_ends: set[int] = set()
+    wild_info: dict | None = None
+    if wild:
+        # unsigned paths from OSM (DECISIONS.md 101): category 3, tied onto the signed lines
+        from . import wildpaths as wp
+        from .osm_extract import pbf_checksum, pbf_timestamp
+
+        pieces, wstats = wp.cached_graph_pieces(pbf_checksum(), wp.network_near())
+        tie_ends, tstats = tie_pieces(lines, pieces)
+        del pieces
+        wild_info = {
+            "name": "OpenStreetMap (Geofabrik-Auszug Schweiz)",
+            "osm_timestamp": pbf_timestamp(),
+            "attribution": "© OpenStreetMap-Mitwirkende (ODbL)",
+            "heights": wp.DEM_ATTR + f", Zoom {wp.DEM_Z}",
+            "rules": {"on_net_m": wp.ON_NET_M, "parallel_m": wp.PARALLEL_M,
+                      "min_off_m": wp.MIN_OFF_M, "tie_max_m": TIE_MAX_M,
+                      "tie_fade_m": TIE_FADE_M},
+            "stats": {**{k: (round(v) if isinstance(v, float) else v)
+                         for k, v in wstats.items()}, **tstats},
+        }
+        _log(f"  nicht signalisiert (OSM): {tstats} ({time.time() - t0:.0f}s)")
+    graph = build_graph(lines, tie_ends=tie_ends)
     del lines
     _log(f"  Graph: {len(graph.nodes)} Knoten, {len(graph.edges)} Kanten, {graph.stats} "
          f"({time.time() - t0:.0f}s)")
     comps = components(len(graph.nodes), graph.edges)
+    if wild:
+        # unsigned fragments not linked to any signed line: unreachable from the network, so the
+        # planner must not snap there ("nicht verbunden"); they stay on the map (base tiles)
+        signed_comp = {comps[e.a] for e in graph.edges if e.attr & 3 != 3}
+        keep = [e for e in graph.edges if comps[e.a] in signed_comp]
+        dropped_km = sum(
+            math.hypot(q[0] - p[0], q[1] - p[1])
+            for e in graph.edges if comps[e.a] not in signed_comp
+            for p, q in itertools.pairwise(e.pts)
+        ) / 1000
+        used = sorted({e.a for e in keep} | {e.b for e in keep})
+        remap = {old: new for new, old in enumerate(used)}
+        for e in keep:
+            e.a, e.b = remap[e.a], remap[e.b]
+        graph = Graph([graph.nodes[i] for i in used], keep, graph.stats)
+        comps = components(len(graph.nodes), graph.edges)
+        if wild_info is not None:
+            wild_info["stats"]["fragments_dropped_km"] = round(dropped_km)
+        _log(f"  ohne Anschluss ans signalisierte Netz entfernt: {dropped_km:.0f} km")
     for i, e in enumerate(graph.edges):
         edge_figures(e)
         e.simple = [e.pts[k] for k in simplify3d(e.pts)]
@@ -942,7 +1079,7 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
     comp_sizes: dict[int, int] = {}
     for c in comps:
         comp_sizes[c] = comp_sizes.get(c, 0) + 1
-    cat_km = [0.0, 0.0, 0.0]
+    cat_km = [0.0, 0.0, 0.0, 0.0]
     way_km = [0.0] * len(WAY_KEYS)
     surf_km = [0.0] * len(SURF_KEYS)
     grade_km = [0.0] * len(GRADE_KEYS)
@@ -967,6 +1104,7 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
             "attribution": meta.get("attribution"),
             "licence": meta.get("licence"),
         },
+        "unsigned": wild_info,
         "rules": {
             "snap_m": SNAP_M,
             "snap_dz_m": SNAP_DZ_M,
@@ -979,8 +1117,9 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
         "edges": len(qedges),
         "components": len(comp_sizes),
         "largest_component_share": round(comp_sizes.get(0, 0) / max(1, len(comps)), 4),
-        "km": {k: round(v) for k, v in zip(("wanderweg", "bergwanderweg", "alpinwanderweg"),
-                                           cat_km, strict=True)},
+        "km": {k: round(v) for k, v in zip(
+            ("wanderweg", "bergwanderweg", "alpinwanderweg", "nicht_signalisiert"), cat_km,
+            strict=True)},
         "km_way": {k: round(v) for k, v in zip(WAY_KEYS, way_km, strict=True)},
         "km_surface": {k: round(v) for k, v in zip(SURF_KEYS, surf_km, strict=True)},
         "km_grade": {k: round(v) for k, v in zip(GRADE_KEYS, grade_km, strict=True)},
@@ -1006,7 +1145,7 @@ def build(out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True
 
 
 def main(argv: Sequence[str] = ()) -> None:
-    build(targets="--no-targets" not in argv)
+    build(targets="--no-targets" not in argv, wild="--no-wild" not in argv)
 
 
 if __name__ == "__main__":

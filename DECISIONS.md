@@ -2059,6 +2059,71 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
        `src/map/lookaround.ts`, `src/logic/lookaround.ts`, `src/styles/summit.css`; eingebunden über
        `attachSummits` in `src/map/peakphoto.ts` und `src/app.ts`.
 
+101. **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13: „Ich sehe auf der
+     taktischen Karte auch Wanderwege eingezeichnet, die sind grau schraffiert. … da gibt es deutliche Wege, wie
+     man zum Beispiel zu einem bestimmten Gipfelpunkt kommt. Kannst du die besser hervorheben, dass ich auch
+     erkenne, wo ich zum Gipfel laufen könnte. … nutze aber auch Satellitenbilder zum Klassifizieren der Wege.
+     … Und wenn ich an einen Namen heranzoome, dann möchte ich, dass er ein bisschen größer dargestellt wird. …
+     ich möchte jede Information über Wege wissen und auch für die Routenplanung heranziehen können.“)
+     - **Befund:** Die grau gestrichelten Wege stammen aus der hellen swisstopo-Basiskarte (`plan-road_path_footway_ferry`,
+       Klassen `path`/`footway`, Grau 115/115/115, 0,5–1,1 px, Deckkraft 0,5 bei Zoom 12–13). Es sind alle Wege
+       der Vektorkacheln **ohne** `sac_scale`, also ausserhalb des signalisierten Netzes. Pfade über Fels und Geröll
+       (`class = mask_terrain`, `subclass = mask_rock_footway / mask_scree_footway / mask_scree_track`) zeichnet die
+       Basiskarte **gar nicht**, Wegspuren und Klettersteige (`trail`, `via_ferrata`) erst ab Zoom 14,5. Genau
+       diese Stücke führen oft auf Gipfel (Beispiel Schafnase: letzter Aufstieg = `mask_rock_footway`, vorher
+       unsichtbar).
+     - **„Schafsnase“, „GG“ (Annahme, Diktat):** swissNAMES3D hat den Gipfel **Schafnase** (2011 m, LV95
+       2651004/1184783, über Glaubenbielen/Sörenberg). Ein „GG“ gibt es nicht; nahe Namen mit G-G: **Gross
+       Gemsispil** (2519 m, Gelmer), Glaubenbielen (Pass neben der Schafnase). „Gross Gerstenhorn“ steht nicht in
+       swissNAMES3D (es gibt nur Gärsten-Flurnamen). Das ist geraten, nicht geprüft.
+     - **Karte (`src/map/tactical.ts`):** eigene Ebenen für nicht signalisierte Wege ab Zoom 12 (Einblenden
+       12–13,6), dunkles Warmgrau `#4a4339` mit hellem Saum, nach Art gestuft: Fussweg/Pfad gestrichelt, Pfad über
+       Fels/Geröll kurz gestrichelt, Wegspur/Klettersteig gepunktet, Fahrweg dünn durchgezogen und leiser. Sie liegen
+       **unter** dem signalisierten Netz; dieses ist dafür etwas kräftiger (Breite ×1,7 statt ×1,2 für Pfad/Fahrweg,
+       Deckkraft 0,95). Klick auf einen nicht signalisierten Weg: „nicht signalisiert“, Wegart aus der Grundkarte,
+       SAC-Skala und Sichtbarkeit aus OSM (sonst „ungeprüft“), Belag, Steigung, „Im Planer: nutzbar“.
+     - **Planer (`pipeline/wildpaths.py`, `pipeline/trailgraph.py`):** Der Wegnetz-Graph enthält jetzt auch alle
+       begehbaren OSM-Wege **abseits** des signalisierten Netzes (`highway = path, footway, track, steps, bridleway,
+       via_ferrata`; ohne Trottoirs, `foot/access = no/private`, Flächen, Tunnels) als Kategorie 3 „nicht
+       signalisiert“. Quelle ist der lokale Geofabrik-Auszug (kein Overpass). Ein OSM-Punkt ≤ 12 m von einer
+       swissTLM3D-Linie gilt als „auf dem Netz“; nur die Stücke daneben kommen dazu. Ein Abstecher, der das Netz
+       verlässt und wieder trifft, fällt weg, wenn er kürzer als 15 m ist oder überall ≤ 25 m neben dem Netz läuft
+       (Doppel derselben Linie); Verbindungsstücke zwischen OSM-Wegen bleiben immer (sonst zerfällt das Netz).
+       OSM-Inseln ohne jede Verbindung zum signalisierten Netz (26 900 km, meist Wald- und Feldwege im Mittelland)
+       kommen nicht in den Planer – man könnte sie nie erreichen. Ihre Enden werden auf die signalisierte Linie
+       gezogen (≤ 15 m, exakter Punkt und swissTLM3D-Höhe), die Linie dort geteilt. Höhen aus Mapzen Terrain Tiles
+       Zoom 13 (≈ 13 m Raster), der Höhenunterschied zur swissTLM3D-Höhe am Anschluss wird über 150 m ausgeblendet.
+       Attribut-Byte: Bits 0–1 = 3, Bits 3–5 OSM `sac_scale` (T1–T6), Bits 6–7 `trail_visibility` (gut/mittel/schlecht).
+     - **Routing-Regel:** nicht signalisierte Stücke kosten ×1,3 (signalisiert gewinnt bei fast gleichem Weg),
+       mit OSM-Sichtbarkeit „schlecht“ ×1,5 zusätzlich; „Alpinwege meiden“ gilt auch für T4+ und Klettersteige.
+       Varianten-Bewertung (`CAT_FACTOR`): +30 %, T4+ wie Alpinwanderweg. Schwierigkeit: T1 wie Wanderweg,
+       T2–T3 und „ungeprüft“ wie Bergwanderweg, T4+ wie Alpinwanderweg. Weiter gilt: keine Luftlinien.
+     - **Warnung:** In der Routenkarte „x km nicht signalisiert – Weg aus OpenStreetMap, keine Wegweiser und
+       Markierungen, Zustand ungeprüft“ (Rolle „alert“), Anteil „Fusswege y % auf signalisiertem Wanderweg“, je
+       Abschnitt „nicht signalisiert“. Auf der Karte: die Linie dunkelgrau mit weissen Lücken und der Schrift
+       „nicht signalisiert“ entlang der Linie (ab Zoom 12). Steigungsebene („Steigung der Wege“) bleibt beim
+       signalisierten Netz (DEM zu grob).
+     - **Weg zum Gipfel (`pipeline/summitpaths.py`, `data/summitpaths.json`, `src/map/summitways.ts`):** je
+       benannter Gipfel aus swissNAMES3D (Hauptgipfel, Alpiner Gipfel, Gipfel, Hügel; offiziell) die nächste Linie
+       des signalisierten Netzes und aller OSM-Wege, waagrecht gemessen. „weg“ ≤ 40 m, „nah“ 40–250 m (letztes Stück
+       ohne erfassten Weg), sonst „Kein Weg erfasst – ungeprüft“ (nicht „kein Weg vorhanden“). Auf der Karte ab
+       Zoom 12 eine kleine Zickzack-Marke unter dem Gipfelpunkt (braun = signalisiert, grau = nicht signalisiert,
+       gestrichelt = endet unterhalb). Klick: Weg, SAC-Skala, Sichtbarkeit, dazu live, was die swisstopo-Grundkarte
+       im Umkreis von 250 m zeigt.
+     - **Luftbild (`pipeline/aerial.py`):** nur wo OSM keine `trail_visibility` hat, nur Gipfel ab 1200 m (kein
+       Hügel), nur der OSM-Weg im Umkreis 250 m. SWISSIMAGE Zoom 18 (≈ 0,4 m), Querprofile alle 4 m: schmale Linie
+       heller/dunkler als der Boden 2 m daneben, durchgehend; Vergleich mit zwei Kontrolllinien 14 m daneben.
+       Kalibriert an 117 OSM-Wegen mit bekannter Sichtbarkeit (Gipfel > 1500 m): „Spur sichtbar“ traf 17 von 42
+       gut sichtbaren, 9 von 30 mittleren und 1 von 45 schlechten; „keine Spur erkennbar“ 2 / 4 / 11. Schwelle am
+       selben Satz gewählt – Werte daher eher zu gut. Immer angezeigt als „… – geschätzt aus Luftbild“.
+     - **Namen grösser ab Zoom 13:** Gipfel 13 → 13,5 px, 15 → 16, 17 → 18 (Übersicht bis 12 unverändert);
+       Dörfer/Städtchen bis 17/20 px bei Zoom 16, Seen 17, Bahnhöfe 12–15, Pässe 11–14,5, Hütten bis 15,
+       Haltestellen 11–13. Gipfelpunkt 2,5 → 3,2 px.
+     - **Grenzen:** Auf der Karte stehen die swisstopo-Wege, im Planer die OSM-Wege: wo nur OSM einen Weg kennt,
+       sieht man ihn erst in der geplanten Route; wo nur swisstopo einen kennt, plant der Planer dort nicht.
+       DEM-Höhen glätten Grate und Gipfel (Schafnase: DEM 1929 m am Gipfelpunkt statt 2011 m); Gehzeit und Steigung
+       der nicht signalisierten Stücke sind Schätzungen. OSM-Stand siehe `index.json` → `unsigned.osm_timestamp`.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

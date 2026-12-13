@@ -62,6 +62,15 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | OpenStreetMap `natural=peak` + `summit:cross=yes` (Geofabrik-Auszug) | Kennzeichnung „Gipfelkreuz“ (189 swissNAMES3D-Gipfeln zugeordnet, 26 ergänzt) | ODbL 1.0 | Datenstand 2026-12-11 |
 | OpenStreetMap `amenity=parking` (öffentlich zugänglich) und `data/places.json` (Bahnhöfe) | Zugänge für „Wege hierher“ | ODbL 1.0 | Datenstand 2026-12-11 |
 
+## Nicht signalisierte Wege und Weg zum Gipfel (DECISIONS Nr. 101)
+
+| Quelle | Verwendung | Lizenz | Abruf |
+|---|---|---|---|
+| OpenStreetMap, Geofabrik-Auszug Schweiz: `highway=path/footway/track/via_ferrata` abseits des Wanderwegnetzes, mit `sac_scale`, `trail_visibility`, `surface` | Planer-Kategorie „nicht signalisiert“ (`pipeline/wildpaths.py` → `data/trailgraph/`), Klick-Info, Status „Weg zum Gipfel“ | ODbL 1.0, „© OpenStreetMap-Mitwirkende“ | lokaler PBF-Auszug, kein Overpass |
+| AWS Open Data „Terrain Tiles“ (Mapzen/Terrarium) z13 | Höhen der nicht signalisierten Wege (grob, als solche gekennzeichnet) | siehe Terrain Tiles oben | `pipeline/cache/dem/` |
+| swisstopo swissNAMES3D (Gipfel) und swissTLM3D Wanderwege | Gipfelpunkte und Abstand zum nächsten Weg (`pipeline/summitpaths.py` → `data/summitpaths.json`) | Offene Behördendaten swisstopo (OGD), Quellenangabe „© swisstopo“ | wie oben |
+| swisstopo SWISSIMAGE (WMTS `ch.swisstopo.swissimage`, 3857, ≈ 0,4 m/Pixel) | Schätzung „Spur im Luftbild sichtbar“ an Gipfel-Zustiegen, immer als „geschätzt aus Luftbild“ gekennzeichnet (`pipeline/aerial.py`) | swisstopo OGD, „© swisstopo“ | einmalig je Zustieg, User-Agent der Pipeline, Cache `pipeline/cache/aerial/` |
+
 ## Laufzeit-Dienste der App (kein Pipeline-Abruf)
 
 Abfragen aus der App, alle Cache-First über die lokale Antwort-Ablage (`src/data/apicache.ts`, Desktop: `cache.db`

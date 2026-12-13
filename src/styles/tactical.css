@@ -24,6 +24,10 @@
 .trail-popup-sw.cat-2 {
   background: #3d61ad;
 }
+/* not signed (DECISIONS Nr. 101): dashed dark grey like on the map */
+.trail-popup-sw.cat-u {
+  background: repeating-linear-gradient(90deg, #4a4339 0 5px, transparent 5px 8px);
+}
 
 /* the legend grew: keep it inside the map */
 .legend-body {
@@ -97,4 +101,13 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--c-border);
+}
+
+/* "Weg zum Gipfel" (DECISIONS Nr. 101): the zigzag mark under the summit dot */
+.legend-summitway::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 13 10 10 4 6.5 9.5 3.2 7 1' fill='none' stroke='%239c6a52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

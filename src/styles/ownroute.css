@@ -301,6 +301,11 @@
 .own-cat-2 {
   color: #3f5f8c;
 }
+/* not signed (OSM, DECISIONS Nr. 101) */
+.own-cat-3 {
+  color: #3d3a35;
+  font-style: italic;
+}
 .own-rule,
 .own-small,
 .own-timing {

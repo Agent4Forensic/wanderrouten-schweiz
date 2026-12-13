@@ -68,7 +68,7 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
   trees:
     "Wald und Einzelbäume aus swisstopo als 3D-Bäume, nur in 3D. Wo vorbereitet: Höhe, Lücken und Laub-/Nadelanteil aus dem Landesforstinventar (LFI, BAFU/WSL), Farbe aus dem Luftbild (SWISSIMAGE); sonst und für Lärchen nach Höhenstufe abgeleitet. Schnee und Laub nach Saison",
   trails:
-    "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Klick zeigt Belag, Steigung, Umgebung",
+    "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Dazu nicht signalisierte Pfade, Wegspuren und Fahrwege (dunkelgrau, ab Zoom 12,5) und Marken „Weg zum Gipfel“. Klick zeigt Belag, Steigung, SAC-Skala, Umgebung",
   huts: "Berghütten und Biwaks, Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",
   water: "Flüsse, Bäche und Seenamen",
   rail: "Bahnlinien, Bahnhöfe, Schiffstationen, Seil- und Standseilbahnen",
@@ -124,7 +124,8 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   // switched by map/landscape.ts (also hides the paper fills) and map/trees.ts
   realistic: [],
   trees: [],
-  trails: TRAIL_LAYERS,
+  // with the "Weg zum Gipfel" marks (map/summitways.ts, Nr. 101)
+  trails: [...TRAIL_LAYERS, "tk-summit-way"],
   // timetable stops (map/stops.ts) replace "tk-stop" and "ov-station*" once loaded
   huts: [...HUT_LAYERS, "pt-stops-minor"],
   slope: ["slope30"],
@@ -308,7 +309,7 @@ export function overlayLayers(): Layer[] {
       layout: {
         "text-field": NAME,
         "text-font": FONT_ITALIC,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 11, 14, 15],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 11, 14, 15, 16, 17],
         "text-max-width": 8,
         "text-padding": 6,
       },
@@ -337,7 +338,7 @@ export function overlayLayers(): Layer[] {
       layout: {
         "text-field": NAME,
         "text-font": FONT_COND,
-        "text-size": 12,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 14, 13, 16, 15],
         "text-anchor": "top",
         "text-offset": [0, 0.7],
         "text-max-width": 9,
@@ -353,7 +354,7 @@ export function overlayLayers(): Layer[] {
       minzoom: 9,
       filter: ["all", PEAK, ["any", ["==", ["get", "rank"], 1], [">=", ["zoom"], 11.5]]],
       paint: {
-        "circle-radius": 2.5,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 15, 3.2],
         "circle-pitch-alignment": "viewport",
       },
     }),
@@ -375,7 +376,8 @@ export function overlayLayers(): Layer[] {
           { "font-scale": 0.8 },
         ],
         "text-font": FONT_REG,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 13],
+        // larger close up (Jan, 2026-12-13, Nr. 101); the overview stays as it was
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 12, 13, 13.5, 15, 16, 17, 18],
         "text-anchor": "bottom",
         "text-offset": [0, -0.4],
         "text-padding": 8,
@@ -407,7 +409,9 @@ export function overlayLayers(): Layer[] {
           9,
           ["match", ["get", "class"], "town", 12, 10.5],
           14,
-          ["match", ["get", "class"], "town", 17, 14],
+          ["match", ["get", "class"], "town", 17, 14.5],
+          16,
+          ["match", ["get", "class"], "town", 20, 17],
         ],
         "text-max-width": 9,
         "text-padding": 6,

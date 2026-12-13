@@ -8,7 +8,13 @@ import { fitCamera } from "./fit";
 import { CAT_COLOR as OVERVIEW_CAT_COLOR } from "../map/overview";
 
 /** same colours as the catalogue routes (DECISIONS Nr. 92) */
-export const CAT_COLOR = [OVERVIEW_CAT_COLOR[0], OVERVIEW_CAT_COLOR[1], OVERVIEW_CAT_COLOR[2]];
+export const CAT_COLOR = [
+  OVERVIEW_CAT_COLOR[0],
+  OVERVIEW_CAT_COLOR[1],
+  OVERVIEW_CAT_COLOR[2],
+  // [3] not signed (OSM, DECISIONS Nr. 101): dark grey, drawn with white gaps
+  "#3d3a35",
+];
 const ALT_COLOR = "#5b6470";
 const HL_COLOR = "#c2410c";
 /** rides: same petrol as the lift highlight on the map (map/lifts.ts) */
@@ -77,9 +83,49 @@ export function attachOwnLayers(m: MlMap): void {
     source: "own-route",
     layout: round,
     paint: {
-      "line-color": ["match", ["get", "cat"], 1, CAT_COLOR[1], 2, CAT_COLOR[2], CAT_COLOR[0]],
+      "line-color": [
+        "match",
+        ["get", "cat"],
+        1,
+        CAT_COLOR[1],
+        2,
+        CAT_COLOR[2],
+        3,
+        CAT_COLOR[3],
+        CAT_COLOR[0],
+      ],
       "line-width": w(3.5, 5, 7),
     },
+  });
+  // not signed: white gaps on the dark line and the word along it – visible warning on the map
+  m.addLayer({
+    id: "own-route-unsigned",
+    type: "line",
+    source: "own-route",
+    filter: ["==", ["get", "cat"], 3],
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#ffffff",
+      "line-width": w(1.2, 1.8, 2.6),
+      "line-dasharray": [1.2, 2.4],
+    },
+  });
+  m.addLayer({
+    id: "own-route-unsigned-label",
+    type: "symbol",
+    source: "own-route",
+    minzoom: 12,
+    filter: ["==", ["get", "cat"], 3],
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": 280,
+      "text-field": "nicht signalisiert",
+      "text-font": ["Frutiger Neue Condensed Bold"],
+      "text-size": 12,
+      "text-offset": [0, -1.1],
+      "text-keep-upright": true,
+    },
+    paint: { "text-color": "#3d3a35", "text-halo-color": "#ffffff", "text-halo-width": 2 },
   });
   m.addLayer({
     id: "own-ride-casing",

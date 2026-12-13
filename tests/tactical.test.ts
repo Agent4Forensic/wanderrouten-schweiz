@@ -111,14 +111,15 @@ describe("one tactical map", () => {
       const l = style.layers.find((x) => x.id === id);
       expect(l && "source" in l && l.source).toBe("swissbase");
     }
-    expect(OVERLAY_LAYERS.trails).toEqual(TRAIL_LAYERS);
+    // plus the "Weg zum Gipfel" marks, added at runtime (map/summitways.ts, Nr. 101)
+    expect(OVERLAY_LAYERS.trails).toEqual([...TRAIL_LAYERS, "tk-summit-way"]);
     expect(DEFAULT_OVERLAYS.trails).toBe(true);
     expect(DEFAULT_OVERLAYS.slope).toBe(false);
     expect(DEFAULT_OVERLAYS.luftbild).toBe(false);
   });
   it("every toggled layer exists in the style (or is added later from the light base map)", () => {
     const ids = new Set(style.layers.map((l) => l.id));
-    const later = /^(lifts|pt-stops|trailslope|avalanche)-/;
+    const later = /^(lifts|pt-stops|trailslope|avalanche|tk-summit-way)/;
     for (const list of Object.values(OVERLAY_LAYERS))
       for (const id of list) if (!later.test(id)) expect(ids.has(id), id).toBe(true);
   });

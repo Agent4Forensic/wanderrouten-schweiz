@@ -33,6 +33,7 @@ import { liftHitAt } from "./lifts";
 import { stopHitAt } from "./stops";
 import { skiHitAt } from "./ski";
 import { addTacticalLegend, openTrailPopup, trailHitAt } from "./tactical";
+import { summitWayHitAt } from "./summitways";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
@@ -1012,7 +1013,14 @@ function wireInteraction(map: MlMap): void {
   map.on("click", (e) => {
     if (ownMode.active) return; // the "Eigene Route" planner owns the map
     // own info windows (lifts.ts, stops.ts, peakphoto.ts, ski.ts)
-    if (liftHitAt(e.point) || stopHitAt(e.point) || peakHitAt(e.point) || skiHitAt(e.point)) return;
+    if (
+      liftHitAt(e.point) ||
+      stopHitAt(e.point) ||
+      summitWayHitAt(e.point) ||
+      peakHitAt(e.point) ||
+      skiHitAt(e.point)
+    )
+      return;
     if (lookEndedRecently()) return; // that click only ended "Hinspringen und umschauen"
     const f = pick(e.point);
     if (!f) {

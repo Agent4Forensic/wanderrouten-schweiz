@@ -15,7 +15,10 @@ import {
   gradientAt,
   graphFactsAt,
   nearestOnLine,
+  SAC_LABEL,
   slopeClass,
+  unsignedKindLabel,
+  VIS_LABEL,
   surroundingsText,
   trailFacts,
   WAY_CLASSES,
@@ -25,6 +28,9 @@ import {
 } from "../logic/trailinfo";
 import {
   CAT_MASK,
+  CAT_UNSIGNED,
+  sacOf,
+  visOf,
   decodeTile,
   gunzipIfNeeded,
   tileKey,
@@ -85,11 +91,40 @@ const trailWidth = (k: number) => [
   17,
   2.6 * k,
 ];
-const trailOpacity = ["interpolate", ["linear"], ["zoom"], 11, 0.5, 13, 0.9];
+const trailOpacity = ["interpolate", ["linear"], ["zoom"], 11, 0.5, 13, 0.95];
 const TRAIL_MIN = 11;
 
+/**
+ * Paths outside the signed network (DECISIONS Nr. 101): same base tiles, no `sac_scale`. The light
+ * base map draws them thin, grey and – across rock and scree (`mask_terrain`) – not at all; here
+ * they get a dark warm grey with a light halo, graded by kind, thinner than the signed network.
+ */
+export const UNSIGNED_COLOR = "#4a4339";
+const notSigned = ["!", ["has", "sac_scale"]];
+const unsignedOpacity = ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.5, 13.6, 0.8];
+const UNSIGNED_MIN = 12;
+/** base-tile classes of unsigned ways drawn by the tactical map */
+export const UNSIGNED_CLASSES = [
+  "path",
+  "footway",
+  "steps",
+  "track",
+  "trail",
+  "via_ferrata",
+  "mask_terrain",
+];
+const roughGround = ["==", ["get", "class"], "mask_terrain"];
+
 /** layer ids per toggle (see overlays.ts) */
+export const UNSIGNED_LAYERS = [
+  "tk-way-halo",
+  "tk-way-track",
+  "tk-way-path",
+  "tk-way-rough",
+  "tk-way-trace",
+];
 export const TRAIL_LAYERS = [
+  ...UNSIGNED_LAYERS,
   "tk-trail-road",
   "tk-trail-road-core",
   "tk-trail-track",
@@ -147,12 +182,97 @@ export function tacticalAreaLayers(): Layer[] {
   ];
 }
 
+/** Paths outside the signed network, below it (Nr. 101). */
+export function unsignedLayers(): Layer[] {
+  const L = (l: unknown) => l as Layer;
+  const base = {
+    type: "line",
+    source: SRC,
+    "source-layer": "transportation",
+    minzoom: UNSIGNED_MIN,
+  };
+  const round = { "line-cap": "round", "line-join": "round" };
+  const cls = (list: string[]) => ["match", ["get", "class"], list, true, false];
+  return [
+    // light halo: the thin lines stay readable on relief, rock and the realistic ground colours
+    L({
+      ...base,
+      id: "tk-way-halo",
+      filter: [
+        "all",
+        notSigned,
+        notTunnel,
+        cls(["path", "footway", "steps", "trail", "via_ferrata", "mask_terrain"]),
+      ],
+      layout: round,
+      paint: {
+        "line-color": "#fbfaf6",
+        "line-width": trailWidth(2.2),
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 0.35, 15, 0.5],
+        "line-blur": 1,
+      },
+    }),
+    // cart track: thin solid, quieter (many in the valleys)
+    L({
+      ...base,
+      id: "tk-way-track",
+      filter: ["all", notSigned, notTunnel, cls(["track"])],
+      layout: round,
+      paint: {
+        "line-color": UNSIGNED_COLOR,
+        "line-width": trailWidth(0.8),
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.4, 14, 0.6],
+      },
+    }),
+    // footpath: dashed
+    L({
+      ...base,
+      id: "tk-way-path",
+      filter: ["all", notSigned, notTunnel, cls(["path", "footway", "steps"])],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": UNSIGNED_COLOR,
+        "line-width": trailWidth(1.15),
+        "line-opacity": unsignedOpacity,
+        "line-dasharray": [2.6, 1.5],
+      },
+    }),
+    // path or track across rock / scree (swisstopo `mask_terrain`): short dashes
+    L({
+      ...base,
+      id: "tk-way-rough",
+      filter: ["all", notSigned, notTunnel, roughGround],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": UNSIGNED_COLOR,
+        "line-width": trailWidth(1.15),
+        "line-opacity": unsignedOpacity,
+        "line-dasharray": [1.1, 1.3],
+      },
+    }),
+    // trace / via ferrata: dotted
+    L({
+      ...base,
+      id: "tk-way-trace",
+      filter: ["all", notSigned, notTunnel, cls(["trail", "via_ferrata"])],
+      layout: round,
+      paint: {
+        "line-color": UNSIGNED_COLOR,
+        "line-width": trailWidth(1.3),
+        "line-opacity": unsignedOpacity,
+        "line-dasharray": [0.1, 1.9],
+      },
+    }),
+  ];
+}
+
 /** Hiking network lines (above roads and rail, below labels and routes). */
 export function trailLayers(): Layer[] {
   const L = (l: unknown) => l as Layer;
   const base = { type: "line", source: SRC, "source-layer": "transportation", minzoom: TRAIL_MIN };
   const round = { "line-cap": "round", "line-join": "round" };
   return [
+    ...unsignedLayers(),
     // road: hollow line (category colour, paper core)
     L({
       ...base,
@@ -161,7 +281,7 @@ export function trailLayers(): Layer[] {
       layout: round,
       paint: {
         "line-color": catColor,
-        "line-width": trailWidth(2.3),
+        "line-width": trailWidth(2.5),
         "line-opacity": trailOpacity,
       },
     }),
@@ -181,7 +301,7 @@ export function trailLayers(): Layer[] {
       layout: round,
       paint: {
         "line-color": catColor,
-        "line-width": trailWidth(1.2),
+        "line-width": trailWidth(1.7),
         "line-opacity": trailOpacity,
       },
     }),
@@ -193,7 +313,7 @@ export function trailLayers(): Layer[] {
       layout: { "line-join": "round" },
       paint: {
         "line-color": catColor,
-        "line-width": trailWidth(1.2),
+        "line-width": trailWidth(1.7),
         "line-opacity": trailOpacity,
         "line-dasharray": [3, 1.6],
       },
@@ -206,7 +326,7 @@ export function trailLayers(): Layer[] {
       layout: round,
       paint: {
         "line-color": catColor,
-        "line-width": trailWidth(1.3),
+        "line-width": trailWidth(1.8),
         "line-opacity": trailOpacity,
         "line-dasharray": [0.1, 2],
       },
@@ -216,7 +336,16 @@ export function trailLayers(): Layer[] {
       ...base,
       id: "tk-trail-hit",
       minzoom: 12,
-      filter: ["all", isTrail, notTunnel],
+      // signed network and the unsigned paths (Nr. 101)
+      filter: [
+        "all",
+        notTunnel,
+        [
+          "any",
+          isTrail,
+          ["all", notSigned, ["match", ["get", "class"], UNSIGNED_CLASSES, true, false]],
+        ],
+      ],
       paint: { "line-color": "#000", "line-opacity": 0, "line-width": 10 },
     }),
   ];
@@ -238,7 +367,7 @@ export function tacticalSymbolLayers(): Layer[] {
         "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.75, 16, 1],
         "text-field": ["step", ["zoom"], "", 15, NAME],
         "text-font": FONT_COND,
-        "text-size": 11,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 15, 11, 17, 13],
         "text-anchor": "left",
         "text-offset": [0.7, 0],
         "text-optional": true,
@@ -276,7 +405,7 @@ export function tacticalSymbolLayers(): Layer[] {
           ],
         ],
         "text-font": FONT_ITALIC,
-        "text-size": 11,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 14, 12.5, 16, 14.5],
         "text-anchor": "top",
         "text-offset": [0, 0.7],
         "text-optional": true,
@@ -302,7 +431,7 @@ export function tacticalSymbolLayers(): Layer[] {
         "icon-allow-overlap": ["step", ["zoom"], false, 13, true],
         "text-field": ["step", ["zoom"], "", 12.5, NAME],
         "text-font": FONT_COND,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 16, 13],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 14, 12.5, 16, 15],
         "text-anchor": "top",
         "text-offset": [0, 0.9],
         "text-optional": true,
@@ -417,8 +546,17 @@ export interface EdgeHit {
   length: number;
 }
 
-/** Nearest edge of the swissTLM3D hiking network within `maxDist` metres (tile + close neighbours). */
-export async function nearestEdge(lon: number, lat: number, maxDist = 12): Promise<EdgeHit | null> {
+/**
+ * Nearest edge of the routable network within `maxDist` metres (tile + close neighbours). With
+ * `prefer`, an edge passing that test wins over a nearer other one (signed line vs. OSM path along
+ * the same way, Nr. 101).
+ */
+export async function nearestEdge(
+  lon: number,
+  lat: number,
+  maxDist = 12,
+  prefer?: (e: GraphEdge) => boolean,
+): Promise<EdgeHit | null> {
   const tx = Math.floor(lon * 10);
   const ty = Math.floor(lat * 10);
   const fx = lon * 10 - tx;
@@ -430,14 +568,17 @@ export async function nearestEdge(lon: number, lat: number, maxDist = 12): Promi
   if (ny) keys.push([tx, ty + ny]);
   if (nx && ny) keys.push([tx + nx, ty + ny]);
   let best: EdgeHit | null = null;
+  let bestPref: EdgeHit | null = null;
   for (const [x, y] of keys)
     for (const edge of await loadGraphTile(x, y)) {
       const line = asLine(edge);
       const n = nearestOnLine(line, lon, lat);
-      if (n.dist <= maxDist && (!best || n.dist < best.dist))
-        best = { edge, line, at: n.at, dist: n.dist, length: n.length };
+      if (n.dist > maxDist) continue;
+      const hit = { edge, line, at: n.at, dist: n.dist, length: n.length };
+      if (!best || n.dist < best.dist) best = hit;
+      if (prefer?.(edge) && (!bestPref || n.dist < bestPref.dist)) bestPref = hit;
     }
-  return best;
+  return bestPref ?? best;
 }
 
 const fmtInt = (n: number) => Math.round(n).toLocaleString("de-CH");
@@ -487,9 +628,9 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
   const head = document.createElement("p");
   head.className = "trail-popup-kind";
   head.textContent = facts.catLabel;
-  if (facts.cat != null) {
+  {
     const sw = document.createElement("span");
-    sw.className = `trail-popup-sw cat-${facts.cat}`;
+    sw.className = `trail-popup-sw cat-${facts.cat ?? "u"}`;
     sw.setAttribute("aria-hidden", "true");
     head.prepend(sw);
   }
@@ -505,10 +646,19 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
   const slope = row(dl, "Steigung", "wird berechnet …", true);
   const stretch = row(dl, "Abschnitt", "…", true);
   root.append(dl);
+  const unsigned = facts.cat == null;
+  if (unsigned) {
+    kindDd.textContent = unsignedKindLabel(f.properties);
+    kindDd.className = "";
+  }
+  const sacDd = unsigned ? row(dl, "SAC-Skala", "…", true) : null;
+  const visDd = unsigned ? row(dl, "Sichtbarkeit", "…", true) : null;
+  const planDd = unsigned ? row(dl, "Im Planer", "…", true) : null;
   const src = document.createElement("p");
   src.className = "lift-popup-src";
-  src.textContent =
-    "Quelle: swisstopo (Vektorkacheln, swissTLM3D); Steigung aus den Höhen des Wanderwegnetzes swissTLM3D – Schätzung, eigene Klassen.";
+  src.textContent = unsigned
+    ? "Nicht signalisiert: keine Wegweiser und Markierungen, Zustand ungeprüft. Quelle: swisstopo (Grundkarte, swissTLM3D); SAC-Skala und Sichtbarkeit aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL); Steigung aus dem Geländemodell (Mapzen Terrain Tiles) – Schätzung."
+    : "Quelle: swisstopo (Vektorkacheln, swissTLM3D); Steigung aus den Höhen des Wanderwegnetzes swissTLM3D – Schätzung, eigene Klassen.";
   root.append(src);
 
   popup?.remove();
@@ -526,7 +676,28 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
     .querySelector(".maplibregl-popup-close-button")
     ?.setAttribute("aria-label", "Info schliessen");
 
-  void nearestEdge(at.lng, at.lat).then((hit) => {
+  const isOsm = (e: GraphEdge) => (e.attr & CAT_MASK) === CAT_UNSIGNED;
+  void nearestEdge(at.lng, at.lat, unsigned ? 15 : 12, (e) => isOsm(e) === unsigned).then((hit) => {
+    if (unsigned) {
+      const osm = hit && isOsm(hit.edge) ? hit.edge : null;
+      if (sacDd && visDd && planDd) {
+        const sac = osm ? sacOf(osm.attr) : 0;
+        const vis = osm ? visOf(osm.attr) : 0;
+        sacDd.textContent = osm ? `${SAC_LABEL[sac]}${sac ? " (OSM)" : ""}` : "ungeprüft";
+        sacDd.className = sac ? "" : "muted";
+        visDd.textContent = osm ? `${VIS_LABEL[vis]}${vis ? " (OSM)" : ""}` : "ungeprüft";
+        visDd.className = vis ? "" : "muted";
+        planDd.textContent = osm
+          ? "nutzbar, mit Warnung „nicht signalisiert“"
+          : "nicht im Planer (in OpenStreetMap hier kein Weg gefunden)";
+        planDd.className = osm ? "" : "muted";
+      }
+      if (!osm) {
+        slope.textContent = "ungeprüft";
+        stretch.parentElement?.remove();
+        return;
+      }
+    }
     if (!hit) {
       slope.textContent = "ungeprüft (Weg nicht im Wanderwegnetz-Graph gefunden)";
       stretch.parentElement?.remove();
@@ -535,12 +706,12 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
     const g = gradientAt(hit.line, hit.at);
     // graph format 2: kind of way and surface straight from swissTLM3D, class of the 50-m window
     const gf = graphFactsAt(hit.edge, hit.length > 0 ? hit.at / hit.length : 0);
-    if (gf?.way) {
+    if (gf?.way && !unsigned) {
       kindDd.textContent = gf.way;
       kindDd.className = "";
     }
     if (gf?.surface) {
-      surfDd.textContent = `${gf.surface} (swissTLM3D)`;
+      surfDd.textContent = `${gf.surface} (${unsigned ? "OSM" : "swissTLM3D"})`;
       surfDd.className = "";
     }
     if (g == null) slope.textContent = "ungeprüft (Abschnitt zu kurz)";
@@ -577,6 +748,15 @@ export function tacticalLegendHtml(): string {
       <li>${legendLine(grey, ";stroke-dasharray:6 3.2")}Fussweg / Pfad</li>
       <li>${legendLine(grey, ";stroke-dasharray:0.2 4;stroke-linecap:round")}Wegspur</li>
       <li class="legend-note">Klick auf einen Weg: Belag, Steigung, Umgebung</li>
+    </ul>
+    <p class="legend-head" id="legend-unsigned">Nicht signalisiert (ab Zoom ${UNSIGNED_MIN + 0.5})</p>
+    <ul class="legend-list legend-styles" aria-labelledby="legend-unsigned">
+      <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.6;stroke-dasharray:5 3")}Fussweg / Pfad</li>
+      <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.6;stroke-dasharray:2 2.4")}Pfad über Fels / Geröll</li>
+      <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.9;stroke-dasharray:0.2 3.6;stroke-linecap:round")}Wegspur, Klettersteig</li>
+      <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.2;opacity:0.6")}Fahrweg</li>
+      <li><span class="legend-sym legend-summitway" aria-hidden="true"></span>Weg bis zum Gipfel erfasst</li>
+      <li class="legend-note">Keine Wegweiser und Markierungen. Im Planer nutzbar (OpenStreetMap), mit Warnung.</li>
     </ul>
     <p class="legend-head" id="legend-terrain">Gelände und Orte</p>
     <ul class="legend-list legend-styles" aria-labelledby="legend-terrain">

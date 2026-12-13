@@ -24,6 +24,7 @@ function copyData(): Plugin {
         "photos.json", // photo references, Wikimedia Commons (pipeline/photos.py)
         "ski-pistes.json", // pistes and ski areas, OSM (pipeline/ski.py)
         "ski-tours.json", // ski touring and snowshoe routes, swisstopo/SAC (pipeline/ski.py)
+        "summitpaths.json", // path to the summit? swissTLM3D + OSM + SWISSIMAGE (pipeline/summitpaths.py)
       ];
       for (const f of files) {
         const src = resolve(import.meta.dirname, "data", f);

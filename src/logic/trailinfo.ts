@@ -276,3 +276,40 @@ export function graphFactsAt(e: GraphEdge, frac: number): GraphFacts | null {
     gradeMax: e.gradeMax ?? null,
   };
 }
+
+/* ---------- paths outside the signed network (DECISIONS Nr. 101) ---------- */
+
+/** SAC hiking scale (OSM `sac_scale`), index 1–6; [0] = ungeprüft */
+export const SAC_LABEL = [
+  "ungeprüft",
+  "T1 Wandern",
+  "T2 Bergwandern",
+  "T3 anspruchsvolles Bergwandern",
+  "T4 Alpinwandern",
+  "T5 anspruchsvolles Alpinwandern",
+  "T6 schwieriges Alpinwandern",
+];
+/** OSM `trail_visibility` classes: 1 excellent/good, 2 intermediate, 3 bad/horrible/no */
+export const VIS_LABEL = [
+  "ungeprüft",
+  "gut sichtbar",
+  "mittel (stellenweise undeutlich)",
+  "schlecht oder nicht sichtbar",
+];
+/** SWISSIMAGE estimate (pipeline/aerial.py) */
+export const AERIAL_LABEL = ["", "Spur sichtbar", "nicht eindeutig", "keine Spur erkennbar"];
+
+/** "Fussweg / Pfad über Fels" etc. for an unsigned base-tile way (class, subclass). */
+export function unsignedKindLabel(p: Record<string, unknown>): string {
+  const cls = typeof p.class === "string" ? p.class : "";
+  const sub = typeof p.subclass === "string" ? p.subclass : "";
+  if (cls === "via_ferrata") return "Klettersteig";
+  if (cls === "trail") return "Wegspur";
+  if (cls === "steps" || sub === "steps") return "Treppe";
+  if (cls === "mask_terrain") {
+    const over = /rock/.test(sub) ? "über Fels" : /scree/.test(sub) ? "über Geröll" : "im Gelände";
+    return /track/.test(sub) ? `Fahrweg ${over}` : `Fussweg / Pfad ${over}`;
+  }
+  const k = wayKind(cls);
+  return k ? WAY_KIND_LABEL[k] : UNCHECKED;
+}

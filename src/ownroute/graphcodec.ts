@@ -11,10 +11,28 @@ export const READ_FORMATS = [1, 2];
 export const QUANT = 1_000_000;
 export const TILE_Q = 100_000; // 0.1° in 1e-6° units
 
-/** attribute byte: bits 0–1 category, bit 2 "Gesicherte Kletterpartie" */
+/**
+ * attribute byte: bits 0–1 category (0–2 signed, 3 = not signed, OSM – DECISIONS Nr. 101), bit 2
+ * "Gesicherte Kletterpartie" (OSM: via ferrata); for category 3 bits 3–5 OSM `sac_scale` 1–6
+ * (T1–T6, 0 ungeprüft) and bits 6–7 OSM `trail_visibility` (1 gut, 2 mittel, 3 schlecht, 0 ungeprüft)
+ */
 export const CAT_MASK = 3;
 export const FLAG_KLETTER = 4;
-export const CATEGORY_KEYS = ["wanderweg", "bergwanderweg", "alpinwanderweg"] as const;
+export const CAT_UNSIGNED = 3;
+export const CATEGORY_KEYS = [
+  "wanderweg",
+  "bergwanderweg",
+  "alpinwanderweg",
+  "nicht_signalisiert",
+] as const;
+export const SAC_SHIFT = 3;
+export const VIS_SHIFT = 6;
+/** OSM `sac_scale` of an unsigned edge, 1–6 (T1–T6); 0 = ungeprüft or a signed edge */
+export const sacOf = (attr: number): number =>
+  (attr & CAT_MASK) === CAT_UNSIGNED ? (attr >> SAC_SHIFT) & 7 : 0;
+/** OSM `trail_visibility` class of an unsigned edge: 1 gut, 2 mittel, 3 schlecht, 0 ungeprüft */
+export const visOf = (attr: number): number =>
+  (attr & CAT_MASK) === CAT_UNSIGNED ? (attr >> VIS_SHIFT) & 3 : 0;
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
 export interface GraphEdge {

@@ -29,7 +29,7 @@ import {
   type SimpleProfile,
 } from "./stats";
 import { KIND_LABEL, parseCoordinates, type Target } from "./search";
-import { FLAG_KLETTER } from "./graphcodec";
+import { CATEGORY_KEYS, FLAG_KLETTER } from "./graphcodec";
 import {
   GRADE_COLOR,
   GRADE_LABEL,
@@ -154,8 +154,8 @@ const ACCESS_LABEL: Record<(typeof ACCESS_TYPES)[number], string> = {
   schiff: "Schiff",
   parkplatz: "Parkplatz",
 };
-const CAT_LABEL = ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"];
-const CAT_KEYS = ["wanderweg", "bergwanderweg", "alpinwanderweg"] as const;
+const CAT_LABEL = ["Wanderweg", "Bergwanderweg", "Alpinwanderweg", "nicht signalisiert"];
+const CAT_KEYS = CATEGORY_KEYS;
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const esc = escapeHtml;
 
@@ -251,7 +251,7 @@ export function mountOwnRoute(
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Routenliste</button></div>
     <div class="own-body">
       <h2 class="own-title" id="own-title" tabindex="-1">Eigene Route</h2>
-      <p class="own-lead">Start, Ziel und Zwischenpunkte setzen – suchen oder in die Karte klicken, Punkte auf der Karte ziehen. Abschnitte zu Fuss (nur signalisiertes Wanderwegnetz, swissTLM3D) oder mit der Bahn.</p>
+      <p class="own-lead">Start, Ziel und Zwischenpunkte setzen – suchen oder in die Karte klicken, Punkte auf der Karte ziehen. Abschnitte zu Fuss (signalisiertes Wanderwegnetz swissTLM3D, wenn nötig auch nicht signalisierte Wege aus OpenStreetMap – mit Warnung) oder mit der Bahn.</p>
       <div class="own-points" role="group" aria-label="Punkte der Route"></div>
       <ul id="own-q-list" class="own-q-list" role="listbox" aria-label="Treffer" hidden></ul>
       <details class="own-prefs-box">
@@ -837,7 +837,7 @@ function chooseTarget(t: Target, row: number): void {
   if (inp) showResults([], inp);
   const label = `${t.name}${t.z != null ? ` (${nf0.format(t.z)} m)` : ""}`;
   if (!t.snap) {
-    S.msg = `«${t.name}» liegt ${t.networkM < 0 ? "mehr als 2 km" : fmtM(t.networkM)} vom nächsten signalisierten Wanderweg entfernt. Dorthin wird keine Route geplant – Wege abseits des offiziellen Netzes sind hier nicht erfasst.`;
+    S.msg = `«${t.name}» liegt ${t.networkM < 0 ? "mehr als 2 km" : fmtM(t.networkM)} vom nächsten erfassten Weg (signalisiert oder OpenStreetMap) entfernt. Dorthin wird keine Route geplant – hier ist kein Weg erfasst.`;
     render();
     mapRef.easeTo({ center: [t.lon, t.lat], zoom: Math.max(mapRef.getZoom(), 13) });
     return;
@@ -878,7 +878,7 @@ async function onMapPoint(
   const snap = await snapAt(lon, lat);
   if (my !== S.token) return;
   if (!snap) {
-    S.msg = `Hier ist im Umkreis von ${SNAP_MAX_M} m kein signalisierter Wanderweg (swissTLM3D). Routen werden nur auf dem offiziellen Netz geplant – bitte näher an einem Weg wählen.`;
+    S.msg = `Hier ist im Umkreis von ${SNAP_MAX_M} m kein erfasster Weg (swissTLM3D, OpenStreetMap). Routen werden nur auf erfassten Wegen geplant – bitte näher an einem Weg wählen.`;
     render();
     return;
   }
@@ -1062,7 +1062,7 @@ async function computeSections(p: Plan, n: RideNet | null): Promise<SecResult[]>
       const off = !s.a.snap ? s.a : s.b;
       out.push({
         kind: "error",
-        message: `«${off.name}» liegt mehr als ${fmtM(off.ride ? STATION_SNAP_M : SNAP_MAX_M)} vom signalisierten Wanderweg entfernt – kein Fussweg geplant.`,
+        message: `«${off.name}» liegt mehr als ${fmtM(off.ride ? STATION_SNAP_M : SNAP_MAX_M)} vom nächsten erfassten Weg entfernt – kein Fussweg geplant.`,
       });
       continue;
     }
@@ -1633,7 +1633,7 @@ function destroyChart(): void {
 
 function optionsHtml(opts: WayOption[]): string {
   if (!opts.length)
-    return `<p class="own-msg">Im Umkreis von 20 km (höchstens 6 h Gehzeit) ist keine Haltestelle, Bergbahn oder kein Parkplatz über das signalisierte Netz erreichbar.</p>`;
+    return `<p class="own-msg">Im Umkreis von 20 km (höchstens 6 h Gehzeit) ist keine Haltestelle, Bergbahn oder kein Parkplatz über das Wegnetz erreichbar.</p>`;
   return `<ol class="own-opts">${opts
     .map((o, i) => {
       const typ = ACCESS_LABEL[ACCESS_TYPES[o.access.type]];
@@ -1651,7 +1651,7 @@ function optionsHtml(opts: WayOption[]): string {
         ${optWays(o.ways)}${also}</button></li>`;
     })
     .join("")}</ol>
-    <p class="own-rule">Reihenfolge: kürzeste Gehzeit (Schweizer Formel), Bergwanderweg-Abschnitte +${Math.round((CAT_FACTOR[1] - 1) * 100)} %, Alpinwanderweg +${Math.round((CAT_FACTOR[2] - 1) * 100)} % abgewertet; fast gleiche Wege (über 70 % gemeinsam) nur einmal. Zugänge: Haltestellen, Bergbahnen (swissNAMES3D), Bahnhöfe und öffentliche Parkplätze (OpenStreetMap) bis 20 km. Eine Bergstation als Start bringt die Bahn hinauf gleich mit.</p>
+    <p class="own-rule">Reihenfolge: kürzeste Gehzeit (Schweizer Formel), Bergwanderweg-Abschnitte +${Math.round((CAT_FACTOR[1] - 1) * 100)} %, Alpinwanderweg +${Math.round((CAT_FACTOR[2] - 1) * 100)} %, nicht signalisierte Wege (OpenStreetMap) +${Math.round((CAT_FACTOR[3] - 1) * 100)} % abgewertet; fast gleiche Wege (über 70 % gemeinsam) nur einmal. Zugänge: Haltestellen, Bergbahnen (swissNAMES3D), Bahnhöfe und öffentliche Parkplätze (OpenStreetMap) bis 20 km. Eine Bergstation als Start bringt die Bahn hinauf gleich mit.</p>
     <p class="own-disclaimer">Aus Daten berechnet – keine Empfehlung und keine Sicherheitsbeurteilung. Wetter, Verhältnisse und eigenes Können vor Ort prüfen.</p>`;
 }
 
@@ -1681,6 +1681,9 @@ function figuresHtml(
   ).join("");
   const alpine = catKm.alpinwanderweg > 0.005 || kletter;
   const berg = catKm.bergwanderweg > 0.005;
+  const walkKm = CAT_KEYS.reduce((sum, k) => sum + catKm[k], 0);
+  const unsignedKm = catKm.nicht_signalisiert;
+  const signedShare = walkKm > 0 ? 1 - unsignedKm / walkKm : 1;
   const ridesTxt = rideList.length
     ? `<ul class="own-rides" aria-label="Bahnfahrten">${rideList
         .map(
@@ -1700,7 +1703,12 @@ function figuresHtml(
       <div><dt>Steilste 100 m</dt><dd>${st ? `${nf0.format(Math.abs(st.grade))} %` : "–"}</dd></div>
     </dl>
     ${ridesTxt}
-    <p class="own-net"><strong>Fusswege 100 % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>
+    ${
+      unsignedKm > 0.005
+        ? `<p class="own-net"><strong>Fusswege ${nf0.format(Math.min(99, Math.floor(signedShare * 100)))} % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>
+    <p class="own-warn own-unsigned" role="alert"><strong>${fmtKm(unsignedKm)} nicht signalisiert</strong> – Weg aus OpenStreetMap (© OpenStreetMap-Mitwirkende), keine Wegweiser und Markierungen, Zustand ungeprüft. Gehzeit mit Höhen aus dem Geländemodell (≈ 15 m) geschätzt. Auf der Karte grau mit weissen Lücken.</p>`
+        : `<p class="own-net"><strong>Fusswege 100 % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>`
+    }
     <ul class="own-cats" aria-label="Wegkategorien">${cats}</ul>
     ${
       alpine
@@ -1710,7 +1718,7 @@ function figuresHtml(
           : ""
     }
     ${waysHtml(ways)}
-    <p class="own-small">Gehzeit nach der Formel von SchweizMobil/Schweizer Wanderwege, ohne Pausen. Höhen aus swissTLM3D.</p>`;
+    <p class="own-small">Gehzeit nach der Formel von SchweizMobil/Schweizer Wanderwege, ohne Pausen. Höhen aus swissTLM3D${unsignedKm > 0.005 ? ", auf nicht signalisierten Abschnitten aus dem Geländemodell (Mapzen Terrain Tiles, Schätzung)" : ""}.</p>`;
 }
 
 const pct = (part: number, total: number): string =>
@@ -1776,7 +1784,7 @@ export function waysHtml(segs: WaySeg[] | null): string {
       <div class="own-gbar" role="img" aria-label="Steigungsverteilung">${bar}</div>
       <ul class="own-kv own-grades" aria-label="Steigung">${grades}</ul>
       <details class="own-segs"><summary>Wegstücke (${merged.length})</summary><ol>${list}</ol></details>
-      <p class="own-small">Wegart (objektart), Belag (belagsart) und Steigung aus swissTLM3D (© swisstopo); Steigung = Mittel je ≈ 50 m aus den Höhen der 3D-Linien, eigene Klassen. Fehlt ein Wert: «ungeprüft».</p>
+      <p class="own-small">Wegart (objektart), Belag (belagsart) und Steigung aus swissTLM3D (© swisstopo); Steigung = Mittel je ≈ 50 m aus den Höhen der 3D-Linien, eigene Klassen. Nicht signalisierte Abschnitte: Wegart und Belag aus OpenStreetMap, Steigung aus dem Geländemodell (Schätzung). Fehlt ein Wert: «ungeprüft».</p>
     </div>`;
 }
 
@@ -1857,7 +1865,7 @@ function storedView(r: OwnRoute): string {
     ${figuresHtml(
       { km: r.km, minutes: r.minutes, up: r.up, down: r.down, high: r.high },
       steepestOf(profs),
-      r.catKm,
+      { ...r.catKm, nicht_signalisiert: r.catKm.nicht_signalisiert ?? 0 },
       false,
       null,
       lifts.map(
@@ -2200,6 +2208,7 @@ function toOwnRoute(): OwnRoute | null {
       wanderweg: Math.round(w.catKm.wanderweg * 100) / 100,
       bergwanderweg: Math.round(w.catKm.bergwanderweg * 100) / 100,
       alpinwanderweg: Math.round(w.catKm.alpinwanderweg * 100) / 100,
+      nicht_signalisiert: Math.round(w.catKm.nicht_signalisiert * 100) / 100,
     },
     network: "swissTLM3D Wanderwege 2026-07-28",
     v: 2,

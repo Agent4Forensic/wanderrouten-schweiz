@@ -8,7 +8,10 @@
  */
 import {
   CAT_MASK,
+  CAT_UNSIGNED,
   FLAG_KLETTER,
+  sacOf,
+  visOf,
   TILE_Q,
   QUANT,
   tileKey,
@@ -61,6 +64,12 @@ export interface RouteOptions extends WayPrefs {
 }
 
 export const ALPINE_PENALTY = 3;
+/**
+ * Not signed (OSM, DECISIONS Nr. 101): usable, but the signed network wins when it is about as
+ * good; a path OSM marks as hard to see costs more again.
+ */
+export const UNSIGNED_PENALTY = 1.3;
+export const FAINT_PENALTY = 1.5;
 
 /** Lowest minutes per km of the Swiss formula (gentle downhill) → admissible A* heuristic. */
 export const MIN_PACE_MIN_PER_KM = (() => {
@@ -351,9 +360,15 @@ export class TrailGraph {
   }
 
   private penalty(e: GraphEdge, o: RouteOptions): number {
-    if (o.avoidAlpine && ((e.attr & CAT_MASK) === 2 || e.attr & FLAG_KLETTER))
-      return ALPINE_PENALTY;
-    return 1;
+    const cat = e.attr & CAT_MASK;
+    let f = 1;
+    if (cat === CAT_UNSIGNED) {
+      f = UNSIGNED_PENALTY;
+      if (visOf(e.attr) === 3) f *= FAINT_PENALTY;
+    }
+    if (o.avoidAlpine && (cat === 2 || e.attr & FLAG_KLETTER || sacOf(e.attr) >= 4))
+      f *= ALPINE_PENALTY;
+    return f;
   }
 
   /** cost (s) of walking an edge part from → to */
@@ -382,7 +397,7 @@ export class TrailGraph {
         ok: false,
         reason: "unreachable",
         message:
-          "Diese beiden Punkte sind im signalisierten Wanderwegnetz (swissTLM3D) nicht verbunden. Es wird keine Verbindung gezeichnet.",
+          "Diese beiden Punkte sind im Wegnetz (signalisierte Wege swissTLM3D und erfasste Wege aus OpenStreetMap) nicht verbunden. Es wird keine Verbindung gezeichnet.",
       };
     // tiles between the points in one go (the search loads more on demand)
     const pad = 0.03;

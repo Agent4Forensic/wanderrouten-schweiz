@@ -37,7 +37,13 @@ export interface OwnRoute {
   up: number;
   down: number;
   high: number;
-  catKm: { wanderweg: number; bergwanderweg: number; alpinwanderweg: number };
+  catKm: {
+    wanderweg: number;
+    bergwanderweg: number;
+    alpinwanderweg: number;
+    /** km on paths outside the signed network (OSM, DECISIONS Nr. 101); missing in older saves */
+    nicht_signalisiert?: number;
+  };
   /** graph source version (swissTLM3D item date) the route was computed on */
   network: string;
   /**

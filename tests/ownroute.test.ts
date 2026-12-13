@@ -436,6 +436,26 @@ describe.skipIf(!real)("real network (swissTLM3D)", () => {
       `First→Faulhorn ${f.km.toFixed(2)} km, ${Math.round(f.minutes)} min, ↑${Math.round(f.up)} m, A* ${ms.toFixed(1)} ms`,
     );
   });
+  it("Glaubenbielen → Schafnase: the last stretch on an unsigned path (OSM, Nr. 101)", async () => {
+    const g = await realGraph();
+    const [l1, b1] = lv95ToWgs(2649390, 1185460); // Glaubenbielen (pass, signed network)
+    const [l2, b2] = lv95ToWgs(2651004, 1184783); // Schafnase summit (no signed path)
+    const a = (await g.snap(l1, b1, 150))!;
+    const b = (await g.snap(l2, b2, 150))!;
+    expect(b.dist).toBeLessThan(30); // a path reaches the summit
+    const r = await g.route(a, b);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const unsigned = r.leg.pieces.filter((p) => (p.attr & 3) === 3);
+    expect(unsigned.length).toBeGreaterThan(0);
+    const f = figuresOf(profileOf(r.leg.coords));
+    expect(f.km).toBeLessThan(5);
+    console.log(
+      `Glaubenbielen→Schafnase ${f.km.toFixed(2)} km, ${Math.round(f.minutes)} min, nicht signalisiert ${(
+        unsigned.reduce((s, p) => s + Math.abs(p.to - p.from), 0) / 1000
+      ).toFixed(2)} km`,
+    );
+  });
   it("options to the Faulhorn come from different access points", async () => {
     const g = await realGraph();
     const acc = JSON.parse(

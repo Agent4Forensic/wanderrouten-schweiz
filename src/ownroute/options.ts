@@ -9,7 +9,14 @@
  *   listed (so a mountain station next to the summit does not hide the ways on foot).
  * - Computed from data (swissTLM3D, swissNAMES3D, OSM) – not a safety recommendation.
  */
-import { CAT_MASK, FLAG_KLETTER, CATEGORY_KEYS, type CategoryKey } from "./graphcodec";
+import {
+  CAT_MASK,
+  CAT_UNSIGNED,
+  FLAG_KLETTER,
+  CATEGORY_KEYS,
+  sacOf,
+  type CategoryKey,
+} from "./graphcodec";
 import { piecesLength, sharedLength, type AccessPoint, type Leg, type Piece } from "./graph";
 import {
   figuresOf,
@@ -21,7 +28,8 @@ import {
 } from "./stats";
 import { summarize, type WaySummary } from "./ways";
 
-export const CAT_FACTOR = [1, 1.15, 1.6];
+/** [3] = not signed (OSM, DECISIONS Nr. 101): marking and condition unchecked */
+export const CAT_FACTOR = [1, 1.15, 1.6, 1.3];
 export const MAX_OVERLAP = 0.7;
 export const MAX_SCORE_RATIO = 2.5;
 /** …but never cut ways less than 4 h longer (e.g. a mountain station right at the summit) */
@@ -52,15 +60,30 @@ export interface WayOption {
 }
 
 export function catKmOf(pieces: Piece[]): Record<CategoryKey, number> {
-  const out: Record<CategoryKey, number> = { wanderweg: 0, bergwanderweg: 0, alpinwanderweg: 0 };
+  const out: Record<CategoryKey, number> = {
+    wanderweg: 0,
+    bergwanderweg: 0,
+    alpinwanderweg: 0,
+    nicht_signalisiert: 0,
+  };
   for (const p of pieces) out[CATEGORY_KEYS[p.attr & CAT_MASK]] += Math.abs(p.to - p.from) / 1000;
   return out;
 }
 
+/** Hardest signed category; an unsigned stretch counts by its OSM `sac_scale` (T4+ alpine, T2–T3
+ * mountain, else as a Wanderweg), "ungeprüft" ones as a Bergwanderweg. */
 export function hardestOf(pieces: Piece[]): CategoryKey {
   let h = 0;
-  for (const p of pieces) h = Math.max(h, p.attr & CAT_MASK);
+  for (const p of pieces) h = Math.max(h, levelOf(p.attr));
   return CATEGORY_KEYS[h];
+}
+
+/** difficulty level 0–2 of an edge attribute (signed category, or OSM sac_scale for unsigned) */
+export function levelOf(attr: number): number {
+  const cat = attr & CAT_MASK;
+  if (cat !== CAT_UNSIGNED) return cat;
+  const sac = sacOf(attr);
+  return sac >= 4 ? 2 : sac === 1 ? 0 : 1;
 }
 
 /** walking minutes weighted by category (the transparent ordering rule) */
@@ -69,7 +92,9 @@ export function scoreOf(minutes: number, pieces: Piece[]): number {
   let w = 0;
   for (const p of pieces) {
     const cat = p.attr & FLAG_KLETTER ? 2 : p.attr & CAT_MASK;
-    w += (Math.abs(p.to - p.from) / total) * CAT_FACTOR[cat];
+    // unsigned: its own factor, the alpine one for T4+
+    const f = cat === CAT_UNSIGNED && sacOf(p.attr) >= 4 ? CAT_FACTOR[2] : CAT_FACTOR[cat];
+    w += (Math.abs(p.to - p.from) / total) * f;
   }
   return minutes * (pieces.length ? w : 1);
 }
