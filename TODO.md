@@ -350,10 +350,14 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [ ] Gipfelbuch (Jan, 13.12.): eigene Seite, auf der erklommene Gipfel mit Datum eingetragen werden; schön
       aufbereitet mit Berglinie (Höhe je Gipfel) und Zeitachse, wann man wo war; Daten nur lokal, Export/Import
   - [ ] Später, noch nicht umsetzen: gelaufene Wanderrouten ins Gipfelbuch eintragen
-- [ ] Hütte, Restaurant oder Haus eindeutig erkennen (Jan, 13.12.): eigenes Zeichen für „Übernachten + Essen“
-      (bewartete Hütte, Berggasthaus, Hotel), „nur Essen“ (Restaurant, Alpbeizli), „unbewartet“ (Biwak, Schutzhütte,
-      kein Essen); normale Häuser ohne Zeichen; Gebäude der Hütte in 3D hervorgehoben; Klick zeigt Übernachtung,
-      Essen, Öffnungszeit, Link; unbekannt = „ungeprüft“
+- [x] Hütte, Restaurant oder Haus eindeutig erkennen (Jan, 13.12.): drei Zeichen (Übernachten + Essen, nur Essen,
+      unbewartet), Haus ab Zoom 14,5 eingefärbt, Zustand am Plantag, Info-Fenster (Nr. 103)
+  - [ ] Hütten: Bewartungszeiten aus hut-reservation.org/SAC prüfen (Nutzungsbedingungen klären), damit „geschlossen“
+        auch ohne OSM-Öffnungszeiten stimmt
+  - [ ] Routen-POI-Liste („Unterwegs“): dieselben drei Kategorien und Übernachten/Essen-Zeilen zeigen
+        (`data/huts.json` per OSM-ID nachschlagen)
+  - [ ] Hotels/Restaurants ohne Gebäudezuordnung (Punkt zwischen zwei Häusern) – evtl. OSM-Gebäudeumriss mitliefern
+  - [ ] Von Hand prüfen: Zeichen am Handy (Tippfläche), Legende im Dunkelmodus
   - [ ] Hütten: nur 13 % haben `opening_hours` (oft Freitext); Hüttenwebsites/SAC als Quelle prüfen; kantonale
         Feiertage
 - [x] Desktop-App: GPX speichern und „Link öffnen“ im Tauri-Fenster – `tauri-plugin-dialog`/`-opener` aus eigenen

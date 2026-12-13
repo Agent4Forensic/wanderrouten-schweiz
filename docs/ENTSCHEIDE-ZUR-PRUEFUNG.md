@@ -497,3 +497,10 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 175. **Wege (Nr. 101):** Gipfelmarke unter dem Punkt, Klick eigenes Fenster. Alternative: Info im Gipfel-Fenster (peakphoto/Kreuz). Folge: Kein Eingriff in die Gipfelkreuz-Arbeit; zwei Fenster je Gipfel möglich. Später zusammenlegen.
 176. **Wege (Nr. 101):** Signalisiertes Netz etwas kräftiger gemacht. Alternative: Unverändert lassen. Folge: Netz bleibt dominant gegenüber den neuen dunklen Pfaden.
 177. **Wege (Nr. 101):** „Schafsnase“ = Schafnase, „GG“ unklar. Alternative: –. Folge: Bitte bestätigen.
+178. **Hütten (Nr. 103):** **Hotels und Gasthäuser** tragen das Zeichen „Übernachten und Essen“, auch wenn OSM kein Restaurant nennt (2'262 Hotels ohne Angabe). Im Info-Fenster steht dann „Essen: ungeprüft“. Alternative: ein eigenes Zeichen „nur Übernachten“. Ich habe es weggelassen, um bei drei klaren Zeichen zu bleiben.
+179. **Hütten (Nr. 103):** **„In Wegnähe“ = 150 m** vom signalisierten Wanderwegnetz. Dörfer am Weg sind damit voller Restaurants (ab Zoom 13). Ist das zu viel, wären 80 m eine Möglichkeit oder Restaurants im Dorf erst ab Zoom 14.
+180. **Hütten (Nr. 103):** **Imbiss (`fast_food`)** nur ab 1'000 m Höhe des Wegs. Darunter fehlen Kiosk und Take-away.
+181. **Hütten (Nr. 103):** **Bewartete Hütte ohne Essens-Tag** = „ja, während die Hütte bewartet ist“ (OSM-Definition von `alpine_hut`). Einzelne `alpine_hut` sind in Wirklichkeit Selbstversorgerhütten (z. B. Ski- oder Clubhütten). Das sagt OSM nicht zuverlässig.
+182. **Hütten (Nr. 103):** **Saison ohne Uhrzeit** („Jun-Sep“) gilt für die Karte als „offen an diesen Tagen“. Ausserhalb der Saison wird das Zeichen durchgestrichen.
+183. **Hütten (Nr. 103):** **Ziel-Markierung der Route** (schwarzer Kreis) liegt auf der Zielhütte und verdeckt ihr Zeichen. Ab Zoom 14,5 ist das Haus trotzdem eingefärbt. Soll das Hüttenzeichen über der Ziel-Markierung liegen?
+184. **Hütten (Nr. 103):** **Dateigrösse**: `data/huts.json` hat 3,1 MB (gzip 0,84 MB) und wird ab Zoom 9,5 geladen. Für das Offline-Paket prüfen.

@@ -49,6 +49,7 @@ import { POI_COLOR, poiPopupContent } from "../ui/pois";
 import { appendPoiPhoto } from "../ui/photos";
 import { peakHitAt, startLookAround } from "./peakphoto";
 import { lookEndedRecently } from "./lookaround";
+import { hutHitAt } from "./huts";
 import { homeLine } from "../ui/home";
 import { SAC_COLOR, SAC_LABEL, SAC_UNKNOWN_COLOR } from "../ui/labels";
 import type { Profile, Route, Sac, TrackFeature } from "../types";
@@ -1016,6 +1017,7 @@ function wireInteraction(map: MlMap): void {
     if (
       liftHitAt(e.point) ||
       stopHitAt(e.point) ||
+      hutHitAt(e.point) ||
       summitWayHitAt(e.point) ||
       peakHitAt(e.point) ||
       skiHitAt(e.point)

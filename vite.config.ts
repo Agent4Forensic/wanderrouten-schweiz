@@ -21,6 +21,7 @@ function copyData(): Plugin {
         "places.json",
         "lifts.json", // mountain transport (pipeline/lifts.py)
         "stops.json", // timetable stops and lines (pipeline/stops.py)
+        "huts.json", // huts, inns, restaurants, bivouacs, OSM (pipeline/huts.py)
         "photos.json", // photo references, Wikimedia Commons (pipeline/photos.py)
         "ski-pistes.json", // pistes and ski areas, OSM (pipeline/ski.py)
         "ski-tours.json", // ski touring and snowshoe routes, swisstopo/SAC (pipeline/ski.py)

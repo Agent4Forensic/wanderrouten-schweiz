@@ -2124,6 +2124,55 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
        DEM-Höhen glätten Grate und Gipfel (Schafnase: DEM 1929 m am Gipfelpunkt statt 2011 m); Gehzeit und Steigung
        der nicht signalisierten Stücke sind Schätzungen. OSM-Stand siehe `index.json` → `unsigned.osm_timestamp`.
 
+103. **Hütte, Restaurant oder Haus eindeutig erkennen** (Wunsch Jan, 2026-12-13: „Wichtig ist mir auch auf dem
+     Wanderweg eindeutig zu erkennen, was eine Hütte ist, wo ich unterkommen kann und Essen bekomme und was ein
+     normales Haus ist, wo ich nichts bekomme.“)
+    - **Drei Zeichen, Form und Farbe verschieden** (farbenblind-tauglich): *Übernachten und Essen* = gefülltes Haus
+      (rostbraun) mit Bett; *Nur Essen* = runde Tafel (violett) mit Gabel und Messer; *Unbewartet* = leeres Haus
+      (nur Umriss, schiefergrau), d. h. kein Personal, kein Essen. Normale Häuser haben kein Zeichen und bleiben grau.
+      Die Zeichen stehen aufrecht auf dem Ort (Anker unten), damit das Haus darunter sichtbar bleibt. Sie ersetzen
+      das bisherige Hüttenzeichen der Basiskacheln (`tk-hut`) und folgen der Ebene „Hütten und Haltestellen“.
+    - **Daten**: Die Basiskacheln von swisstopo führen nur `lodging/alpine_hut`, `naturefriend_house` usw., aber
+      keine Restaurants und keine Hotels. Die Routen-POIs gibt es nur entlang der Routen, und sie unterscheiden
+      bewartete und unbewartete Hütten nicht (`tourism` wird nicht übernommen). Darum gibt es die neue Datei
+      `data/huts.json` (`pipeline/huts.py`, gleicher Geofabrik-Auszug, kein Overpass): 19'243 Orte, 3,1 MB
+      (0,84 MB gzip). Sie wird erst ab Zoom 9,5 geladen.
+      - Übernachten und Essen: `tourism=alpine_hut` (überall, 665), `hotel`/`guest_house`/`hostel` (nur ≤ 150 m vom
+        signalisierten Wanderwegnetz swissTLM3D, 4'306).
+      - Nur Essen: `amenity=restaurant/cafe/biergarten` ≤ 150 m vom Netz (13'857); `fast_food` nur am Netz und ab
+        1'000 m Höhe des Wegs (Kiosk, Buvette; 100), nicht der Imbiss im Dorf.
+      - Unbewartet: `tourism=wilderness_hut`, `amenity=shelter` + `shelter_type=basic_hut` (überall, 315).
+        Picknick-, Wetter- und Busunterstände sind nicht dabei.
+      - Ein Restaurant mit gleichem Namen ≤ 80 m neben einer Hütte wird in die Hütte übernommen (Essen = ja).
+    - **Nichts erfinden**: Übernachten ja/nein/„nicht öffentlich“ (bei `access=private/no`), Plätze aus
+      `capacity`/`beds` und Winterraum nur, wenn als Zahl erfasst. Essen: „ja“ nur bei `food/dinner=yes`, einem
+      Restaurant am Objekt oder einem Restaurant im Haus. Eine bewartete Hütte ohne Essens-Tag bekommt „ja, während die
+      Hütte bewartet ist“ (so definiert OSM `alpine_hut`). Hotels und Gasthäuser ohne Angabe: „ungeprüft – beim Betrieb
+      nachfragen“. Höhe: OSM-`ele`, sonst „ca. … m (Höhe des Wegs daneben)“, wenn das Wegnetz ≤ 60 m entfernt ist.
+    - **Zustand am Plantag** („Tag planen“, sonst heute): Ist der Ort laut Öffnungszeiten den ganzen Tag zu, wird das
+      Zeichen blass und durchgestrichen. Ohne Angabe oder bei nicht lesbaren Angaben bleibt das normale Zeichen, und
+      das Info-Fenster sagt „ungeprüft“. Hüttensaisons ohne Uhrzeit (`Jun-Sep`, `Jun 15-Oct 15`, `May 01-Jul 15 Sa-Su;
+      …`) lehnt der gemeinsame Parser bewusst ab. Für die Karte zählen deshalb nur die Tage (`dayOnlyHours` in
+      `logic/huts.ts`): „geschlossen – ausserhalb der Saison“ bzw. „offen, Tageszeiten nicht angegeben“. Der gemeinsame
+      Parser `openinghours.ts` bleibt unverändert.
+    - **Das Haus selbst** ist ab Zoom 14,5 eingefärbt: In 2D ist es eine farbige Fläche, in 3D das ganze Gebäude,
+      0,35 m ausserhalb der Grundgebäude-Wände, damit nichts flimmert. Die Zuordnung zum Gebäude der Basiskarte
+      (`matchBuilding`): Liegt der Punkt in genau einem Gebäude, gilt dieses. Sonst gilt das nächste Gebäude, wenn
+      es höchstens 15 m entfernt ist und jedes andere mindestens 8 m weiter weg liegt. In allen anderen Fällen wird
+      nichts eingefärbt (unsicher).
+    - **Klick/Tipp**: Ein kurzes Info-Fenster zeigt Art, Name, Typ, Höhe und Betreiber, dazu Übernachten (✓/✕/? und
+      Text, Plätze) und Essen. Darunter stehen die Öffnungszeit am Plantag, Website, „Reservieren“
+      (`reservation:website`, meist hut-reservation.org = SAC) und OpenStreetMap sowie der Quellenhinweis. Für
+      Namen der Hütten und Restaurants an der gewählten Route sorgt weiterhin die Route; das Zeichen lässt dort den
+      zweiten Namen weg.
+    - **Berge sind massiv**: Hinter dem Relief zeichnet MapLibre die Zeichen nicht (Tiefentest), und Klicks treffen sie
+      nicht (`solidReliefQueries`, Nr. 105). Bei einem Schrägblick über Lauterbrunnen in 3D wurde das geprüft: 0 von
+      über 100 verdeckten Orten reagierten.
+    - Code: `pipeline/huts.py` (+ `pipeline/tests/test_huts.py`), `src/logic/huts.ts`, `src/map/huts.ts`,
+      `src/ui/huts.ts`, `src/styles/huts.css`, `tests/huts.test.ts`; kleine Eingriffe in `app.ts`, `layers.ts` (Klick
+      gehört der Hütte), `overlays.ts` (Ebenen-IDs, Hilfetext), `tactical.ts` (Legende), `vite.config.ts` (Datei
+      kopieren).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

@@ -42,6 +42,7 @@ pipeline/cache/ski/
 # nicht signalisierte Wege (pipeline/wildpaths.py, DECISIONS Nr. 101): OSM-Auszug, Höhenkacheln, Stücke,
 # SWISSIMAGE-Kacheln der Gipfel-Schätzung (pipeline/aerial.py) – gross, neu abrufbar
 pipeline/cache/osm/wildways_*.json.gz
+pipeline/cache/osm/huts_*.json.gz
 pipeline/cache/dem/
 pipeline/cache/wild/
 pipeline/cache/aerial/

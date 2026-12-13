@@ -26,6 +26,7 @@ import { attachLifts } from "./map/lifts";
 import { attachSummitWays } from "./map/summitways";
 import { attachWeatherLayer } from "./ui/weathermap";
 import { attachStops } from "./map/stops";
+import { attachHuts } from "./map/huts";
 import { attachPeakPhotos, attachSummits } from "./map/peakphoto";
 import { PHOTOS_SHOWN } from "./logic/photos";
 import { showToast } from "./ui/toast";
@@ -79,6 +80,7 @@ async function start(): Promise<void> {
     attachLifts(map, $("legend"));
     attachWeatherLayer(map);
     attachStops(map, $("legend"));
+    attachHuts(map);
     if (PHOTOS_SHOWN) attachPeakPhotos(map);
     attachSummits(map);
     void attachSummitWays(map, "ov-peak");

@@ -1,0 +1,82 @@
+/* Huts, inns and restaurants: info window and legend symbols (map/huts.ts, ui/huts.ts). */
+.hut-popup {
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hut-popup p {
+  margin: 0;
+}
+.hut-popup-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--stone-700);
+}
+.hut-popup-name {
+  margin-top: 2px !important;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--stone-900);
+}
+.hut-popup-meta,
+.hut-popup-src {
+  font-size: var(--fs-xs);
+  color: var(--stone-500);
+}
+.hut-popup-src {
+  margin-top: var(--sp-2) !important;
+  font-style: italic;
+}
+.hut-facts {
+  display: grid;
+  gap: 2px;
+  margin: var(--sp-2) 0 var(--sp-1);
+}
+.hut-row {
+  display: grid;
+  grid-template-columns: 6.6em 1fr;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.hut-row dt {
+  font-weight: 600;
+  color: var(--stone-700);
+}
+.hut-row dd {
+  margin: 0;
+}
+/* yes / no / unknown: word first, the mark only repeats it */
+.hut-ans::before {
+  display: inline-block;
+  width: 1.1em;
+  font-weight: 700;
+}
+.hut-ans.is-yes::before {
+  content: "✓";
+  color: #166534;
+}
+.hut-ans.is-no::before {
+  content: "✕";
+  color: #9f1239;
+}
+.hut-ans.is-unknown::before {
+  content: "?";
+  color: #92400e;
+}
+.hut-ans.is-unknown {
+  color: var(--stone-700);
+  font-style: italic;
+}
+.hut-popup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1) !important;
+  font-size: var(--fs-xs);
+}
+.legend-sym .hut-sym {
+  display: block;
+}

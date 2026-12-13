@@ -37,6 +37,7 @@ import {
   type GraphEdge,
 } from "../ownroute/graphcodec";
 import "../styles/tactical.css";
+import { hutLegendItemsHtml } from "../ui/huts";
 
 type MlMap = maplibregl.Map;
 type Layer = maplibregl.LayerSpecification;
@@ -760,7 +761,7 @@ export function tacticalLegendHtml(): string {
     </ul>
     <p class="legend-head" id="legend-terrain">Gelände und Orte</p>
     <ul class="legend-list legend-styles" aria-labelledby="legend-terrain">
-      <li><span class="legend-sym legend-hut" aria-hidden="true"></span>Hütte</li>
+      ${hutLegendItemsHtml()}
       <li><span class="legend-sym legend-stop" aria-hidden="true"></span>Haltestelle (Bus)</li>
       <li><span class="legend-sym legend-pass" aria-hidden="true">)(</span>Pass, Sattel</li>
       <li><span class="legend-area legend-rock" aria-hidden="true"></span>Fels (Schraffur)</li>

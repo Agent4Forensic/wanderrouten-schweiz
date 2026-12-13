@@ -91,6 +91,14 @@ Abfragen aus der App, alle Cache-First über die lokale Antwort-Ablage (`src/dat
 | swisstopo `profile.json` (COMB: swissALTI3D, sonst DHM25), `distinct_points` | Stationshöhen, wo OSM kein `ele` hat (937 von 2'073 Stationen), im Info-Fenster als „Höhenmodell swisstopo“ gekennzeichnet | swisstopo OGD, „© swisstopo“ | 2026-12-12, Antwort in `pipeline/cache/http-bulk/` |
 | transport.opendata.ch `/v1/locations`, `/v1/stationboard` | „Abfahrten …“ im Info-Fenster der Bergbahnen und der Haltestellen (dort direkt über die Haltestellennummer aus dem Fahrplan), nur auf Klick: nächste Haltestelle bis 150 m von der Station und ihre nächsten Abfahrten (Cache wie Nr. 66) | Open Data, Quelle genannt | zur Laufzeit |
 
+## Hütten, Gasthäuser, Restaurants, Biwaks (data/huts.json, DECISIONS Nr. 103)
+
+| Quelle | Verwendung | Lizenz / Bedingungen | Abruf |
+|---|---|---|---|
+| OpenStreetMap, Geofabrik-Auszug Schweiz (lokal, kein Overpass): `tourism=alpine_hut/hotel/guest_house/hostel/wilderness_hut`, `amenity=restaurant/cafe/biergarten/fast_food`, `amenity=shelter` + `shelter_type=basic_hut`; Tags `name`, `ele`, `capacity`, `beds`, `capacity:winter_room`, `food`, `breakfast`, `dinner`, `opening_hours(:kitchen)`, `seasonal`, `website`, `reservation:website`, `phone`, `access`, `fee`, `operator` | Drei Kartenzeichen (Übernachten + Essen, nur Essen, unbewartet), Zustand am geplanten Tag, Info-Fenster; `pipeline/huts.py` | ODbL 1.0, „© OpenStreetMap-Mitwirkende“ in der Karte; `data/huts.json` ist eine abgeleitete Datenbank (ODbL) | 2026-12-13, Datenstand 2026-12-11 (gleicher Auszug wie die Routen) |
+| swissTLM3D Wanderwege (über `data/trailgraph`, bereits vorhanden) | „In Wegnähe“: Hotels, Gasthäuser, Restaurants nur ≤ 150 m vom signalisierten Netz; Höhe des Wegs als „ca.“-Höhe, wenn OSM keine `ele` hat (≤ 60 m) | swisstopo OGD, „© swisstopo“ | wie `data/trailgraph` |
+| swisstopo Basiskarte (Vektorkacheln, Ebene `building`, bereits eingebunden) | Gebäude der Hütte/des Restaurants ab Zoom 14,5 eingefärbt (Zuordnung in der App, nur wenn eindeutig) | swisstopo OGD | Laufzeit, wie die Basiskarte |
+
 ## Haltestellen und Linien (data/stops.json)
 
 | Quelle | Verwendung | Lizenz / Bedingungen | Abruf |

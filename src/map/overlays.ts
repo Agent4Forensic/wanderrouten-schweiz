@@ -69,7 +69,7 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
     "Wald und Einzelbäume aus swisstopo als 3D-Bäume, nur in 3D. Wo vorbereitet: Höhe, Lücken und Laub-/Nadelanteil aus dem Landesforstinventar (LFI, BAFU/WSL), Farbe aus dem Luftbild (SWISSIMAGE); sonst und für Lärchen nach Höhenstufe abgeleitet. Schnee und Laub nach Saison",
   trails:
     "Signalisierte Wege aus swissTLM3D: Farbe = Kategorie, Linie = Wegart. Dazu nicht signalisierte Pfade, Wegspuren und Fahrwege (dunkelgrau, ab Zoom 12,5) und Marken „Weg zum Gipfel“. Klick zeigt Belag, Steigung, SAC-Skala, Umgebung",
-  huts: "Berghütten und Biwaks, Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",
+  huts: "Übernachten und Essen (Hütte, Gasthaus), nur Essen (Restaurant), unbewartete Biwaks; Bus-, Tram- und Bergbahnhaltestellen (ab mittlerem Zoom)",
   water: "Flüsse, Bäche und Seenamen",
   rail: "Bahnlinien, Bahnhöfe, Schiffstationen, Seil- und Standseilbahnen",
   roads: "Autobahnen, Hauptstrassen und Nebenstrassen (ab mittlerem Zoom)",
@@ -127,7 +127,16 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   // with the "Weg zum Gipfel" marks (map/summitways.ts, Nr. 101)
   trails: [...TRAIL_LAYERS, "tk-summit-way"],
   // timetable stops (map/stops.ts) replace "tk-stop" and "ov-station*" once loaded
-  huts: [...HUT_LAYERS, "pt-stops-minor"],
+  huts: [
+    ...HUT_LAYERS,
+    "pt-stops-minor",
+    // huts, inns, restaurants (map/huts.ts) replace "tk-hut" once loaded
+    "huts-g1",
+    "huts-g2",
+    "huts-g3",
+    "huts-g4",
+    "huts-bldg-3d",
+  ],
   slope: ["slope30"],
   // own source, loaded on demand by map/trailslope.ts (toggled through its handle)
   trailslope: ["trailslope-line"],
