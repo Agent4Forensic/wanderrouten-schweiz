@@ -1,6 +1,23 @@
 # Offene Punkte
 
-Stand: 2026-12-12. Erledigtes steht in DECISIONS.md und in der Git-Historie.
+Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
+
+## Ziele (Jan, 2026-12-13)
+
+1. **Die beste taktische Karte zum Planen von Wanderrouten und zum Skifahren.** Daraus folgt u. a.: Planer mit
+   Start, Ziel, Zwischenpunkten und Bahn-Abschnitten (Anreise, Parken, Bahn hinauf/hinunter); Winter: Pisten,
+   Skitouren-/Schneeschuhrouten, Lawinenbulletin, Hangneigung, Bahnen und Betriebszeiten nur aus echten Daten.
+2. **Fotorealistische Auflösung ohne sichtbares Nachladen beim Rein- und Rauszoomen.** Höhe fest (Nr. 89),
+   Vorladen unsichtbar, Vegetation in 3D nach Luftbild und Jahreszeit.
+
+## Als Nächstes
+
+- [ ] **Routenplaner neu, einfacher** (Wunsch Jan, 2026-12-13): Start, Ziel, Zwischenpunkte setzen; Abschnitte
+      „von Station X bis Station Y mit der Bahn“; Varianten vergleichen (alles zu Fuss / hinauf mit Bahn /
+      hinunter mit Bahn / beides); ganzer Tag mit Anreise (Auto: im Tal parken, Bahn hinauf, zurück zum
+      Parkplatz; ÖV bis Talstation). „Wege hierher“ bleibt als Vorschlag.
+- [ ] **Skifahren** (Ziel 1): Pisten und Skigebiete (OSM `piste:*`, offen), Skitouren und Schneeschuhrouten
+      (offene Quellen prüfen), Winter-Ansicht mit Lawinenbulletin und Hangneigung.
 
 ## In Arbeit
 
