@@ -2327,6 +2327,58 @@ dazu Untergrund, Steilheit, Höhe und eine T-Schätzung. Umgesetzt in drei Stufe
 Lizenzen: swisstopo OGD, OSM ODbL. Keine Heatmaps (Strava, Komoot). Quellen in DATA_SOURCES.md, Abschnitt
 „Wege-Engine (DECISIONS Nr. 108)“.
 
+104. **Gipfelbuch: eigene Seite mit Berglinie** (Wunsch Jan, 2026-12-13: „eine separate Webseite …, wo die
+     erklommenen Gipfel eingetragen werden … mit so einer Art Berglinie, wie hoch man war … und wann man da war“).
+     - **Eigene Seite** `gipfelbuch.html` als zweiter Vite-Einstieg (`build.rollupOptions.input`: main + gipfelbuch),
+       Code in `src/gipfelbuch/`. Erreichbar über „Meine Daten → Gipfelbuch“ (normaler Link im Menü) und den Knopf
+       „Gipfelbuch öffnen“ im Eintragsfenster; zurück mit „Zur Karte“ (`./index.html`). Gleiches Fenster, gleicher
+       Ursprung: läuft im Browser, mit `base: "./"` von jedem Unterpfad und in der Tauri-App (kein neues Fenster,
+       keine neue Berechtigung, CSP unverändert, da nur bekannte swisstopo-Hosts). Der Service Worker
+       (`public/sw.js`) braucht keine Änderung: `gipfelbuch.html` und `data/…` laufen über „Netz zuerst, sonst
+       Kopie“, die Assets über den Cache.
+     - **Gipfeldaten**: `data/summitpaths.json` (9'845 Gipfel aus swissNAMES3D, alle mit Höhe und Lage, schon in
+       der App und im Build). Gewählt statt `trailgraph/targets.json.gz` (gzip, mehrsprachige Doppelnamen wie
+       „Mont Cervin / Monte Cervino / Matterhorn“). Gleichnamige Gipfel werden durch Typ und die nächste Station
+       aus `data/places.json` (≤ 15 km) unterschieden. Suche ohne Akzente und Gross-/Kleinschreibung: ganzer Name,
+       dann Anfang, dann Wortanfang, dann irgendwo; innerhalb höher zuerst.
+     - **Aus der Karte**: Knopf „Im Gipfelbuch eintragen“ im Gipfelnamen-Fenster (`map/peakcross.ts`) und im
+       Rundblick-Fenster nach Klick aufs Kreuz (`map/lookaround.ts`, nur bei Gipfeln mit Namen). Name und Höhe
+       kommen dann aus der swisstopo-Basiskarte (Quelle „swisstopo (Basiskarte)“). Das Eintragsfenster wird erst
+       beim Klick geladen. Im Rundblick bekommt ein offenes Dialogfenster seine Tasten selbst (Esc schliesst nur
+       den Dialog).
+     - **Eintrag**: Gipfel, Datum (Standard heute, nicht in der Zukunft), optional Begleitung (120 Zeichen) und
+       Notiz (500). Nicht gefunden → eigener Eintrag **ohne Höhe** („Höhe ungeprüft“); Höhen werden nie geschätzt
+       oder von Hand eingegeben. Derselbe Gipfel am selben Tag wird nicht doppelt angenommen.
+     - **Speicher**: nur lokal, `localStorage` `wr.summits.v1` = `{version: 1, entries: [...]}`. In der
+       Desktop-App spiegelt der bestehende Einstellungs-Spiegel (`platform/user.ts`, alle `wr.*`-Schlüssel) das
+       Buch in `user.db`; nach jeder Änderung wird sofort gespiegelt (`syncSettings`), die Gipfelbuch-Seite
+       bootet dafür `bootUserData`. Höchstens 500 Einträge (bleibt unter der Spiegelgrenze von 200'000 Zeichen).
+       Kein Backend, kein Tracking.
+     - **Export/Import**: eigene Datei `gipfelbuch-JJJJ-MM-TT.json` (`{app, kind: "gipfelbuch", version: 1,
+       exported, entries}`); Import nimmt auch die volle „Meine Daten“-Datei. „Meine Daten → Exportieren (JSON)“
+       enthält das Buch neu als optionales Feld `summits` (Version bleibt 2, ältere App-Versionen ignorieren es);
+       „Importieren“ fügt die Gipfel hinzu. Zusammenführen: gleiche ID → Datei gewinnt; gleicher Gipfel am selben
+       Tag unter anderer ID → einmal behalten. Strenge Prüfung, deutsche Fehlermeldungen.
+     - **Berglinie** (SVG, `gipfelbuch/ridge.ts` reine Geometrie, `chart.ts` Zeichnung): jede Spitze ein
+       bestiegener Gipfel, x = Datum, y = Höhe (massstäblich, Höhenlinien alle 500 bzw. 1000 m). Zu nahe Gipfel
+       werden auf mindestens 46 px auseinandergeschoben; die Zeitachse folgt derselben monotonen Abbildung.
+       Beschriftung wie auf einer Panoramatafel: Name, Höhe, Datum in bis zu drei Zeilen über der Kette, mit
+       gepunkteter Linie zur Spitze; passt ein Name nirgends hin, erscheint er bei Hover/Fokus. Sättel, Vorberge
+       und zwei Ketten dahinter sind aus den Höhen und Abständen gezeichnet, **nicht gemessen** (steht unter der
+       Grafik); Schneekappe ab 3000 m. Gipfel ohne geprüfte Höhe: Ring auf der Zeitachse. Viele Gipfel auf
+       schmalem Bildschirm: Grafik wird breiter und scrollt seitlich (neueste rechts sichtbar).
+     - **Seite**: Titel mit Satz („13 Gipfel seit Juli 2024. Zuletzt: …“), drei Kennzahlen (Anzahl, höchster
+       Gipfel, Summe der Gipfelhöhen – ausdrücklich „keine Aufstiegsmeter“; Gipfel ohne Höhe nicht mitgezählt),
+       Jahresfilter, Liste nach Jahr, Detail (Datum, Begleitung, Notiz, Lage, Quelle; „Auf Karte zeigen“,
+       „Bearbeiten“, „Löschen“), kleine MapLibre-Karte mit derselben Grundkarte wie die App (`createStyle` +
+       `applyMapLook`, flach, Strg+Mausrad), Fuss mit Quellen (swissNAMES3D © swisstopo, Karte, Relief, OSM für
+       Stationen), „Ohne Gewähr“ und „Über diese App, Quellen und Lizenzen“ (derselbe Dialog wie in der App).
+       Tastatur: Pfeile zwischen den Gipfeln der Berglinie, Enter wählt; sichtbarer Fokus; eine einzige
+       Einblend-Animation (Kette rollt von links auf), aus bei `prefers-reduced-motion`. Deep Links `#e=<id>`,
+       `#neu`. Gestaltung: App-Tokens; die Berglinie bekommt eine eigene ruhige Palette (schieferblaue Ketten aus
+       den SAC-Tönen, heller Morgenhimmel, Orange nur für die Gipfelmarken), hell und dunkel.
+     - Nicht umgesetzt (TODO): gelaufene Wanderrouten ins Gipfelbuch.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

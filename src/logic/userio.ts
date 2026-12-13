@@ -3,6 +3,7 @@ import { validOwnRoute, type OwnRoute } from "../state/ownroutes";
 import type { SaveResult } from "../platform/files";
 import { downloadText } from "./gpx";
 import { sanitizeHome, type Home } from "./home";
+import { validateEntries, type SummitEntry } from "../gipfelbuch/book";
 import {
   MAX_DURATION_H,
   MAX_HIKES_PER_ROUTE,
@@ -18,7 +19,8 @@ export const USER_EXPORT_APP = "wanderrouten-schweiz";
  * v2: `hikes` per route (several hikes, with note/rating/company/time). v1 files (only `doneOn`) still
  * import. Optional `ownRoutes` (own routes, "Meine Routen"); their hikes are in `user` under the
  * route id. Optional `home` ("Mein Zuhause": name, position, kind, station). Older versions of the
- * app ignore `ownRoutes` and `home`, so the version number stays 2.
+ * app ignore `ownRoutes` and `home`, so the version number stays 2. Optional `summits` (Gipfelbuch,
+ * schema of gipfelbuch/book.ts, DECISIONS Nr. 104), ignored by older versions as well.
  */
 export const USER_EXPORT_VERSION = 2;
 const SUPPORTED_VERSIONS = [1, 2];
@@ -32,10 +34,12 @@ export interface UserExport {
   user: UserData;
   ownRoutes?: OwnRoute[];
   home?: Home;
+  summits?: SummitEntry[];
 }
 
 export type ImportResult =
-  { ok: true; user: UserData; ownRoutes: OwnRoute[]; home?: Home } | { ok: false; error: string };
+  | { ok: true; user: UserData; ownRoutes: OwnRoute[]; home?: Home; summits?: SummitEntry[] }
+  | { ok: false; error: string };
 
 /** as MAX_OWN_ROUTES in crates/wr-store/src/ownroutes.rs */
 export const MAX_OWN_ROUTES = 2000;
@@ -50,6 +54,7 @@ export function exportUserData(
   now: Date = new Date(),
   ownRoutes: OwnRoute[] = [],
   home: Home | null = null,
+  summits: SummitEntry[] = [],
 ): string {
   const doc: UserExport = {
     app: USER_EXPORT_APP,
@@ -66,6 +71,7 @@ export function exportUserData(
   };
   if (ownRoutes.length) doc.ownRoutes = ownRoutes;
   if (home) doc.home = home;
+  if (summits.length) doc.summits = summits;
   return JSON.stringify(doc, null, 2) + "\n";
 }
 
@@ -184,12 +190,19 @@ export function parseUserImport(text: string): ImportResult {
       ownRoutes.push(r);
     }
   }
+  let summits: SummitEntry[] | undefined;
+  if (doc.summits !== undefined) {
+    const s = validateEntries(doc.summits);
+    if (typeof s === "string") return { ok: false, error: `Gipfelbuch: ${s}` };
+    summits = s;
+  }
+  const extra = summits ? { summits } : {};
   if (doc.home !== undefined) {
     const home = sanitizeHome(doc.home);
     if (!home) return { ok: false, error: "Feld «home» (Mein Zuhause) ist ungültig." };
-    return { ok: true, user, ownRoutes, home };
+    return { ok: true, user, ownRoutes, home, ...extra };
   }
-  return { ok: true, user, ownRoutes };
+  return { ok: true, user, ownRoutes, ...extra };
 }
 
 /** Imported fields override per route; hikes of both sides are united (no duplicates). Other routes stay untouched. */
@@ -204,11 +217,12 @@ export function downloadUserData(
   ownRoutes: OwnRoute[] = [],
   now: Date = new Date(),
   home: Home | null = null,
+  summits: SummitEntry[] = [],
 ): Promise<SaveResult> {
   const day = now.toISOString().slice(0, 10);
   return downloadText(
     `wanderrouten-meine-daten-${day}.json`,
-    exportUserData(user, now, ownRoutes, home),
+    exportUserData(user, now, ownRoutes, home, summits),
     "application/json",
   );
 }

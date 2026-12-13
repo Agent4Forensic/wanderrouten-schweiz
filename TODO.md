@@ -371,9 +371,16 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [ ] Schlussprüfung der Berechnungen (Jan, 13.12.): Gehzeit, Auf- und Abstieg, Distanz aller Routen gegen
       offizielle Angaben und Stichproben prüfen, Ausreisser beheben; Anzeige für den Nutzer; GPX-Download (Katalog und
       eigene Route) als gültiges GPX 1.1 mit Höhen und Wegpunkten, in gängigen Apps getestet
-- [ ] Gipfelbuch (Jan, 13.12.): eigene Seite, auf der erklommene Gipfel mit Datum eingetragen werden; schön
-      aufbereitet mit Berglinie (Höhe je Gipfel) und Zeitachse, wann man wo war; Daten nur lokal, Export/Import
+- [x] Gipfelbuch (Jan, 13.12.): eigene Seite `gipfelbuch.html`, Gipfel aus swissNAMES3D suchen oder aus dem
+      Gipfel-Fenster der Karte eintragen, Berglinie nach Zeit und Höhe, Kennzahlen, Karte, Liste nach Jahr; nur
+      lokal, Export/Import, in „Meine Daten“ enthalten (Nr. 104)
   - [ ] Später, noch nicht umsetzen: gelaufene Wanderrouten ins Gipfelbuch eintragen
+  - [ ] Von Hand prüfen: in der Desktop-App hin und zurück navigieren (Fenster, user.db-Spiegel nach Neustart),
+        Speichern-Dialog beim Export
+  - [ ] Gipfel aus der Karte: Name/Höhe der Basiskarte mit swissNAMES3D abgleichen (gleicher Name ≤ 150 m),
+        damit beide Wege dieselbe Quelle haben
+  - [ ] Berglinie als Bild teilen/drucken (SVG/PNG-Export), auf Wunsch
+  - [ ] Gipfelbuch-Seite in die Offline-Vorabladung (Service Worker precache), falls gewünscht
 - [x] Hütte, Restaurant oder Haus eindeutig erkennen (Jan, 13.12.): drei Zeichen (Übernachten + Essen, nur Essen,
       unbewartet), Haus ab Zoom 14,5 eingefärbt, Zustand am Plantag, Info-Fenster (Nr. 103)
   - [ ] Hütten: Bewartungszeiten aus hut-reservation.org/SAC prüfen (Nutzungsbedingungen klären), damit „geschlossen“

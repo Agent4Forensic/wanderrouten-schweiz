@@ -528,3 +528,10 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
      Untergrund, Gelände und Höhe (eine SAC-Angabe aus OSM bleibt sichtbar). Nicht signalisierte Wege, die Landeskarte
      und OpenStreetMap beide kennen, sind jetzt orange (vorher dunkelgrau) – neben petrol (nur OSM) und pflaume (nur
      Landeskarte).
+206. **Gipfelbuch (Nr. 104):** **Kennzahl „Summe der Gipfelhöhen“** statt Aufstiegsmeter: ehrlich (aus den Daten), aber keine Leistungsgrösse. Aufstiegsmeter bräuchten den Startpunkt – kommt mit „Wanderrouten eintragen“.
+207. **Gipfelbuch (Nr. 104):** **Täler und Hintergrundketten sind gezeichnet**, nur die Gipfelspitzen sind Daten. Steht unter der Grafik. Schneekappen ab 3000 m sind reine Gestaltung.
+208. **Gipfelbuch (Nr. 104):** **Eigene Einträge ohne Höhe** sind erlaubt (Gipfel nicht in swissNAMES3D), erscheinen als Ring auf der Zeitachse, nicht als Spitze. Keine Höhen-Eingabe von Hand (Vorgabe „nie erfinden“) – auf Wunsch als „eigene Angabe“ ergänzbar.
+209. **Gipfelbuch (Nr. 104):** **Aus der Karte** kommt die Höhe der Basiskarte (swisstopo), aus der Suche swissNAMES3D – meist identisch, Quelle wird je Eintrag angezeigt.
+210. **Gipfelbuch (Nr. 104):** **Wechsel Karte ↔ Gipfelbuch lädt die Seite neu** (eigene Seite, wie gewünscht); die Kartenansicht der App beginnt danach wieder in der Übersicht.
+211. **Gipfelbuch (Nr. 104):** Datum in der Zukunft wird abgelehnt; Höchstzahl 500 Einträge (Spiegel in user.db).
+212. **Gipfelbuch (Nr. 104):** Jahresfilter wirkt auf Berglinie, Kennzahlen, Liste und Karte; der Titelsatz zählt immer alles.

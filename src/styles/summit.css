@@ -57,3 +57,8 @@
 .look-active .maplibregl-popup {
   display: none;
 }
+
+/* Gipfelbuch button next to „Zurück“ (DECISIONS Nr. 104) */
+.look-status .btn {
+  white-space: nowrap;
+}

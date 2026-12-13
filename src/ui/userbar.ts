@@ -7,6 +7,8 @@ import { ICON } from "./icons";
 import { openAbout } from "./about";
 import { openSettings } from "./settings";
 import { showToast } from "./toast";
+import { loadBook, mergeBook } from "../gipfelbuch/book";
+import { getBook, setBook } from "../gipfelbuch/store";
 
 type ListKey = Exclude<Filters["list"], "all" | "open" | "done">;
 const BUTTONS: { key: ListKey; label: string; icon: string }[] = [
@@ -27,11 +29,12 @@ export function mountUserbar(el: HTMLElement): void {
       <button type="button" class="btn ub-menu-btn" id="ub-menu-btn" aria-haspopup="menu"
         aria-expanded="false" aria-controls="ub-menu">${ICON.data}<span class="ub-label">Meine Daten</span>${ICON.chevron}</button>
       <div class="ub-menu" id="ub-menu" role="menu" aria-labelledby="ub-menu-btn" hidden>
+        <a role="menuitem" tabindex="-1" href="./gipfelbuch.html">${ICON.ridge}Gipfelbuch</a>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="export">${ICON.download}Exportieren (JSON)</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="import">${ICON.upload}Importieren …</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="settings">${ICON.settings}Einstellungen …</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="about">${ICON.signpost}Über diese App …</button>
-        <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr, Notizen und das Zuhause liegen nur in diesem Browser.</p>
+        <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr, Gipfelbuch, Notizen und das Zuhause liegen nur in diesem Browser.</p>
         <p class="ub-menu-note ub-made">Made in Switzerland · privates Projekt, ohne Gewähr</p>
       </div>
       <input type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" id="ub-file" />
@@ -40,7 +43,7 @@ export function mountUserbar(el: HTMLElement): void {
   const listBtns = [...el.querySelectorAll<HTMLButtonElement>(".ub-btn[data-list]")];
   const menuBtn = el.querySelector<HTMLButtonElement>("#ub-menu-btn")!;
   const menu = el.querySelector<HTMLElement>("#ub-menu")!;
-  const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+  const items = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
   const file = el.querySelector<HTMLInputElement>("#ub-file")!;
 
   listBtns.forEach((b) =>
@@ -96,14 +99,16 @@ export function mountUserbar(el: HTMLElement): void {
     if (cmd === "export") {
       const n = Object.keys(getState().user).length;
       const own = loadOwnRoutes();
+      const summits = loadBook();
       const what = [
         n ? `${n} Einträge` : "",
         own.length ? `${own.length} eigene ${own.length === 1 ? "Route" : "Routen"}` : "",
+        summits.length ? `${summits.length} Gipfel` : "",
       ]
         .filter(Boolean)
         .join(" und ");
       closeMenu();
-      downloadUserData(getState().user, own, new Date(), getHome()).then(
+      downloadUserData(getState().user, own, new Date(), getHome(), summits).then(
         (res) => {
           if (res === "cancelled") return;
           const verb = res === "saved" ? "gespeichert" : "exportiert";
@@ -152,10 +157,14 @@ export function mountUserbar(el: HTMLElement): void {
     setState({ user: mergeUserData(getState().user, res.user) });
     // "Mein Zuhause" from the file replaces the current one (new position → times anew)
     if (res.home) setHome(res.home);
+    // Gipfelbuch: imported summits join the book (same ascent kept once)
+    const nSum = res.summits?.length ? mergeBook(getBook(), res.summits) : null;
+    if (nSum) setBook(nSum.entries);
     showToast(
       `${ids.length} Einträge` +
         (nOwn ? ` und ${nOwn} eigene ${nOwn === 1 ? "Route" : "Routen"}` : "") +
         (res.home ? ` sowie das Zuhause (${res.home.name})` : "") +
+        (nSum?.added ? `, ${nSum.added} Gipfel ins Gipfelbuch` : "") +
         " importiert" +
         (unknown ? ` (${unknown} zu unbekannten Routen, nicht angezeigt).` : "."),
       5000,

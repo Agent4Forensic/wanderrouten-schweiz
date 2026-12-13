@@ -221,6 +221,8 @@ export async function lookAround(map: MlMap, t: LookTarget): Promise<void> {
     apply();
   };
   const onKey = (e: KeyboardEvent) => {
+    // a dialog on top (Gipfelbuch entry) keeps its keys, Esc closes it only
+    if ((e.target as Element | null)?.closest?.("dialog[open]")) return;
     if (e.key === "Escape") {
       // Esc ends the look-around only (elsewhere it would also close the route)
       e.preventDefault();
@@ -404,7 +406,17 @@ function statusBox(container: HTMLElement, t: LookTarget, reliefOn: boolean): HT
   b.type = "button";
   b.className = "btn btn-primary";
   b.textContent = "Zurück";
-  box.append(text, b);
+  // Gipfelbuch (DECISIONS Nr. 104); "Zurück" stays the first button (focus, click wiring)
+  const gb = document.createElement("button");
+  gb.type = "button";
+  gb.className = "btn";
+  gb.textContent = "Im Gipfelbuch eintragen";
+  gb.hidden = !t.name;
+  gb.addEventListener("click", () => {
+    const s = { name: t.name ?? "", ele: t.ele ?? null, lon: t.lon, lat: t.lat };
+    void import("../gipfelbuch/quickadd").then((m) => m.openQuickAdd(s, gb));
+  });
+  box.append(text, b, gb);
   container.append(box);
   return box;
 }

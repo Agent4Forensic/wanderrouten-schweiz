@@ -53,6 +53,16 @@ export default defineConfig({
   base: "./",
   plugins: [copyData()],
   worker: { format: "es" },
-  build: { target: "es2022", chunkSizeWarningLimit: 1400 },
+  build: {
+    target: "es2022",
+    chunkSizeWarningLimit: 1400,
+    // two pages: the map app and the Gipfelbuch (DECISIONS Nr. 104)
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, "index.html"),
+        gipfelbuch: resolve(import.meta.dirname, "gipfelbuch.html"),
+      },
+    },
+  },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },
 });

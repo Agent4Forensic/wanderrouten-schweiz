@@ -851,6 +851,9 @@ select.f-select:has(option[value=""]:not(:checked)) {
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+a[role="menuitem"] {
+  text-decoration: none;
+}
 .ub-menu [role="menuitem"]:hover,
 .ub-menu [role="menuitem"]:focus-visible {
   background: var(--c-surface-2);

@@ -1,0 +1,627 @@
+/*
+ * Gipfelbuch page (gipfelbuch.html, DECISIONS Nr. 104). App tokens (tokens.css); the Berglinie
+ * has its own calm palette: slate-blue ranges of the SAC tones, a pale morning sky, white caps
+ * above 3000 m, the app's orange only for the summit marks.
+ */
+.gb-page {
+  --gb-max: 1240px;
+  --gb-sky-a: #dbe4ec;
+  --gb-sky-b: #f2f2ec;
+  --gb-far: #c6d0d9;
+  --gb-mid: #93a6b9;
+  --gb-front-a: #3f5c81;
+  --gb-front-b: #26384f;
+  --gb-snow: #f8fafc;
+  --gb-halo: #eef2f5;
+  height: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+@media (prefers-color-scheme: dark) {
+  .gb-page {
+    --gb-sky-a: #1c2635;
+    --gb-sky-b: #151915;
+    --gb-far: #232d3a;
+    --gb-mid: #2e3b4d;
+    --gb-front-a: #4a6385;
+    --gb-front-b: #283850;
+    --gb-snow: #d5dde7;
+    --gb-halo: #1a2230;
+  }
+}
+html:has(.gb-page) {
+  height: auto;
+}
+
+/* ---------- top bar ---------- */
+.gb-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-3) max(var(--sp-4), calc((100vw - var(--gb-max)) / 2));
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+}
+.gb-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.gb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+.gb-page:has(.gb-empty) .gb-cols {
+  display: none;
+}
+
+/* ---------- hero ---------- */
+.gb-main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--gb-max) + 2 * var(--sp-4));
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4) var(--sp-8);
+}
+.gb-headrow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.gb-title {
+  margin: 0;
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.gb-lede {
+  margin: var(--sp-2) 0 0;
+  max-width: 62ch;
+  font-size: var(--fs-md);
+  color: var(--c-text-muted);
+}
+.gb-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+}
+.gb-year {
+  min-height: calc(var(--ctl) - 6px);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.gb-year:hover {
+  color: var(--c-text);
+}
+.gb-year[aria-pressed="true"] {
+  color: var(--c-surface);
+  background: var(--c-text);
+}
+
+/* figures: one quiet row of three, not cards */
+.gb-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--sp-6) 0 var(--sp-4);
+}
+.gb-fig {
+  padding: 0 var(--sp-4);
+  border-left: 1px solid var(--c-border-strong);
+}
+.gb-fig:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.gb-fig dt {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.gb-fig dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-2);
+  margin: 2px 0 0;
+}
+.gb-num {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.gb-fig-sub {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.gb-fig-link {
+  padding: 0;
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--c-text);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--c-accent) 55%, transparent);
+  cursor: pointer;
+}
+.gb-fig-link + .gb-num {
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
+
+/* ---------- Berglinie ---------- */
+.gb-figure {
+  margin: 0;
+}
+.gb-chart {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--gb-sky-b);
+  scrollbar-width: thin;
+}
+.gb-scrollhint {
+  display: none;
+}
+.gb-figure:has(.gb-chart.is-scroll) .gb-scrollhint {
+  display: inline;
+}
+.gb-svg {
+  display: block;
+  font-family: var(--font-sans);
+}
+.gb-svg.is-new {
+  animation: gb-unroll 1.3s var(--ease) both;
+}
+@keyframes gb-unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.gb-sky-a {
+  stop-color: var(--gb-sky-a);
+}
+.gb-sky-b {
+  stop-color: var(--gb-sky-b);
+}
+.gb-far {
+  fill: var(--gb-far);
+}
+.gb-mid {
+  fill: var(--gb-mid);
+  opacity: 0.85;
+}
+.gb-front-a {
+  stop-color: var(--gb-front-a);
+}
+.gb-front-b {
+  stop-color: var(--gb-front-b);
+}
+.gb-snow {
+  fill: var(--gb-snow);
+  opacity: 0.94;
+}
+.gb-grid {
+  stroke: var(--c-text);
+  stroke-opacity: 0.13;
+  stroke-dasharray: 2 5;
+}
+.gb-grid-lbl {
+  font-size: 11px;
+  fill: var(--c-text-muted);
+  paint-order: stroke;
+  stroke: var(--gb-halo);
+  stroke-width: 3px;
+  stroke-opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.gb-axis {
+  stroke: var(--c-border-strong);
+}
+.gb-tick {
+  stroke: var(--c-text-muted);
+  stroke-opacity: 0.5;
+}
+.gb-tick.is-major {
+  stroke: var(--c-text);
+  stroke-opacity: 0.7;
+}
+.gb-tick-lbl {
+  font-size: 12px;
+  fill: var(--c-text-muted);
+}
+.gb-tick-lbl.is-major {
+  font-weight: 700;
+  fill: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.gb-peak,
+.gb-flat {
+  cursor: pointer;
+  outline: none;
+}
+.gb-hit {
+  fill: transparent;
+  rx: 8px;
+}
+.gb-lbl {
+  paint-order: stroke;
+  stroke: var(--gb-halo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  stroke-opacity: 0.85;
+}
+.gb-lbl-name {
+  font-size: 13px;
+  font-weight: 650;
+  fill: var(--c-text);
+}
+.gb-lbl-sub {
+  font-size: 12px;
+  fill: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.gb-lead {
+  stroke: var(--c-text);
+  stroke-opacity: 0.35;
+  stroke-dasharray: 1 3;
+}
+.gb-mark {
+  fill: var(--c-accent);
+  stroke: var(--gb-halo);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.gb-tip {
+  visibility: hidden;
+}
+.gb-peak:hover .gb-tip,
+.gb-peak:focus-visible .gb-tip,
+.gb-peak.is-sel .gb-tip {
+  visibility: visible;
+}
+.gb-peak:hover .gb-lead,
+.gb-peak.is-sel .gb-lead {
+  stroke: var(--c-accent);
+  stroke-opacity: 1;
+  stroke-dasharray: none;
+}
+.gb-peak:hover .gb-lbl-name,
+.gb-peak.is-sel .gb-lbl-name {
+  fill: var(--c-accent);
+}
+.gb-peak.is-sel .gb-mark {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scale(1.45);
+}
+.gb-peak:focus-visible .gb-hit:not(.gb-hit-lbl),
+.gb-flat:focus-visible .gb-hit {
+  stroke: var(--c-focus);
+  stroke-width: 2.5px;
+}
+.gb-flat circle {
+  fill: var(--gb-sky-b);
+  stroke: var(--c-text-muted);
+  stroke-width: 1.6;
+}
+.gb-flat.is-sel circle,
+.gb-flat:hover circle {
+  stroke: var(--c-accent);
+  stroke-width: 2.4;
+}
+.gb-cap {
+  margin: var(--sp-2) 0 0;
+  max-width: 80ch;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+/* empty book */
+.gb-empty {
+  position: relative;
+  min-height: 300px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--gb-sky-a), var(--gb-sky-b));
+}
+.gb-empty-art {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 46%;
+  fill: var(--gb-mid);
+  opacity: 0.35;
+}
+.gb-empty-text {
+  position: relative;
+  max-width: 46ch;
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+}
+.gb-empty-text p {
+  margin: 0 0 var(--sp-3);
+  color: var(--c-text-muted);
+}
+.gb-empty-text .gb-empty-h {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+/* ---------- list and side ---------- */
+.gb-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
+  align-items: start;
+}
+.gb-list:focus {
+  outline: none;
+}
+.gb-year-sec + .gb-year-sec {
+  margin-top: var(--sp-6);
+}
+.gb-year-h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-2);
+  padding-bottom: var(--sp-2);
+  font-size: var(--fs-xl);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 2px solid var(--c-text);
+}
+.gb-year-n {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.gb-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gb-entries li + li {
+  border-top: 1px solid var(--c-border);
+}
+.gb-entry {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  font: inherit;
+  text-align: left;
+  color: var(--c-text);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.gb-entry:hover {
+  background: var(--c-surface);
+}
+.gb-entry[aria-pressed="true"] {
+  background: var(--c-surface);
+  border-left-color: var(--c-accent);
+}
+.gb-e-date {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.gb-e-name {
+  font-weight: 600;
+}
+.gb-e-ele {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gb-e-ele.is-unv,
+.gb-d-ele.is-unv {
+  font-style: italic;
+  color: var(--c-text-muted);
+}
+.gb-e-more {
+  grid-column: 2 / -1;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gb-side {
+  position: sticky;
+  top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.gb-detail {
+  padding: var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-top: 3px solid var(--c-accent);
+  border-radius: var(--radius-md);
+}
+.gb-d-name {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+}
+.gb-d-ele {
+  margin: 2px 0 var(--sp-3);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gb-d-list {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.gb-d-list div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.gb-d-list dt {
+  color: var(--c-text-muted);
+}
+.gb-d-list dd {
+  margin: 0;
+}
+.gb-d-note {
+  white-space: pre-wrap;
+}
+.gb-d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.gb-d-actions .gb-d-del {
+  color: var(--c-unverified);
+}
+.gb-map {
+  height: 340px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--c-surface-2);
+}
+.gb-map-off {
+  padding: var(--sp-4);
+  color: var(--c-text-muted);
+}
+
+/* ---------- footer ---------- */
+.gb-foot {
+  padding: var(--sp-6) max(var(--sp-4), calc((100vw - var(--gb-max)) / 2)) var(--sp-8);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+.gb-foot p {
+  max-width: 96ch;
+  margin: 0 0 var(--sp-2);
+}
+.gb-foot a,
+.gb-linkbtn {
+  color: var(--c-link);
+}
+.gb-linkbtn {
+  padding: 0;
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .gb-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+    margin-top: var(--sp-6);
+  }
+  /* the chosen summit right below the Berglinie, the list after the map */
+  .gb-side {
+    position: static;
+    order: -1;
+  }
+}
+@media (max-width: 640px) {
+  .gb-main {
+    padding-top: var(--sp-4);
+  }
+  .gb-brand {
+    display: none;
+  }
+  /* back and „Gipfel eintragen“ on top, saving below them */
+  .gb-bar {
+    row-gap: var(--sp-2);
+  }
+  #gb-add {
+    margin-left: auto;
+  }
+  .gb-actions {
+    order: 3;
+    margin-left: 0;
+    width: 100%;
+  }
+  .gb-actions .btn {
+    flex: 1;
+    padding: 0 var(--sp-2);
+  }
+  .gb-figs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+    margin: var(--sp-4) 0;
+  }
+  .gb-fig,
+  .gb-fig:first-child {
+    padding: var(--sp-3) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--c-border);
+  }
+  .gb-fig:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .gb-num,
+  .gb-fig-link {
+    font-size: 1.4rem;
+  }
+  .gb-entry {
+    grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+    padding-left: var(--sp-2);
+  }
+  .gb-map {
+    height: 280px;
+  }
+}
+
+.gb-page a {
+  color: var(--c-link);
+}
+.gb-page a.btn {
+  color: var(--c-text);
+}

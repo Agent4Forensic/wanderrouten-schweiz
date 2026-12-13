@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Gipfelbuch: bestiegene Gipfel mit Datum, als Berglinie nach Zeit und Höhe – nur auf diesem Gerät gespeichert."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Gipfelbuch – Wanderrouten Schweiz</title>
+    <link rel="preconnect" href="https://vectortiles.geo.admin.ch" crossorigin />
+  </head>
+  <body class="gb-page">
+    <a class="skip-link" href="#gb-list">Zur Liste der Gipfel springen</a>
+    <header class="gb-bar">
+      <a class="btn gb-back" href="./index.html">
+        <svg
+          class="icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+        Zur Karte
+      </a>
+      <p class="gb-brand">
+        <img src="./favicon.svg" alt="" width="22" height="22" />Wanderrouten Schweiz
+      </p>
+      <div class="gb-actions" role="group" aria-label="Gipfelbuch sichern">
+        <button type="button" class="btn" id="gb-import">Importieren …</button>
+        <button type="button" class="btn" id="gb-export">Exportieren (JSON)</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="gb-add">
+        <svg
+          class="icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Gipfel eintragen
+      </button>
+      <input
+        type="file"
+        accept="application/json,.json"
+        class="visually-hidden"
+        tabindex="-1"
+        aria-hidden="true"
+        id="gb-file"
+      />
+    </header>
+    <main class="gb-main">
+      <section class="gb-hero" aria-labelledby="gb-title">
+        <div class="gb-headrow">
+          <div>
+            <h1 id="gb-title" class="gb-title">Gipfelbuch</h1>
+            <p class="gb-lede" id="gb-lede"></p>
+          </div>
+          <div class="gb-years" id="gb-years" role="group" aria-label="Jahr wählen"></div>
+        </div>
+        <dl class="gb-figs" id="gb-figs"></dl>
+        <figure class="gb-figure">
+          <div class="gb-chart" id="gb-chart"></div>
+          <figcaption class="gb-cap" id="gb-cap">
+            Jede Spitze ist ein bestiegener Gipfel: links früher, rechts später, Höhe massstäblich.
+            Täler und die Ketten dahinter sind gezeichnet, nicht gemessen.
+          </figcaption>
+        </figure>
+      </section>
+      <div class="gb-cols">
+        <section id="gb-list" class="gb-list" aria-labelledby="gb-list-h" tabindex="-1">
+          <h2 id="gb-list-h" class="visually-hidden">Gipfel nach Jahr</h2>
+          <div id="gb-years-list"></div>
+        </section>
+        <aside class="gb-side" aria-label="Gewählter Gipfel und Karte">
+          <section id="gb-detail" class="gb-detail" aria-live="polite" hidden></section>
+          <div
+            class="gb-map"
+            id="gb-map"
+            role="region"
+            aria-label="Karte der bestiegenen Gipfel"
+          ></div>
+        </aside>
+      </div>
+    </main>
+    <footer class="gb-foot">
+      <p>
+        Gipfelnamen, Höhen und Lage: swissNAMES3D ©
+        <a
+          href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste"
+          target="_blank"
+          rel="noopener"
+          >swisstopo</a
+        >
+        (offene Behördendaten). Karte: © swisstopo, Relief: Mapzen Terrain Tiles. Nächste Station
+        zur Unterscheidung gleichnamiger Gipfel: © OpenStreetMap-Mitwirkende (ODbL).
+      </p>
+      <p>
+        <strong>Ohne Gewähr.</strong> Namen und Höhen können falsch oder veraltet sein; die
+        Berglinie ist eine Erinnerung, keine Vermessung. Das Gipfelbuch liegt nur auf diesem Gerät
+        (kein Konto, kein Server, kein Tracking) – zur Sicherung „Exportieren“ nutzen.
+      </p>
+      <p>
+        <button type="button" class="gb-linkbtn" id="gb-about">
+          Über diese App, Quellen und Lizenzen
+        </button>
+        <span aria-hidden="true">·</span> © 2026 Jan (Agent4Forensic), privates Projekt
+      </p>
+    </footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/gipfelbuch/main.ts"></script>
+  </body>
+</html>

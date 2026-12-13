@@ -537,7 +537,16 @@ function summitPopup(map: MlMap, s: Summit): void {
     popup?.remove();
     onPick(targetOf(s));
   });
-  box.append(h, src, b);
+  // Gipfelbuch (DECISIONS Nr. 104): enter this summit with a date; dialog loaded on use
+  const gb = document.createElement("button");
+  gb.type = "button";
+  gb.className = "btn";
+  gb.textContent = "Im Gipfelbuch eintragen";
+  gb.addEventListener(
+    "click",
+    () => void import("../gipfelbuch/quickadd").then((m) => m.openQuickAdd(s, gb)),
+  );
+  box.append(h, src, b, gb);
   popup = new maplibregl.Popup({ maxWidth: "260px", offset: 10, className: "summit-popup" })
     .setLngLat([s.lon, s.lat])
     .setDOMContent(box)

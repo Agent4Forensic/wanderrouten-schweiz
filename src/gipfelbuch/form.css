@@ -1,0 +1,173 @@
+/* Entry dialog of the Gipfelbuch (gipfelbuch/form.ts) – on the Gipfelbuch page and in the map. */
+.gb-dialog {
+  width: min(540px, calc(100vw - 2 * var(--sp-4)));
+  max-height: calc(100dvh - 2 * var(--sp-4));
+  padding: 0;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+.gb-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+}
+.gb-dialog .hd-form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--sp-4));
+  margin: 0;
+}
+.gb-dialog .hd-head,
+.gb-dialog .hd-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+}
+.gb-dialog .hd-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--c-border);
+}
+.gb-dialog .hd-foot {
+  border-top: 1px solid var(--c-border);
+  flex-wrap: wrap;
+}
+.gb-dialog .hd-spacer {
+  flex: 1;
+}
+.gb-dialog .hd-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.gb-dialog .hd-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  overflow-y: auto;
+}
+.gb-dialog .hd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.gb-dialog .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.gb-dialog .field small {
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.gb-dialog .field input,
+.gb-dialog .field textarea {
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  font-weight: 400;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+}
+.gb-dialog .field textarea {
+  resize: vertical;
+}
+.gb-dialog .hd-error {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-unverified);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+.gb-dialog .hd-delete.danger {
+  color: var(--c-unverified);
+  border-color: var(--c-unverified);
+}
+.gbf-hint {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.gbf-list {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-1);
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+}
+.gbf-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.gbf-list li:hover,
+.gbf-list li[aria-selected="true"] {
+  background: var(--c-sel-bg);
+  outline: 1px solid var(--c-sel-border);
+}
+.gbf-o-name {
+  font-weight: 600;
+}
+.gbf-o-ele {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gbf-o-where {
+  grid-column: 1 / -1;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.gbf-own .gbf-o-name {
+  font-weight: 400;
+}
+.gbf-chosen {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-left: 3px solid var(--c-accent);
+  background: var(--c-surface-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.gbf-chosen p {
+  margin: 0;
+}
+.gbf-name {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.gbf-meta {
+  font-variant-numeric: tabular-nums;
+}
+.gbf-unv,
+.gbf-src {
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+}
+.gbf-unv {
+  font-size: inherit;
+  font-style: italic;
+}
+@media (max-width: 520px) {
+  .gb-dialog .hd-grid {
+    grid-template-columns: 1fr;
+  }
+  .gbf-chosen {
+    flex-direction: column;
+  }
+}
