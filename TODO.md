@@ -321,6 +321,10 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
 - [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
+- [ ] Hütte, Restaurant oder Haus eindeutig erkennen (Jan, 13.12.): eigenes Zeichen für „Übernachten + Essen“
+      (bewartete Hütte, Berggasthaus, Hotel), „nur Essen“ (Restaurant, Alpbeizli), „unbewartet“ (Biwak, Schutzhütte,
+      kein Essen); normale Häuser ohne Zeichen; Gebäude der Hütte in 3D hervorgehoben; Klick zeigt Übernachtung,
+      Essen, Öffnungszeit, Link; unbekannt = „ungeprüft“
   - [ ] Hütten: nur 13 % haben `opening_hours` (oft Freitext); Hüttenwebsites/SAC als Quelle prüfen; kantonale
         Feiertage
 - [x] Desktop-App: GPX speichern und „Link öffnen“ im Tauri-Fenster – `tauri-plugin-dialog`/`-opener` aus eigenen
