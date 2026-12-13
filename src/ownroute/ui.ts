@@ -1,12 +1,16 @@
 /**
- * "Eigene Route": plan a hike on the signposted network (swissTLM3D) – DECISIONS.md 70.
+ * "Eigene Route": plan a hike on the signposted network (swissTLM3D) – DECISIONS.md 70, 82, 93.
  *
- * Flow: Ziel (search or map click) → "Wege hierher" (distinct ways from stops, stations, mountain
- * railways and car parks) → pick one (A) → "Gleicher Weg zurück" / "Anderer Endpunkt" (with
- * descent options) / "Nur Hinweg" → figures, profile, save, GPX, phone.
- * Alternatively "Start selbst wählen": A then B by search or click (A*).
- * All graph work runs in the worker (client.ts). Nothing is guessed: points farther than
- * SNAP_MAX_M from a trail are refused, unconnected points give a message and no line.
+ * One list of points: Start, Zwischenpunkte, Ziel (or back to the Start: Rundweg / gleicher Weg
+ * zurück). Points by search or map click, dragged on the map, moved with ↑/↓, removed with ×.
+ * Between two points a section on foot (A* on the network) or with a mountain railway from station
+ * X to station Y (OSM lifts, rides.ts) – drawn as a ride, not counted in walking time and
+ * ascent, but in the day plan. With lifts near the route the planner offers variants (alles zu
+ * Fuss / hinauf / hinunter / beides mit Bahn). Only a Ziel set: "Wege hierher" as suggestion.
+ * The whole day with getting there (car park in the valley or bus/train) is in dayui.ts.
+ *
+ * Nothing is guessed: points farther than SNAP_MAX_M from a trail are refused, unconnected points
+ * give a message and no line; lift times only from the timetable or OSM.
  */
 import * as maplibregl from "maplibre-gl";
 import type { Map as MlMap } from "maplibre-gl";
@@ -15,7 +19,15 @@ import type { Leg, Piece, SnapPoint } from "./graph";
 import { drawOnce, ACCESS_TYPES } from "./graph";
 import type { WayOption } from "./options";
 import { catKmOf, CAT_FACTOR } from "./options";
-import { figuresOf, profileOf, steepest, type Coord3, type SimpleProfile } from "./stats";
+import {
+  figuresOf,
+  joinProfiles,
+  profileOf,
+  steepest,
+  type Coord3,
+  type Figures,
+  type SimpleProfile,
+} from "./stats";
 import { KIND_LABEL, parseCoordinates, type Target } from "./search";
 import { FLAG_KLETTER } from "./graphcodec";
 import {
@@ -40,12 +52,64 @@ import {
   setCatalogVisible,
   setCursor,
   setMarks,
-  setPin,
+  setPoints,
+  setRides,
   setRoute,
   CAT_COLOR,
+  type MapPoint,
 } from "./maplayer";
 import { ownMode } from "./mode";
 import { buildOwnGpx, fileName } from "./export";
+import {
+  emptyPlan,
+  endsAtStart,
+  filled,
+  hasRide,
+  insertRide,
+  insertVia,
+  lastIndex,
+  legKey,
+  movePoint,
+  newPointId,
+  nextSlot,
+  pickVariantRides,
+  planFromStored,
+  removePoint,
+  sections,
+  setEnd,
+  setPoint,
+  setSectionMode,
+  sumFigures,
+  variantPlans,
+  walkOnly,
+  walkRanges,
+  VARIANT_LABEL,
+  VARIANT_NEAR_M,
+  type EndMode,
+  type Plan,
+  type PlanPoint,
+  type Section,
+  type StoredLeg,
+  type VariantKey,
+  type WalkFigures,
+} from "./plan";
+import {
+  reverseRide,
+  rideById,
+  rideLine,
+  rideNet,
+  ridesBetween,
+  ridesForList,
+  ridesFrom,
+  ridesStartingNear,
+  stationsNear,
+  type Ride,
+  type RideNet,
+} from "./rides";
+import { LIFT_KIND_LABEL } from "../logic/lifts";
+import { loadLifts } from "../data/load";
+import { liftAtPoint } from "../map/lifts";
+import { mountDay, type DayContext } from "./dayui";
 import {
   deleteOwnRoute,
   loadOwnRoutes,
@@ -56,7 +120,7 @@ import {
 } from "../state/ownroutes";
 import { getState, setState, subscribe } from "../state/store";
 import { createProfileChart, interpolateAt, type ProfileChart } from "../ui/profile";
-import { hourMarks, cumulativeMinutes } from "../logic/hikingtime";
+import { cumulativeMinutes } from "../logic/hikingtime";
 import { downloadText } from "../logic/gpx";
 import { escapeHtml, fmtDuration, fmtKm, fmtM } from "../ui/format";
 import { openPhoneDialogFor } from "../ui/phone";
@@ -64,6 +128,10 @@ import { openHikeDialog } from "../ui/hikelog-form";
 import { showToast } from "../ui/toast";
 
 export const SNAP_MAX_M = 150;
+/** a lift station may lie a bit farther from the network (station building, square) */
+export const STATION_SNAP_M = 300;
+/** "Bahn" for a section: stations at most this far from the two points */
+export const RIDE_PICK_M = 1000;
 
 const ACCESS_LABEL: Record<(typeof ACCESS_TYPES)[number], string> = {
   bahn: "Bahn",
@@ -75,38 +143,35 @@ const ACCESS_LABEL: Record<(typeof ACCESS_TYPES)[number], string> = {
 const CAT_LABEL = ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"];
 const CAT_KEYS = ["wanderweg", "bergwanderweg", "alpinwanderweg"] as const;
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+const esc = escapeHtml;
 
-interface Pt {
-  name: string;
-  snap: SnapPoint;
-  /** extra line, e.g. "Bus · 40 m bis zum Wanderweg" */
-  note?: string;
-}
+/* ------------------------------------------------------------------ state */
 
-type Step = "target" | "options" | "start" | "end" | "choose" | "other" | "done";
+type SecResult =
+  | { kind: "walk"; leg: Leg; prof: SimpleProfile; fig: Figures }
+  | { kind: "ride"; ride: Ride; lines: [number, number][][] }
+  | { kind: "error"; message: string };
 
-interface Walk {
-  coords: Coord3[];
-  drawn: { cat: number; coords: [number, number][] }[];
-  bKm: number;
-  mode: "back" | "other" | "oneway";
-  catKm: Record<(typeof CAT_KEYS)[number], number>;
-  kletter: boolean;
-  /** kind of way, surface, gradient in walking order (null: stored route, not kept) */
-  ways: WaySeg[] | null;
+interface VariantView {
+  key: VariantKey;
+  plan: Plan;
+  sig: string;
+  fig: WalkFigures | null;
+  rides: Ride[];
+  error: string | null;
 }
 
 const S = {
-  step: "target" as Step,
-  a: null as Pt | null,
-  b: null as Pt | null,
-  c: null as Pt | null,
-  leg1: null as Leg | null,
-  leg2: null as Leg | null,
-  mode: null as Walk["mode"] | null,
+  plan: emptyPlan(),
+  /** row whose point the next search result / map click sets (null: next empty slot or Zwischenpunkt) */
+  active: null as number | null,
+  results: [] as SecResult[],
+  /** section index → ride choice offered (several rides between two points) */
+  rideChoice: null as { gap: number; rides: Ride[] } | null,
   options: null as WayOption[] | null,
-  optDir: "up" as "up" | "down",
   hl: null as number | null,
+  variants: null as VariantView[] | null,
+  variantsBusy: false,
   avoidAlpine: true,
   avoidHard: false,
   avoidRoads: false,
@@ -114,7 +179,7 @@ const S = {
   busy: false,
   savedId: null as string | null,
   savedName: "",
-  /** viewing a stored route (no legs) */
+  /** viewing a stored route as saved (no recomputation until "Bearbeiten") */
   stored: null as OwnRoute | null,
   token: 0,
 };
@@ -123,17 +188,25 @@ let mapRef: MlMap;
 let viewEl: HTMLElement;
 let listViewEl: HTMLElement;
 let entryEl: HTMLElement;
+let pointsEl: HTMLElement;
 let contentEl: HTMLElement;
-let qInput: HTMLInputElement;
-let qLabel: HTMLElement;
 let qList: HTMLUListElement;
-let qWrap: HTMLElement;
 let chart: ProfileChart | null = null;
 let chartProfile: SimpleProfile | null = null;
 let results: Target[] = [];
 let activeIdx = -1;
+let searchRow: number | null = null;
+let net: RideNet | null = null;
+let netReady: Promise<RideNet | null> | null = null;
 
 const lonlat = (c: Coord3): [number, number] => [c[0], c[1]];
+
+function rides(): Promise<RideNet | null> {
+  netReady ??= loadLifts()
+    .then((d) => (net = d ? rideNet(d) : null))
+    .catch(() => null);
+  return netReady;
+}
 
 /* ------------------------------------------------------------------ mount */
 
@@ -153,30 +226,23 @@ export function mountOwnRoute(
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Routenliste</button></div>
     <div class="own-body">
       <h2 class="own-title" id="own-title" tabindex="-1">Eigene Route</h2>
-      <p class="own-lead">Geplant nur auf dem signalisierten Wanderwegnetz (swissTLM3D, swisstopo) – nie geraten, keine Luftlinien.</p>
-      <div class="own-search">
-        <label class="own-q-label" for="own-q">Ziel</label>
-        <div class="own-q-wrap">
-          <input id="own-q" type="search" autocomplete="off" spellcheck="false" role="combobox"
-            aria-expanded="false" aria-controls="own-q-list" aria-autocomplete="list"
-            placeholder="Gipfel, Hütte, Pass, See, Haltestelle, Koordinaten …" />
-          <ul id="own-q-list" class="own-q-list" role="listbox" aria-label="Treffer" hidden></ul>
+      <p class="own-lead">Start, Ziel und Zwischenpunkte setzen – suchen oder in die Karte klicken, Punkte auf der Karte ziehen. Abschnitte zu Fuss (nur signalisiertes Wanderwegnetz, swissTLM3D) oder mit der Bahn.</p>
+      <div class="own-points" role="group" aria-label="Punkte der Route"></div>
+      <ul id="own-q-list" class="own-q-list" role="listbox" aria-label="Treffer" hidden></ul>
+      <details class="own-prefs-box">
+        <summary>Vorlieben</summary>
+        <div class="own-prefs" role="group" aria-label="Vorlieben">
+          <label class="own-alpine"><input type="checkbox" checked /> Alpinwanderwege meiden (nur wenn es keinen anderen Weg gibt)</label>
+          <label class="own-pref"><input type="checkbox" data-pref="avoidHard" /> Hartbelag meiden</label>
+          <label class="own-pref"><input type="checkbox" data-pref="avoidRoads" /> Fahrwege und Strassen meiden</label>
+          <p class="own-small own-pref-note">Gemiedene Wegstücke zählen ${String(PREF_FACTOR).replace(".", ",")}-fach (swissTLM3D Wegart und Belag) – nie verboten, sonst gäbe es oft keine Route.</p>
         </div>
-        <p class="own-q-hint">… oder in die Karte klicken.</p>
-      </div>
-      <div class="own-prefs" role="group" aria-label="Vorlieben">
-        <label class="own-alpine"><input type="checkbox" checked /> Alpinwanderwege meiden (nur wenn es keinen anderen Weg gibt)</label>
-        <label class="own-pref"><input type="checkbox" data-pref="avoidHard" /> Hartbelag meiden</label>
-        <label class="own-pref"><input type="checkbox" data-pref="avoidRoads" /> Fahrwege und Strassen meiden</label>
-        <p class="own-small own-pref-note">Gemiedene Wegstücke zählen ${String(PREF_FACTOR).replace(".", ",")}-fach (swissTLM3D Wegart und Belag) – nie verboten, sonst gäbe es oft keine Route.</p>
-      </div>
+      </details>
       <div class="own-content" aria-live="polite"></div>
     </div>`;
+  pointsEl = view.querySelector(".own-points")!;
   contentEl = view.querySelector(".own-content")!;
-  qInput = view.querySelector("#own-q")!;
-  qLabel = view.querySelector(".own-q-label")!;
   qList = view.querySelector("#own-q-list")!;
-  qWrap = view.querySelector(".own-search")!;
   view.querySelector(".own-back")!.addEventListener("click", () => close());
   const alp = view.querySelector<HTMLInputElement>(".own-alpine input")!;
   alp.addEventListener("change", () => {
@@ -190,7 +256,7 @@ export function mountOwnRoute(
       void recompute();
     }),
   );
-  wireSearch();
+  wirePoints();
   contentEl.addEventListener("click", onContentClick);
   contentEl.addEventListener("mouseover", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-opt]");
@@ -204,12 +270,18 @@ export function mountOwnRoute(
 
   map.on("click", (e) => {
     if (!ownMode.active) return;
-    if (S.step === "options" || (S.step === "other" && S.options)) {
+    if (S.options) {
       const f = map.queryRenderedFeatures(e.point, { layers: ["own-alt-hit"] })[0];
       if (f) {
         void pickOption(Number(f.properties.i));
         return;
       }
+    }
+    if (S.stored) return; // saved route: "Bearbeiten" first
+    const lift = liftAtPoint(e.point);
+    if (lift) {
+      void liftPopup(lift.id, lift.si, e.lngLat);
+      return;
     }
     void onMapPoint(e.lngLat.lng, e.lngLat.lat);
   });
@@ -254,6 +326,21 @@ export function openOwnRoute(id: string): boolean {
 
 /* ------------------------------------------------------------------ entry + saved list */
 
+function savedFigs(r: OwnRoute): string {
+  const end =
+    r.v === 2
+      ? r.end === "loop"
+        ? " · Rundweg"
+        : r.end === "back"
+          ? " · hin und zurück"
+          : ""
+      : r.mode === "back"
+        ? " · hin und zurück"
+        : "";
+  const lifts = r.legs?.filter((l) => l.mode === "lift").length ?? 0;
+  return `${fmtKm(r.km)} · ${fmtDuration(r.minutes / 60)} · ↑ ${fmtM(r.up)}${end}${lifts ? ` · ${lifts === 1 ? "1 Bahn" : `${lifts} Bahnen`}` : ""}${hikeCount(r.id) ? ` · ${timesWalked(hikeCount(r.id))}` : ""}`;
+}
+
 function renderEntry(): void {
   const saved = loadOwnRoutes();
   entryEl.innerHTML = `
@@ -265,9 +352,9 @@ function renderEntry(): void {
         ? `<section class="own-saved" aria-labelledby="own-saved-h"><h2 class="own-saved-h" id="own-saved-h">Meine Routen <span class="muted">(${saved.length})</span></h2>
       <ul class="own-saved-list">${saved
         .map(
-          (r) => `<li><button type="button" class="own-saved-item" data-own="${escapeHtml(r.id)}">
-            <span class="own-saved-name">${escapeHtml(r.name)}</span>
-            <span class="own-saved-figs">${fmtKm(r.km)} · ${fmtDuration(r.minutes / 60)} · ↑ ${fmtM(r.up)}${r.mode === "back" ? " · hin und zurück" : ""}${hikeCount(r.id) ? ` · ${timesWalked(hikeCount(r.id))}` : ""}</span></button></li>`,
+          (r) => `<li><button type="button" class="own-saved-item" data-own="${esc(r.id)}">
+            <span class="own-saved-name">${esc(r.name)}</span>
+            <span class="own-saved-figs">${savedFigs(r)}</span></button></li>`,
         )
         .join("")}</ul></section>`
         : ""
@@ -286,15 +373,14 @@ function renderEntry(): void {
 function reset(): void {
   S.token++;
   Object.assign(S, {
-    step: "target",
-    a: null,
-    b: null,
-    c: null,
-    leg1: null,
-    leg2: null,
-    mode: null,
+    plan: emptyPlan(),
+    active: null,
+    results: [],
+    rideChoice: null,
     options: null,
     hl: null,
+    variants: null,
+    variantsBusy: false,
     msg: null,
     busy: false,
     savedId: null,
@@ -305,8 +391,10 @@ function reset(): void {
   clearOwn();
 }
 
-export function open(step: Step = "target"): void {
+/** Open the planner. `focus`: which row gets the cursor (default: Start). */
+export function open(focus: number | null = 0): void {
   warmUp();
+  void rides();
   if (getState().selectedId) setState({ selectedId: null });
   if (!ownMode.active) {
     ownMode.active = true;
@@ -317,10 +405,10 @@ export function open(step: Step = "target"): void {
     viewEl.hidden = false;
     mapRef.getCanvas().style.cursor = "crosshair";
   }
-  S.step = step;
+  S.active = focus;
   render();
   viewEl.closest(".panel")?.scrollTo({ top: 0 });
-  qInput.focus();
+  if (focus != null) focusRow(focus);
 }
 
 /** Leave the planner (e.g. when "Mein Wanderjahr" opens). */
@@ -338,26 +426,211 @@ function close(focus = true): void {
 }
 
 function openSaved(r: OwnRoute): void {
-  open("done");
+  open(null);
   S.stored = r;
   S.savedId = r.id;
   S.savedName = r.name;
-  S.mode = r.mode;
   S.avoidAlpine = r.avoidAlpine;
+  S.plan = planFromStored(r, () => true);
   render();
   fitTo(r.walked.map(lonlat));
 }
 
-/* ------------------------------------------------------------------ search */
+/** saved route → editable plan (recomputed on the current network and lift data) */
+async function editStored(): Promise<void> {
+  const r = S.stored;
+  if (!r) return;
+  const n = await rides();
+  S.stored = null;
+  S.plan = planFromStored(r, (id) => !!n && !!rideById(n, id));
+  await recompute(true);
+}
 
-function wireSearch(): void {
+/* ------------------------------------------------------------------ point list */
+
+function rowLabel(p: Plan, i: number): string {
+  if (i === 0) return "Start";
+  if (!endsAtStart(p) && i === lastIndex(p)) return "Ziel";
+  if (p.end === "back" && i === lastIndex(p)) return "Umkehrpunkt";
+  return "Zwischenpunkt";
+}
+
+/** pin letters A, B, C … by row (an empty Start row keeps its A) */
+function letters(p: Plan): Map<number, string> {
+  const m = new Map<number, string>();
+  p.points.forEach((_, i) => m.set(i, String.fromCharCode(65 + (i % 26))));
+  return m;
+}
+
+function pinKind(p: Plan, i: number): MapPoint["kind"] {
+  const x = p.points[i];
+  if (i === 0) return "start";
+  if (!endsAtStart(p) && i === lastIndex(p)) return "end";
+  return x?.ride ? "station" : "via";
+}
+
+function secText(r: SecResult | undefined, s: Section): string {
+  if (!r) return S.busy ? "wird berechnet …" : "";
+  if (r.kind === "error") return `<span class="own-sec-err">${esc(r.message)}</span>`;
+  if (r.kind === "walk")
+    return `${fmtDuration(r.fig.minutes / 60)} · ${fmtKm(r.fig.km)} · ↑ ${fmtM(r.fig.up)} ↓ ${fmtM(r.fig.down)}`;
+  const rd = r.ride;
+  const time =
+    rd.minutes != null
+      ? `Fahrzeit laut OSM ${nf0.format(rd.minutes)} min`
+      : "Fahrzeit nicht erfasst";
+  void s;
+  return `<strong>${esc(rd.name)}</strong> · ${esc(rd.from.name)} → ${esc(rd.to.name)}${rd.via.length ? ` <span class="muted">(über ${esc(rd.via.join(", "))})</span>` : ""} · ${time}${rd.rise != null ? ` · ${rd.rise > 0 ? "↑" : "↓"} ${fmtM(Math.abs(rd.rise))}` : ""}`;
+}
+
+function sectionRow(gap: number, s: Section): string {
+  const r = S.results[gap];
+  const lift = s.spec.mode === "lift";
+  const choice =
+    S.rideChoice?.gap === gap
+      ? `<div class="own-ride-choice" role="group" aria-label="Bahn wählen">${S.rideChoice.rides
+          .map(
+            (rd, k) =>
+              `<button type="button" class="btn own-ride-pick" data-ride-pick="${k}">${esc(rd.name)}: ${esc(rd.from.name)} → ${esc(rd.to.name)}</button>`,
+          )
+          .join(
+            "",
+          )}<button type="button" class="btn btn-link own-link" data-ride-cancel>abbrechen</button></div>`
+      : "";
+  return `<li class="own-sec ${lift ? "is-ride" : "is-walk"}" data-gap="${gap}">
+    <span class="own-sec-line" aria-hidden="true"></span>
+    <div class="own-sec-body">
+      <div class="own-seg own-sec-mode" role="radiogroup" aria-label="Abschnitt ${gap + 1}: zu Fuss oder mit Bahn">
+        <button type="button" role="radio" aria-checked="${!lift}" data-mode="walk" data-gap="${gap}">zu Fuss</button>
+        <button type="button" role="radio" aria-checked="${lift}" data-mode="lift" data-gap="${gap}">mit Bahn</button>
+      </div>
+      <span class="own-sec-text">${secText(r, s)}</span>
+      ${choice}
+    </div></li>`;
+}
+
+function pointRow(p: Plan, i: number, letter: string | undefined): string {
+  const x = p.points[i];
+  const label = rowLabel(p, i);
+  const n = p.points.length;
+  const id = `own-pt-${i}`;
+  const ph =
+    i === 0
+      ? "Start: Ort, Haltestelle, Bergbahn, Gipfel … oder Klick in die Karte"
+      : label === "Ziel"
+        ? "Ziel: Gipfel, Hütte, See … oder Klick in die Karte"
+        : "Zwischenpunkt suchen oder Klick in die Karte";
+  const canUp = i > 0;
+  const canDown = i < n - 1;
+  return `<li class="own-row${S.active === i ? " is-active" : ""}${x?.ride ? " is-station" : ""}" data-row="${i}">
+    <span class="own-pin own-pin-${pinKind(p, i)} own-row-pin" aria-hidden="true">${letter ?? "·"}</span>
+    <div class="own-row-main">
+      <label class="own-row-label" for="${id}">${label}${x?.ride ? ` <span class="muted">· Station</span>` : ""}</label>
+      <div class="own-q-wrap">
+        <input id="${id}" class="own-q" type="search" autocomplete="off" spellcheck="false" role="combobox"
+          aria-expanded="false" aria-controls="own-q-list" aria-autocomplete="list" data-row="${i}"
+          value="${esc(x?.name ?? "")}" placeholder="${esc(ph)}" />
+      </div>
+      ${x?.note ? `<span class="own-pt-note">${esc(x.note)}</span>` : ""}
+    </div>
+    <div class="own-row-tools">
+      <button type="button" class="own-tool" data-up="${i}" aria-label="${label} nach oben" title="Nach oben"${canUp ? "" : " disabled"}>↑</button>
+      <button type="button" class="own-tool" data-down="${i}" aria-label="${label} nach unten" title="Nach unten"${canDown ? "" : " disabled"}>↓</button>
+      <button type="button" class="own-tool" data-del="${i}" aria-label="${label} entfernen" title="Entfernen"${x || n > 2 ? "" : " disabled"}>×</button>
+    </div></li>`;
+}
+
+function renderPoints(): void {
+  const p = S.plan;
+  // keep what is being typed
+  const focused = document.activeElement as HTMLInputElement | null;
+  const typing =
+    focused?.classList.contains("own-q") && pointsEl.contains(focused)
+      ? { row: Number(focused.dataset.row), value: focused.value, sel: focused.selectionStart }
+      : null;
+  if (qList.parentElement !== viewEl.querySelector(".own-body"))
+    viewEl.querySelector(".own-body")!.append(qList);
+  if (S.stored) {
+    pointsEl.innerHTML = "";
+    pointsEl.hidden = true;
+    return;
+  }
+  pointsEl.hidden = false;
+  const lt = letters(p);
+  const secs = sections({ ...p, end: p.end === "back" ? "point" : p.end });
+  const rows: string[] = [];
+  for (let i = 0; i < p.points.length; i++) {
+    rows.push(pointRow(p, i, lt.get(i)));
+    const a = p.points[i];
+    const b = p.points.slice(i + 1).find(Boolean);
+    if (!a || !b) continue;
+    // the section from this point to the next set one
+    const k = secs.findIndex((s) => s.a === a && s.b === b);
+    if (k >= 0) rows.push(sectionRow(k, secs[k]));
+  }
+  if (p.end === "loop" && secs.length >= 2) {
+    const k = secs.length - 1;
+    rows.push(sectionRow(k, secs[k]));
+    rows.push(
+      `<li class="own-row own-row-end"><span class="own-pin own-pin-start own-row-pin" aria-hidden="true">A</span><div class="own-row-main"><span class="own-row-label">Ziel</span><span>= Start (Rundweg)</span></div></li>`,
+    );
+  }
+  if (p.end === "back" && secs.length >= 1)
+    rows.push(
+      `<li class="own-row own-row-end"><span class="own-pin own-pin-start own-row-pin" aria-hidden="true">A</span><div class="own-row-main"><span class="own-row-label">Ziel</span><span>= Start, auf gleichem Weg zurück${hasRide(p) ? " (auch die Bahnen)" : ""}</span></div></li>`,
+    );
+  const end = (v: EndMode, label: string) =>
+    `<button type="button" role="radio" aria-checked="${p.end === v}" data-end="${v}">${label}</button>`;
+  pointsEl.innerHTML = `<ol class="own-list">${rows.join("")}</ol>
+    <div class="own-list-tools">
+      <button type="button" class="btn own-add-via">+ Zwischenpunkt</button>
+      <div class="own-seg own-end" role="radiogroup" aria-label="Ende der Route">
+        ${end("point", "Ende am Ziel")}${end("loop", "Rundweg zum Start")}${end("back", "Gleicher Weg zurück")}
+      </div>
+    </div>
+    <p class="own-q-hint">Klick in die Karte setzt ${S.active != null ? `«${rowLabel(p, S.active)}»` : nextSlot(p).kind === "set" ? `«${rowLabel(p, (nextSlot(p) as { i: number }).i)}»` : "einen Zwischenpunkt (dort, wo er den Weg am wenigsten verlängert)"}. Klick auf eine Bahn in der Karte: Fahrt einfügen.</p>`;
+  if (typing) {
+    const inp = pointsEl.querySelector<HTMLInputElement>(`input[data-row="${typing.row}"]`);
+    if (inp) {
+      inp.value = typing.value;
+      inp.focus();
+      if (typing.sel != null) inp.setSelectionRange(typing.sel, typing.sel);
+      const wrap = inp.closest(".own-q-wrap");
+      if (!qList.hidden && wrap) wrap.append(qList);
+    }
+  }
+}
+
+function focusRow(i: number): void {
+  const inp = pointsEl.querySelector<HTMLInputElement>(`input[data-row="${i}"]`);
+  inp?.focus();
+  inp?.select();
+}
+
+function wirePoints(): void {
   let timer = 0;
   let q = 0;
-  qInput.addEventListener("input", () => {
+  pointsEl.addEventListener("focusin", (e) => {
+    const inp = (e.target as HTMLElement).closest<HTMLInputElement>("input.own-q");
+    if (!inp) return;
+    const i = Number(inp.dataset.row);
+    if (S.active !== i) {
+      S.active = i;
+      pointsEl
+        .querySelectorAll(".own-row")
+        .forEach((r) =>
+          r.classList.toggle("is-active", (r as HTMLElement).dataset.row === String(i)),
+        );
+    }
+  });
+  pointsEl.addEventListener("input", (e) => {
+    const inp = e.target as HTMLInputElement;
+    if (!inp.classList.contains("own-q")) return;
     window.clearTimeout(timer);
-    const text = qInput.value.trim();
+    const text = inp.value.trim();
+    searchRow = Number(inp.dataset.row);
     if (text.length < 2) {
-      showResults([]);
+      showResults([], inp);
       return;
     }
     timer = window.setTimeout(async () => {
@@ -365,45 +638,133 @@ function wireSearch(): void {
       const c = mapRef.getCenter();
       try {
         const res = await call({ type: "search", query: text, center: [c.lng, c.lat], limit: 10 });
-        if (my === q) showResults(res);
+        if (my === q) showResults(res, inp);
       } catch {
         showToast("Suche konnte nicht geladen werden.");
       }
     }, 90);
   });
-  qInput.addEventListener("keydown", (e) => {
+  pointsEl.addEventListener("keydown", (e) => {
+    const inp = e.target as HTMLInputElement;
+    if (!inp.classList?.contains("own-q")) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!results.length) return;
       e.preventDefault();
       activeIdx = (activeIdx + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
-      syncActive();
+      syncActive(inp);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const coord = parseCoordinates(qInput.value);
+      const coord = parseCoordinates(inp.value);
+      const row = Number(inp.dataset.row);
       if (coord && !results.length) {
-        showResults([]);
-        void onMapPoint(coord[0], coord[1], `Koordinate ${qInput.value.trim()}`);
+        showResults([], inp);
+        void onMapPoint(coord[0], coord[1], `Koordinate ${inp.value.trim()}`, undefined, row);
         return;
       }
       const t = results[activeIdx >= 0 ? activeIdx : 0];
-      if (t) chooseTarget(t);
+      if (t) chooseTarget(t, row);
     } else if (e.key === "Escape" && !qList.hidden) {
       e.preventDefault();
-      showResults([]);
+      showResults([], inp);
     }
   });
+  pointsEl.addEventListener(
+    "blur",
+    (e) => {
+      const inp = e.target as HTMLInputElement;
+      if (!inp.classList?.contains("own-q")) return;
+      window.setTimeout(() => {
+        if (document.activeElement !== inp) showResults([], inp);
+        // typed text not taken: show the point's name again
+        const i = Number(inp.dataset.row);
+        if (
+          document.activeElement !== inp &&
+          S.plan.points[i] &&
+          inp.value !== S.plan.points[i]!.name
+        )
+          inp.value = S.plan.points[i]!.name;
+      }, 160);
+    },
+    true,
+  );
   qList.addEventListener("mousedown", (e) => e.preventDefault());
   qList.addEventListener("click", (e) => {
     const li = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
-    if (li) chooseTarget(results[Number(li.dataset.i)]);
+    if (li && searchRow != null) chooseTarget(results[Number(li.dataset.i)], searchRow);
   });
-  qInput.addEventListener("blur", () => window.setTimeout(() => showResults([]), 150));
+  pointsEl.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLElement>("button");
+    if (!b) return;
+    if (b.dataset.up) return edit(movePoint(S.plan, Number(b.dataset.up), -1));
+    if (b.dataset.down) return edit(movePoint(S.plan, Number(b.dataset.down), 1));
+    if (b.dataset.del) {
+      const i = Number(b.dataset.del);
+      S.active = null;
+      return edit(removePoint(S.plan, i));
+    }
+    if (b.dataset.end) return edit(setEnd(S.plan, b.dataset.end as EndMode));
+    if (b.classList.contains("own-add-via")) {
+      const points = [...S.plan.points];
+      const at = endsAtStart(S.plan) ? points.length : points.length - 1;
+      points.splice(at, 0, null);
+      S.plan = { ...S.plan, points };
+      S.active = at;
+      renderPoints();
+      focusRow(at);
+      return;
+    }
+    if (b.dataset.mode) {
+      const gap = Number(b.dataset.gap);
+      if (b.dataset.mode === "walk") {
+        S.rideChoice = null;
+        return edit(setSectionMode(S.plan, gap, null));
+      }
+      void chooseRideFor(gap);
+      return;
+    }
+    if (b.dataset.ridePick && S.rideChoice) {
+      const r = S.rideChoice.rides[Number(b.dataset.ridePick)];
+      const gap = S.rideChoice.gap;
+      S.rideChoice = null;
+      return edit(setSectionMode(S.plan, gap, r));
+    }
+    if (b.hasAttribute("data-ride-cancel")) {
+      S.rideChoice = null;
+      renderPoints();
+    }
+  });
+  // radio groups: arrow keys move between options
+  pointsEl.addEventListener("keydown", (e) => {
+    const b = e.target as HTMLElement;
+    if (b.getAttribute?.("role") !== "radio") return;
+    const k =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (!k) return;
+    e.preventDefault();
+    const all = [...b.parentElement!.querySelectorAll<HTMLElement>("[role=radio]")];
+    const n = all[(all.indexOf(b) + k + all.length) % all.length];
+    n.click();
+    window.setTimeout(() => {
+      const sel = n.dataset.end
+        ? `[data-end="${n.dataset.end}"]`
+        : `[data-mode="${n.dataset.mode}"][data-gap="${n.dataset.gap}"]`;
+      pointsEl.querySelector<HTMLElement>(sel)?.focus();
+    }, 0);
+  });
 }
 
-function showResults(list: Target[]): void {
+function showResults(list: Target[], typed: HTMLInputElement): void {
+  // the list may have been re-rendered while the search ran: use the live input of that row
+  const inp =
+    pointsEl.querySelector<HTMLInputElement>(`input[data-row="${typed.dataset.row}"]`) ?? typed;
   results = list;
   activeIdx = list.length ? 0 : -1;
-  const coord = parseCoordinates(qInput.value);
+  const coord = parseCoordinates(inp.value);
   qList.innerHTML = list
     .map((t, i) => {
       const off = !t.snap;
@@ -418,30 +779,33 @@ function showResults(list: Target[]): void {
         ? `<span class="own-q-off">${t.networkM < 0 ? "über 2 km" : fmtM(t.networkM)} vom Wanderweg</span>`
         : "";
       return `<li role="option" id="own-q-${i}" data-i="${i}" aria-selected="${i === activeIdx}" class="${off ? "is-off" : ""}">
-        <span class="own-q-name">${escapeHtml(t.name)}</span><span class="own-q-sub">${escapeHtml(sub)}</span>${warn}</li>`;
+        <span class="own-q-name">${esc(t.name)}</span><span class="own-q-sub">${esc(sub)}</span>${warn}</li>`;
     })
     .join("");
   if (!list.length && coord)
     qList.innerHTML = `<li role="option" class="own-q-coord" aria-selected="true">Koordinate übernehmen (Enter)</li>`;
   const show = list.length > 0 || !!coord;
+  // the list sits right under the row being typed in
+  const wrap = inp.closest(".own-q-wrap");
+  if (show && wrap && qList.parentElement !== wrap) wrap.append(qList);
   qList.hidden = !show;
-  qInput.setAttribute("aria-expanded", String(show));
-  syncActive();
+  inp.setAttribute("aria-expanded", String(show));
+  syncActive(inp);
 }
 
-function syncActive(): void {
+function syncActive(inp: HTMLInputElement): void {
   qList.querySelectorAll<HTMLElement>("[data-i]").forEach((li) => {
     li.setAttribute("aria-selected", String(Number(li.dataset.i) === activeIdx));
   });
   if (activeIdx >= 0) {
-    qInput.setAttribute("aria-activedescendant", `own-q-${activeIdx}`);
+    inp.setAttribute("aria-activedescendant", `own-q-${activeIdx}`);
     qList.querySelector(`#own-q-${activeIdx}`)?.scrollIntoView({ block: "nearest" });
-  } else qInput.removeAttribute("aria-activedescendant");
+  } else inp.removeAttribute("aria-activedescendant");
 }
 
-function chooseTarget(t: Target): void {
-  showResults([]);
-  qInput.value = "";
+function chooseTarget(t: Target, row: number): void {
+  const inp = pointsEl.querySelector<HTMLInputElement>(`input[data-row="${row}"]`);
+  if (inp) showResults([], inp);
   const label = `${t.name}${t.z != null ? ` (${nf0.format(t.z)} m)` : ""}`;
   if (!t.snap) {
     S.msg = `«${t.name}» liegt ${t.networkM < 0 ? "mehr als 2 km" : fmtM(t.networkM)} vom nächsten signalisierten Wanderweg entfernt. Dorthin wird keine Route geplant – Wege abseits des offiziellen Netzes sind hier nicht erfasst.`;
@@ -457,23 +821,30 @@ function chooseTarget(t: Target): void {
   ]
     .filter(Boolean)
     .join(" · ");
-  void onMapPoint(t.snap[0], t.snap[1], label, note);
+  void onMapPoint(t.snap[0], t.snap[1], label, note, row);
 }
 
-/* ------------------------------------------------------------------ points */
+/* ------------------------------------------------------------------ points from map/search */
 
-async function snapAt(lon: number, lat: number): Promise<SnapPoint | null> {
+async function snapAt(lon: number, lat: number, maxM = SNAP_MAX_M): Promise<SnapPoint | null> {
   try {
-    return await call({ type: "snap", lon, lat, maxM: SNAP_MAX_M });
+    return await call({ type: "snap", lon, lat, maxM });
   } catch {
     showToast("Wegnetz konnte nicht geladen werden.");
     return null;
   }
 }
 
-async function onMapPoint(lon: number, lat: number, name?: string, note?: string): Promise<void> {
-  const step = S.step;
-  if (!["target", "options", "start", "end", "other"].includes(step)) return;
+/** Put a point (map click, search, drag): into `row`, the active row, the next empty slot or as Zwischenpunkt. */
+async function onMapPoint(
+  lon: number,
+  lat: number,
+  name?: string,
+  note?: string,
+  row: number | null = S.active,
+  keepId?: string,
+): Promise<void> {
+  if (S.stored) return;
   const my = ++S.token;
   const snap = await snapAt(lon, lat);
   if (my !== S.token) return;
@@ -483,8 +854,12 @@ async function onMapPoint(lon: number, lat: number, name?: string, note?: string
     return;
   }
   S.msg = null;
-  const pt: Pt = {
+  const pt: PlanPoint = {
+    id: keepId ?? newPointId(),
     name: name ?? `Punkt auf ${nf0.format(snap.z)} m`,
+    lon: snap.lon,
+    lat: snap.lat,
+    z: snap.z,
     snap,
     note: [
       note,
@@ -493,50 +868,393 @@ async function onMapPoint(lon: number, lat: number, name?: string, note?: string
       .filter(Boolean)
       .join(" · "),
   };
-  if (step === "target" || step === "options") {
-    S.b = pt;
-    S.a = null;
-    S.leg1 = null;
-    setPin("A", null);
-    setPin("B", [snap.lon, snap.lat], `Ziel B: ${pt.name}`);
-    setRoute([]);
-    setMarks([]);
-    await loadOptions("up");
-  } else if (step === "start") {
-    S.a = pt;
-    setPin("A", [snap.lon, snap.lat], `Start A: ${pt.name}`);
-    S.step = "end";
-    render();
-    qInput.focus();
-  } else if (step === "end") {
-    S.b = pt;
-    setPin("B", [snap.lon, snap.lat], `Ziel B: ${pt.name}`);
-    await routeAB();
-  } else if (step === "other") {
-    S.c = pt;
-    setPin("C", [snap.lon, snap.lat], `Endpunkt: ${pt.name}`);
-    await routeBC();
+  let plan: Plan;
+  if (row != null && row < S.plan.points.length) plan = setPoint(S.plan, row, pt);
+  else {
+    const slot = nextSlot(S.plan);
+    plan = slot.kind === "set" ? setPoint(S.plan, slot.i, pt) : insertVia(S.plan, pt);
   }
+  S.active = null;
+  await edit(plan, true);
+  // next empty row gets the cursor (Start set → Ziel)
+  const slot = nextSlot(S.plan);
+  if (slot.kind === "set" && !S.options) focusRow(slot.i);
+}
+
+/** a point dragged on the map */
+function onDrag(key: string, lon: number, lat: number): void {
+  const i = S.plan.points.findIndex((x) => x?.id === key);
+  if (i < 0) return;
+  const old = S.plan.points[i]!;
+  // a dragged station is an ordinary point now (its ride goes)
+  void onMapPoint(lon, lat, undefined, undefined, i, old.ride ? undefined : old.id);
+}
+
+/* ------------------------------------------------------------------ rides */
+
+async function chooseRideFor(gap: number): Promise<void> {
+  const n = await rides();
+  const secs = sections({ ...S.plan, end: S.plan.end === "back" ? "point" : S.plan.end });
+  const s = secs[gap];
+  if (!n || !s) {
+    if (!n) showToast("Bahndaten konnten nicht geladen werden.");
+    return;
+  }
+  const list = ridesBetween(n, s.a, s.b, RIDE_PICK_M).slice(0, 6);
+  if (!list.length) {
+    S.msg = `Keine Bahn verbindet «${s.a.name}» und «${s.b.name}» (Stationen höchstens ${fmtM(RIDE_PICK_M)} von beiden Punkten, Bergbahnen aus OpenStreetMap). Eine Bahn in der Karte anklicken oder unten bei «Bahnen in der Nähe» einfügen.`;
+    render();
+    return;
+  }
+  if (list.length === 1) return edit(setSectionMode(S.plan, gap, list[0]));
+  S.rideChoice = { gap, rides: list };
+  renderPoints();
+  pointsEl.querySelector<HTMLElement>("[data-ride-pick]")?.focus();
+}
+
+/** click on a lift in the map: offer the rides on it (both directions, whole line) */
+async function liftPopup(liftId: string, si: number | null, at: maplibregl.LngLat): Promise<void> {
+  const n = await rides();
+  if (!n) return;
+  const l = n.lifts.get(liftId);
+  if (!l) return;
+  const starts = si != null ? [si] : l.st.map((_, i) => i);
+  const all = starts.flatMap((i) => ridesFrom(n, liftId, i));
+  // per start station the longest ride in each direction, plus this lift alone
+  const pick = new Map<string, Ride>();
+  for (const r of all) {
+    const dir = Math.sign(r.rise ?? 0);
+    const k = `${r.from.lon},${r.from.lat}:${dir}`;
+    const prev = pick.get(k);
+    if (!prev || Math.abs(r.rise ?? 0) > Math.abs(prev.rise ?? 0)) pick.set(k, r);
+    if (r.sections.length === 1) pick.set(`${k}:one:${r.to.lon}`, r);
+  }
+  const list = [...pick.values()].slice(0, 6);
+  const el = document.createElement("div");
+  el.className = "own-ctx own-lift-ctx";
+  el.innerHTML = `<p class="own-ctx-h"><strong>${esc(l.n ?? LIFT_KIND_LABEL[l.k])}</strong> <span class="muted">${esc(LIFT_KIND_LABEL[l.k])}</span></p>
+    ${list.map((r, k) => `<button type="button" class="btn" data-ride="${k}">${esc(r.from.name)} → ${esc(r.to.name)}${r.sections.length > 1 ? ` <span class="muted">(${r.sections.length} Sektionen)</span>` : ""}</button>`).join("")}
+    <p class="own-small">Fahrt in die Route einfügen (OpenStreetMap).</p>`;
+  const popup = new maplibregl.Popup({ closeButton: true, offset: 8, className: "own-ctx-popup" })
+    .setLngLat(at)
+    .setDOMContent(el)
+    .addTo(mapRef);
+  el.querySelector<HTMLElement>("button")?.focus();
+  el.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ride]");
+    if (!b) return;
+    popup.remove();
+    void edit(insertRide(S.plan, list[Number(b.dataset.ride)]), true);
+  });
 }
 
 /* ------------------------------------------------------------------ computing */
 
-async function loadOptions(dir: "up" | "down"): Promise<void> {
-  const target = dir === "up" ? S.b : S.b;
-  if (!target) return;
+function routeOpts(): { avoidAlpine: boolean; avoidHard: boolean; avoidRoads: boolean } {
+  return { avoidAlpine: S.avoidAlpine, avoidHard: S.avoidHard, avoidRoads: S.avoidRoads };
+}
+
+const legCache = new Map<
+  string,
+  Promise<{ ok: true; leg: Leg } | { ok: false; message: string }>
+>();
+const snapKey = (s: SnapPoint) => `${s.edge}:${s.pos.toFixed(1)}`;
+
+function walkLeg(
+  a: SnapPoint,
+  b: SnapPoint,
+): Promise<{ ok: true; leg: Leg } | { ok: false; message: string }> {
+  const o = routeOpts();
+  const k = `${snapKey(a)}>${snapKey(b)}|${+o.avoidAlpine}${+o.avoidHard}${+o.avoidRoads}`;
+  let p = legCache.get(k);
+  if (!p) {
+    p = call({ type: "route", from: a, to: b, opts: o }).then((r) =>
+      r.ok ? { ok: true as const, leg: r.leg } : { ok: false as const, message: r.message },
+    );
+    p.catch(() => legCache.delete(k));
+    legCache.set(k, p);
+    if (legCache.size > 400) legCache.delete(legCache.keys().next().value!);
+  }
+  return p;
+}
+
+/** snap points without one (stations: wider radius); returns false when one is off the network */
+async function ensureSnaps(p: Plan): Promise<void> {
+  await Promise.all(
+    p.points.map(async (x) => {
+      if (!x || x.snap !== undefined) return;
+      x.snap = await snapAt(x.lon, x.lat, x.ride ? STATION_SNAP_M : SNAP_MAX_M);
+      if (x.snap && x.ride && x.snap.dist >= 20)
+        x.note = `Station · ${nf0.format(x.snap.dist)} m bis zum Wanderweg (nicht eingerechnet)`;
+    }),
+  );
+}
+
+const revLeg = (l: Leg): Leg => ({
+  pieces: [...l.pieces].reverse().map((p) => ({ ...p, from: p.to, to: p.from })),
+  parts: [...l.parts].reverse().map((c) => [...c].reverse()),
+  coords: [...l.coords].reverse(),
+  cost: l.cost,
+  ways: l.ways ? reverseSegs(l.ways) : undefined,
+});
+
+/** results of all sections of a plan (walk: A*, ride: lift data) */
+async function computeSections(p: Plan, n: RideNet | null): Promise<SecResult[]> {
+  await ensureSnaps(p);
+  const secs = sections(p);
+  const out: SecResult[] = [];
+  for (const [k, s] of secs.entries()) {
+    if (s.mirror != null) {
+      const f = out[s.mirror];
+      if (f.kind === "walk") {
+        const leg = revLeg(f.leg);
+        const prof = profileOf(leg.coords);
+        out.push({ kind: "walk", leg, prof, fig: figuresOf(prof) });
+      } else if (f.kind === "ride" && n) {
+        const ride = reverseRide(n, f.ride);
+        out.push({ kind: "ride", ride, lines: rideLine(n, ride) });
+      } else out.push(f);
+      continue;
+    }
+    if (s.spec.mode === "lift") {
+      const ride = n ? rideById(n, s.spec.ride) : null;
+      out.push(
+        ride
+          ? { kind: "ride", ride, lines: rideLine(n!, ride) }
+          : {
+              kind: "error",
+              message:
+                "Bahn nicht mehr in den Bahndaten (OpenStreetMap) – Abschnitt zu Fuss planen.",
+            },
+      );
+      continue;
+    }
+    if (!s.a.snap || !s.b.snap) {
+      const off = !s.a.snap ? s.a : s.b;
+      out.push({
+        kind: "error",
+        message: `«${off.name}» liegt mehr als ${fmtM(off.ride ? STATION_SNAP_M : SNAP_MAX_M)} vom signalisierten Wanderweg entfernt – kein Fussweg geplant.`,
+      });
+      continue;
+    }
+    if (s.a.snap.edge === s.b.snap.edge && Math.abs(s.a.snap.pos - s.b.snap.pos) < 1) {
+      const c: Coord3 = [s.a.lon, s.a.lat, s.a.snap.z];
+      const leg: Leg = { pieces: [], parts: [], coords: [c, c], cost: 0, ways: [] };
+      const prof = profileOf(leg.coords);
+      out.push({ kind: "walk", leg, prof, fig: figuresOf(prof) });
+      continue;
+    }
+    const r = await walkLeg(s.a.snap, s.b.snap);
+    if (!r.ok) out.push({ kind: "error", message: r.message });
+    else {
+      const prof = profileOf(r.leg.coords);
+      out.push({ kind: "walk", leg: r.leg, prof, fig: figuresOf(prof) });
+    }
+    void k;
+  }
+  return out;
+}
+
+/** apply a plan change and recompute */
+async function edit(plan: Plan, fit = false): Promise<void> {
+  S.plan = plan;
+  S.rideChoice = null;
+  await recompute(fit);
+}
+
+async function recompute(fit = false): Promise<void> {
+  if (S.stored) return;
   const my = ++S.token;
-  S.optDir = dir;
+  const p = S.plan;
+  S.variants = null;
+  // only a Ziel: suggest ways up ("Wege hierher")
+  const onlyTarget =
+    !p.points[0] &&
+    !endsAtStart(p) &&
+    !!p.points[lastIndex(p)] &&
+    p.points.filter(Boolean).length === 1;
+  if (onlyTarget) {
+    S.results = [];
+    drawPlan();
+    await loadOptions(p.points[lastIndex(p)]!);
+    return;
+  }
+  if (S.options) {
+    S.options = null;
+    setAlternatives([], null);
+  }
+  const secs = sections(p);
+  if (!secs.length) {
+    S.results = [];
+    S.busy = false;
+    drawPlan();
+    render();
+    return;
+  }
+  S.busy = true;
+  drawPlan();
+  render();
+  const n = await rides();
+  const res = await computeSections(p, n);
+  if (my !== S.token) return;
+  S.results = res;
+  S.busy = false;
+  drawPlan();
+  render();
+  const w = currentWalk();
+  if (fit && w) fitTo([...w.coords.map(lonlat), ...w.rideLines.flat()], 40);
+  void computeVariants(my);
+}
+
+/* ------------------------------------------------------------------ the walk (all sections) */
+
+interface Walk {
+  /** walking coordinates of all walk sections in order (joints shared) */
+  coords: Coord3[];
+  /** index ranges in coords per walking section */
+  ranges: [number, number][];
+  profiles: SimpleProfile[];
+  drawn: { cat: number; coords: [number, number][] }[];
+  catKm: Record<(typeof CAT_KEYS)[number], number>;
+  kletter: boolean;
+  ways: WaySeg[] | null;
+  fig: WalkFigures;
+  rides: Ride[];
+  rideLines: [number, number][][];
+  /** km of the turnaround (gleicher Weg zurück) in the joined profile */
+  turnKm: number | null;
+  errors: string[];
+}
+
+function currentWalk(): Walk | null {
+  const res = S.results;
+  if (!res.length) return null;
+  const coords: Coord3[] = [];
+  const ranges: [number, number][] = [];
+  const profiles: SimpleProfile[] = [];
+  const pieces: Piece[] = [];
+  const parts: Coord3[][] = [];
+  const segs: WaySeg[][] = [];
+  const figs: WalkFigures[] = [];
+  const ridesList: Ride[] = [];
+  const rideLines: [number, number][][] = [];
+  const errors: string[] = [];
+  let waysOk = true;
+  let turnKm: number | null = null;
+  let km = 0;
+  const secs = sections(S.plan);
+  res.forEach((r, k) => {
+    if (S.plan.end === "back" && secs[k]?.mirror != null && turnKm == null) turnKm = km;
+    if (r.kind === "error") {
+      errors.push(r.message);
+      return;
+    }
+    if (r.kind === "ride") {
+      ridesList.push(r.ride);
+      rideLines.push(...r.lines);
+      return;
+    }
+    const c = r.leg.coords;
+    const last = coords[coords.length - 1];
+    const join = last && c.length && last[0] === c[0][0] && last[1] === c[0][1];
+    const from = join ? coords.length - 1 : coords.length;
+    coords.push(...(join ? c.slice(1) : c));
+    ranges.push([from, coords.length - 1]);
+    profiles.push(r.prof);
+    pieces.push(...r.leg.pieces);
+    parts.push(...r.leg.parts);
+    if (r.leg.ways) segs.push(r.leg.ways);
+    else waysOk = false;
+    figs.push(r.fig);
+    km += r.fig.km;
+  });
+  const fig = sumFigures(figs);
+  return {
+    coords,
+    ranges,
+    profiles,
+    drawn: drawOnce(pieces, parts),
+    catKm: catKmOf(pieces),
+    kletter: pieces.some((p) => p.attr & FLAG_KLETTER),
+    ways: waysOk ? joinSegs(segs) : null,
+    fig,
+    rides: ridesList,
+    rideLines,
+    turnKm,
+    errors,
+  };
+}
+
+/** hour marks along the walking time (rides add no walking time) */
+function walkMarks(profiles: SimpleProfile[]): { label: string; lon: number; lat: number }[] {
+  const total = profiles.reduce((s, p) => s + (cumulativeMinutes(p.d, p.z).at(-1) ?? 0), 0);
+  const step = total < 150 ? 30 : 60;
+  const out: { label: string; lon: number; lat: number }[] = [];
+  let off = 0;
+  let next = step;
+  for (const p of profiles) {
+    const cum = cumulativeMinutes(p.d, p.z);
+    for (let i = 1; i < cum.length && next < total - 10; i++)
+      while (off + cum[i] >= next && next < total - 10) {
+        const f = (next - off - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+        const h = next / 60;
+        out.push({
+          label: Number.isInteger(h) ? `${h} h` : `${Math.floor(h) || ""}½ h`.trim(),
+          lon: p.lon[i - 1] + (p.lon[i] - p.lon[i - 1]) * f,
+          lat: p.lat[i - 1] + (p.lat[i] - p.lat[i - 1]) * f,
+        });
+        next += step;
+      }
+    off += cum.at(-1) ?? 0;
+  }
+  return out;
+}
+
+function drawPlan(): void {
+  const p = S.plan;
+  const lt = letters(p);
+  const pts: MapPoint[] = [];
+  p.points.forEach((x, i) => {
+    if (!x) return;
+    pts.push({
+      key: x.id,
+      label: lt.get(i)!,
+      kind: pinKind(p, i),
+      lon: x.lon,
+      lat: x.lat,
+      title: `${rowLabel(p, i)} ${lt.get(i)}: ${x.name}`,
+    });
+  });
+  setPoints(pts, S.stored ? null : onDrag);
+  const w = currentWalk();
+  if (!w) {
+    setRoute([]);
+    setMarks([]);
+    setRides([]);
+    return;
+  }
+  setRoute(w.drawn);
+  const back = p.end === "back";
+  // with "gleicher Weg zurück" the marks only on the way there
+  setMarks(walkMarks(back ? w.profiles.slice(0, Math.ceil(w.profiles.length / 2)) : w.profiles));
+  setRides(
+    S.results
+      .filter((r): r is Extract<SecResult, { kind: "ride" }> => r.kind === "ride")
+      .map((r) => ({ label: r.ride.name, lines: r.lines })),
+  );
+}
+
+/* ------------------------------------------------------------------ "Wege hierher" */
+
+async function loadOptions(target: PlanPoint): Promise<void> {
+  await ensureSnaps({ ...S.plan, points: [target] });
+  if (!target.snap) return;
+  const my = ++S.token;
   S.options = null;
   S.busy = true;
-  S.step = dir === "up" ? "options" : "other";
   render();
   try {
-    const opts = await call({
-      type: "options",
-      target: target.snap,
-      dir,
-      opts: routeOpts(),
-    });
+    const opts = await call({ type: "options", target: target.snap, dir: "up", opts: routeOpts() });
     if (my !== S.token) return;
     S.options = opts;
     S.busy = false;
@@ -547,7 +1265,7 @@ async function loadOptions(dir: "up" | "down"): Promise<void> {
     );
     render();
     const all = opts.flatMap((o) => o.leg.coords.map(lonlat));
-    fitTo(all.length ? all : [[target.snap.lon, target.snap.lat]], leftPad());
+    fitTo(all.length ? all : [[target.lon, target.lat]], 40);
   } catch (err) {
     console.error(err);
     S.busy = false;
@@ -562,213 +1280,219 @@ async function pickOption(i: number): Promise<void> {
   const typ = ACCESS_LABEL[ACCESS_TYPES[o.access.type]];
   const name = o.access.name || typ;
   const first = o.leg.coords[0];
-  const last = o.leg.coords[o.leg.coords.length - 1];
   const p0 = o.leg.pieces[0];
-  const pN = o.leg.pieces[o.leg.pieces.length - 1];
-  const note = `${typ}${o.access.near ? ` bei ${o.access.near}` : ""} · ${nf0.format(o.access.dist)} m Zugang bis zum Wanderweg (nicht eingerechnet)`;
-  if (S.optDir === "up") {
-    S.a = {
-      name,
-      note,
-      snap: {
-        edge: p0?.edge ?? 0,
-        pos: p0?.from ?? 0,
-        lon: first[0],
-        lat: first[1],
-        z: first[2],
-        dist: o.access.dist,
-        comp: 0,
-        attr: p0?.attr ?? 0,
-      },
-    };
-    S.leg1 = o.leg;
-    S.options = null;
-    setAlternatives([], null);
-    setPin("A", lonlat(first), `Start A: ${name}`);
-    S.step = "choose";
-    showWalk();
-  } else {
-    S.c = {
-      name,
-      note,
-      snap: {
-        edge: pN?.edge ?? 0,
-        pos: pN?.to ?? 0,
-        lon: last[0],
-        lat: last[1],
-        z: last[2],
-        dist: o.access.dist,
-        comp: 0,
-        attr: pN?.attr ?? 0,
-      },
-    };
-    S.leg2 = o.leg;
-    S.options = null;
-    S.mode = "other";
-    setAlternatives([], null);
-    setPin("C", lonlat(last), `Endpunkt: ${name}`);
-    S.step = "done";
-    showWalk(true);
-  }
-}
-
-async function routeAB(): Promise<void> {
-  if (!S.a || !S.b) return;
-  const my = ++S.token;
-  S.busy = true;
-  render();
-  const r = await call({
-    type: "route",
-    from: S.a.snap,
-    to: S.b.snap,
-    opts: routeOpts(),
-  });
-  if (my !== S.token) return;
-  S.busy = false;
-  if (!r.ok) {
-    S.leg1 = null;
-    setRoute([]);
-    setMarks([]);
-    S.msg = r.message;
-    render();
-    return;
-  }
-  S.leg1 = r.leg;
-  S.step = "choose";
-  showWalk(true);
-}
-
-async function routeBC(): Promise<void> {
-  if (!S.b || !S.c) return;
-  const my = ++S.token;
-  S.busy = true;
-  render();
-  const r = await call({
-    type: "route",
-    from: S.b.snap,
-    to: S.c.snap,
-    opts: routeOpts(),
-  });
-  if (my !== S.token) return;
-  S.busy = false;
-  if (!r.ok) {
-    S.msg = r.message;
-    setPin("C", null);
-    S.c = null;
-    render();
-    return;
-  }
-  S.leg2 = r.leg;
-  S.mode = "other";
+  const start: PlanPoint = {
+    id: newPointId(),
+    name,
+    lon: first[0],
+    lat: first[1],
+    z: first[2],
+    note: `${typ}${o.access.near ? ` bei ${o.access.near}` : ""} · ${nf0.format(o.access.dist)} m Zugang bis zum Wanderweg (nicht eingerechnet)`,
+    snap: {
+      edge: p0?.edge ?? 0,
+      pos: p0?.from ?? 0,
+      lon: first[0],
+      lat: first[1],
+      z: first[2],
+      dist: o.access.dist,
+      comp: 0,
+      attr: p0?.attr ?? 0,
+    },
+  };
+  const target = S.plan.points[lastIndex(S.plan)]!;
+  // the way is known: keep it for the section start → Ziel
+  if (target.snap)
+    legCache.set(
+      `${snapKey(start.snap!)}>${snapKey(target.snap)}|${+S.avoidAlpine}${+S.avoidHard}${+S.avoidRoads}`,
+      Promise.resolve({ ok: true as const, leg: o.leg }),
+    );
   S.options = null;
   setAlternatives([], null);
-  S.step = "done";
-  showWalk(true);
-}
-
-function routeOpts(): { avoidAlpine: boolean; avoidHard: boolean; avoidRoads: boolean } {
-  return { avoidAlpine: S.avoidAlpine, avoidHard: S.avoidHard, avoidRoads: S.avoidRoads };
-}
-
-/** recompute after the "avoid alpine" / preference switches */
-async function recompute(): Promise<void> {
-  if (S.step === "options" && S.b) return loadOptions("up");
-  if (S.step === "other" && S.options) return loadOptions("down");
-  if (S.a && S.b && (S.step === "choose" || S.step === "done") && !S.stored) {
-    const mode = S.mode;
-    await routeAB();
-    if (mode === "other" && S.c) await routeBC();
-    else if (mode) {
-      S.mode = mode;
-      S.step = "done";
-      showWalk();
+  let plan = setPoint(S.plan, 0, start);
+  // a mountain station: the ride up from the valley belongs to the way (the variants show the rest)
+  const n = await rides();
+  if (n && ACCESS_TYPES[o.access.type] === "bergbahn") {
+    const up = rideUpTo(n, o.access.lon, o.access.lat);
+    if (up) {
+      const valley: PlanPoint = {
+        id: newPointId(),
+        name: up.from.name,
+        lon: up.from.lon,
+        lat: up.from.lat,
+        z: up.from.z,
+      };
+      plan = {
+        ...plan,
+        points: [valley, ...plan.points],
+        legs: { ...plan.legs, [legKey(valley, start)]: { mode: "lift", ride: up.id } },
+      };
+      showToast(
+        `Bahn hinauf eingefügt: ${up.name}. Im Abschnitt auf «zu Fuss» umstellen, wenn Sie hinauf wandern.`,
+      );
     }
   }
+  await edit(plan, true);
 }
 
-/* ------------------------------------------------------------------ the walk */
-
-const reversePieces = (ps: Piece[]): Piece[] =>
-  [...ps].reverse().map((p) => ({ ...p, from: p.to, to: p.from }));
-
-function currentWalk(): Walk | null {
-  if (S.stored) {
-    const r = S.stored;
-    return {
-      coords: r.walked,
-      drawn: r.drawn,
-      bKm: r.bKm,
-      mode: r.mode,
-      catKm: r.catKm,
-      kletter: false,
-      ways: null,
-    };
+/** the longest ride up ending at a mountain station near a point (≤ 300 m: station names in
+ * swissNAMES3D and OSM sit on different buildings, e.g. First and First (Oberjoch)) */
+function rideUpTo(n: RideNet, lon: number, lat: number): Ride | null {
+  let best: Ride | null = null;
+  for (const { i } of stationsNear(n, lon, lat, 300)) {
+    const s = n.stations[i];
+    for (const r of ridesFrom(n, s.liftId, s.si)) {
+      if (r.rise == null || r.rise > -50) continue;
+      if (!best || Math.abs(r.rise) > Math.abs(best.rise ?? 0)) best = r;
+    }
   }
-  if (!S.leg1) return null;
-  const mode = S.step === "done" ? (S.mode ?? "oneway") : "oneway";
-  const l1 = S.leg1;
-  let coords = [...l1.coords];
-  let pieces = [...l1.pieces];
-  let ways = l1.ways ? [l1.ways] : null;
-  if (mode === "back") {
-    coords = coords.concat([...l1.coords].reverse().slice(1));
-    pieces = pieces.concat(reversePieces(l1.pieces));
-    if (ways && l1.ways) ways.push(reverseSegs(l1.ways));
-  } else if (mode === "other" && S.leg2) {
-    coords = coords.concat(S.leg2.coords.slice(1));
-    pieces = pieces.concat(S.leg2.pieces);
-    if (ways && S.leg2.ways) ways.push(S.leg2.ways);
-    else ways = null;
-  }
-  // drawn once: merged intervals per edge, as geometry from the legs (coordinates already real)
-  const drawn = drawnOf(mode === "other" && S.leg2 ? [l1, S.leg2] : [l1]);
-  const prof = profileOf(l1.coords);
-  return {
-    coords,
-    drawn,
-    bKm: prof.d[prof.d.length - 1] / 1000,
-    mode,
-    catKm: catKmOf(pieces),
-    kletter: pieces.some((p) => p.attr & FLAG_KLETTER),
-    ways: ways ? joinSegs(ways) : null,
-  };
+  return best ? reverseRide(n, best) : null;
 }
 
-function drawnOf(legs: Leg[]): Walk["drawn"] {
-  return drawOnce(
-    legs.flatMap((l) => l.pieces),
-    legs.flatMap((l) => l.parts),
-  );
-}
+/* ------------------------------------------------------------------ variants */
 
-function showWalk(fit = false): void {
-  const w = currentWalk();
-  if (!w) return;
-  setRoute(w.drawn);
-  const prof = profileOf(w.coords);
-  let marks = hourMarks(prof);
-  if (w.mode === "back") {
-    const cum = cumulativeMinutes(prof.d, prof.z);
-    let iB = prof.d.findIndex((d) => d >= w.bKm * 1000);
-    if (iB < 0) iB = prof.d.length - 1;
-    marks = marks.filter((m) => m.hours * 60 <= cum[iB] + 0.01);
-  }
-  setMarks(
-    marks.map((m) => ({
-      lon: m.lon,
-      lat: m.lat,
-      label: Number.isInteger(m.hours) ? `${m.hours} h` : `${Math.floor(m.hours) || ""}½ h`.trim(),
-    })),
-  );
+const planSig = (p: Plan): string =>
+  sections(p)
+    .map(
+      (s) =>
+        `${s.a.lon.toFixed(4)},${s.a.lat.toFixed(4)}${s.spec.mode === "lift" ? "=" + s.spec.ride : "-"}`,
+    )
+    .join("|") + `|${p.end}`;
+
+async function computeVariants(my: number): Promise<void> {
+  const n = await rides();
+  const p = S.plan;
+  const base = walkOnly(p);
+  const fw = sections({ ...base, end: base.end === "back" ? "point" : base.end });
+  const closing = sections({ ...base, end: base.end === "back" ? "loop" : base.end });
+  if (!n || fw.length < 1 || S.results.some((r) => r.kind === "error")) return;
+  // only when a lift is near the start or the end at all
+  const first = fw[0];
+  const last = closing[closing.length - 1];
+  const near = (q: { lon: number; lat: number }) =>
+    stationsNear(n, q.lon, q.lat, VARIANT_NEAR_M).length > 0;
+  if (!near(first.a) && !near(last.b)) return;
+  S.variantsBusy = true;
   render();
-  if (fit) fitTo(w.coords.map(lonlat), leftPad());
+  const walkMin = async (a: { lon: number; lat: number }, b: { lon: number; lat: number }) => {
+    const [sa, sb] = await Promise.all([
+      snapAt(a.lon, a.lat, STATION_SNAP_M),
+      snapAt(b.lon, b.lat, STATION_SNAP_M),
+    ]);
+    if (!sa || !sb) return null;
+    if (sa.edge === sb.edge && Math.abs(sa.pos - sb.pos) < 1) return 0;
+    const r = await walkLeg(sa, sb);
+    return r.ok ? figuresOf(profileOf(r.leg.coords)).minutes : null;
+  };
+  try {
+    const picked = await pickVariantRides(
+      { a: first.a, b: first.b },
+      { a: last.a, b: last.b },
+      (q) => ridesStartingNear(n, q.lon, q.lat, VARIANT_NEAR_M),
+      (r) => reverseRide(n, r),
+      walkMin,
+    );
+    if (my !== S.token) return;
+    if (!picked.up && !picked.down) {
+      S.variantsBusy = false;
+      S.variants = [];
+      render();
+      return;
+    }
+    const specs = variantPlans(p, picked.up?.ride ?? null, picked.down?.ride ?? null);
+    const views: VariantView[] = [];
+    for (const v of specs) {
+      const res = await computeSections(v.plan, n);
+      if (my !== S.token) return;
+      const err = res.find((r) => r.kind === "error");
+      const figs = res
+        .filter((r): r is Extract<SecResult, { kind: "walk" }> => r.kind === "walk")
+        .map((r) => r.fig);
+      views.push({
+        key: v.key,
+        plan: v.plan,
+        sig: planSig(v.plan),
+        fig: err ? null : sumFigures(figs),
+        rides: res
+          .filter((r): r is Extract<SecResult, { kind: "ride" }> => r.kind === "ride")
+          .map((r) => r.ride),
+        error: err && err.kind === "error" ? err.message : null,
+      });
+    }
+    S.variants = views;
+  } catch (e) {
+    console.error(e);
+    S.variants = [];
+  }
+  S.variantsBusy = false;
+  render();
 }
 
-function leftPad(): number {
-  return 40;
+function variantsHtml(): string {
+  if (S.variantsBusy && !S.variants)
+    return `<section class="own-variants" aria-label="Varianten"><h3 class="own-h">Varianten mit Bahn</h3><p class="own-busy">Bahnen in der Nähe werden geprüft …</p></section>`;
+  const vs = S.variants;
+  if (!vs || !vs.length) return "";
+  const cur = planSig(S.plan);
+  const cards = vs
+    .map((v, k) => {
+      const on = v.sig === cur;
+      const f = v.fig;
+      const rideTxt = v.rides.length
+        ? v.rides.map((r) => `${esc(r.name)}: ${esc(r.from.name)} → ${esc(r.to.name)}`).join("<br>")
+        : "keine Bahn";
+      return `<li class="own-var${on ? " is-on" : ""}">
+        <h4 class="own-var-h">${VARIANT_LABEL[v.key]}</h4>
+        ${
+          f
+            ? `<dl class="own-var-figs"><div><dt>Gehzeit</dt><dd>${fmtDuration(f.minutes / 60)}</dd></div><div><dt>Aufstieg</dt><dd>${fmtM(f.up)}</dd></div><div><dt>Abstieg</dt><dd>${fmtM(f.down)}</dd></div><div><dt>Distanz</dt><dd>${fmtKm(f.km)}</dd></div></dl>`
+            : `<p class="own-small">${esc(v.error ?? "nicht berechenbar")}</p>`
+        }
+        <p class="own-var-rides">${rideTxt}</p>
+        ${on ? `<span class="own-var-cur">gewählt</span>` : `<button type="button" class="btn own-var-take" data-variant="${k}"${f ? "" : " disabled"}>Übernehmen</button>`}
+      </li>`;
+    })
+    .join("");
+  return `<section class="own-variants" aria-labelledby="own-var-title">
+    <h3 class="own-h" id="own-var-title">Varianten mit Bahn</h3>
+    <ul class="own-var-list">${cards}</ul>
+    <p class="own-small">Bahnen aus OpenStreetMap, Stationen höchstens ${fmtKm(VARIANT_NEAR_M / 1000)} vom Start bzw. Ziel; nur angeboten, wenn sie mindestens 20 min Gehzeit sparen. Bahnfahrten zählen nicht zu Gehzeit, Auf- und Abstieg. Betrieb und Fahrplan: siehe «Ganzer Tag».</p>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ lifts near the route */
+
+function nearLiftsHtml(): string {
+  const pts = filled(S.plan) ?? S.plan.points.filter((x): x is PlanPoint => !!x);
+  if (!net || !pts.length) return "";
+  const list = ridesForList(net, pts, RIDE_PICK_M, 8);
+  if (!list.length) return "";
+  return `<details class="own-near"${hasRide(S.plan) ? "" : " open"}>
+    <summary>Bahnen in der Nähe <span class="muted">(${list.length})</span></summary>
+    <ul class="own-near-list">${list
+      .map(
+        (
+          { ride: r, distM },
+          k,
+        ) => `<li><span class="own-near-text"><strong>${esc(r.name)}</strong> ${esc(r.from.name)} → ${esc(r.to.name)}
+          <span class="muted">${r.kinds.map((x) => LIFT_KIND_LABEL[x]).join(", ")}${r.rise != null ? ` · ${r.rise > 0 ? "↑" : "↓"} ${fmtM(Math.abs(r.rise))}` : ""}${r.minutes != null ? ` · ${nf0.format(r.minutes)} min laut OSM` : " · Fahrzeit nicht erfasst"} · Station ${fmtM(distM)} von einem Punkt</span></span>
+          <button type="button" class="btn own-near-add" data-near="${k}">Einfügen</button></li>`,
+      )
+      .join("")}</ul>
+    <p class="own-small">Bergbahnen aus OpenStreetMap (ODbL). Einfügen setzt Tal- und Bergstation als Punkte mit einem Bahnabschnitt dazwischen.</p>
+  </details>`;
 }
 
 /* ------------------------------------------------------------------ rendering */
+
+/** steepest 100 m over all walking parts (never across a ride) */
+function steepestOf(profiles: SimpleProfile[]): { grade: number; km: number } | null {
+  let best: { grade: number; km: number } | null = null;
+  for (const p of profiles) {
+    const s = steepest(p);
+    if (s && (!best || Math.abs(s.grade) > Math.abs(best.grade))) best = s;
+  }
+  return best;
+}
 
 function setHl(i: number | null): void {
   if (!S.options || i === S.hl) return;
@@ -789,19 +1513,9 @@ function destroyChart(): void {
   setCursor(null);
 }
 
-function ptHtml(letter: string, p: Pt | null, label: string): string {
-  if (!p) return "";
-  return `<div class="own-pt"><span class="own-pt-pin own-pin-${letter.toLowerCase()}" aria-hidden="true">${letter}</span>
-    <span class="own-pt-text"><span class="own-pt-label">${label}</span> <strong>${escapeHtml(p.name)}</strong>${
-      p.note ? `<span class="own-pt-note">${escapeHtml(p.note)}</span>` : ""
-    }</span></div>`;
-}
-
-function optionsHtml(opts: WayOption[], dir: "up" | "down"): string {
+function optionsHtml(opts: WayOption[]): string {
   if (!opts.length)
     return `<p class="own-msg">Im Umkreis von 20 km (höchstens 6 h Gehzeit) ist keine Haltestelle, Bergbahn oder kein Parkplatz über das signalisierte Netz erreichbar.</p>`;
-  const verb = dir === "up" ? "hinauf" : "hinunter";
-  const back = dir === "up" ? "zurück" : "hinauf";
   return `<ol class="own-opts">${opts
     .map((o, i) => {
       const typ = ACCESS_LABEL[ACCESS_TYPES[o.access.type]];
@@ -809,17 +1523,17 @@ function optionsHtml(opts: WayOption[], dir: "up" | "down"): string {
       const hard = o.kletter ? 2 : CAT_KEYS.indexOf(o.hardest);
       const st = o.steepest ? `steilste 100 m: ${nf0.format(Math.abs(o.steepest.grade))} %` : "";
       const also = o.also.length
-        ? `<span class="own-opt-also">auch: ${o.also.map((a) => escapeHtml(ACCESS_LABEL[ACCESS_TYPES[a.type]] + (a.name ? ` ${a.name}` : ""))).join(", ")}</span>`
+        ? `<span class="own-opt-also">auch: ${o.also.map((a) => esc(ACCESS_LABEL[ACCESS_TYPES[a.type]] + (a.name ? ` ${a.name}` : ""))).join(", ")}</span>`
         : "";
       return `<li><button type="button" class="own-opt" data-opt="${i}">
         <span class="own-opt-head"><span class="own-opt-acc own-acc-${ACCESS_TYPES[o.access.type]}">${typ}</span>
-          <span class="own-opt-name">${escapeHtml(name)}</span>${o.access.near ? `<span class="own-opt-near">bei ${escapeHtml(o.access.near)}</span>` : ""}</span>
-        <span class="own-opt-figs"><strong>${fmtDuration(o.fig.minutes / 60)} ${verb}</strong> · ${fmtDuration(o.minutesReverse / 60)} ${back} · ${fmtKm(o.fig.km)} · ${dir === "up" ? "↑" : "↓"} ${fmtM(dir === "up" ? o.fig.up : o.fig.down)}</span>
+          <span class="own-opt-name">${esc(name)}</span>${o.access.near ? `<span class="own-opt-near">bei ${esc(o.access.near)}</span>` : ""}</span>
+        <span class="own-opt-figs"><strong>${fmtDuration(o.fig.minutes / 60)} hinauf</strong> · ${fmtDuration(o.minutesReverse / 60)} zurück · ${fmtKm(o.fig.km)} · ↑ ${fmtM(o.fig.up)}</span>
         <span class="own-opt-meta"><span class="own-cat own-cat-${hard}">${CAT_LABEL[hard]}${o.kletter ? " mit gesicherter Kletterpartie" : ""}</span> · höchster Punkt ${fmtM(o.fig.high)}${st ? ` · ${st}` : ""}</span>
         ${optWays(o.ways)}${also}</button></li>`;
     })
     .join("")}</ol>
-    <p class="own-rule">Reihenfolge: kürzeste Gehzeit (Schweizer Formel), Bergwanderweg-Abschnitte +${Math.round((CAT_FACTOR[1] - 1) * 100)} %, Alpinwanderweg +${Math.round((CAT_FACTOR[2] - 1) * 100)} % abgewertet; fast gleiche Wege (über 70 % gemeinsam) nur einmal. Zugänge: Haltestellen, Bergbahnen (swissNAMES3D), Bahnhöfe und öffentliche Parkplätze (OpenStreetMap) bis 20 km.</p>
+    <p class="own-rule">Reihenfolge: kürzeste Gehzeit (Schweizer Formel), Bergwanderweg-Abschnitte +${Math.round((CAT_FACTOR[1] - 1) * 100)} %, Alpinwanderweg +${Math.round((CAT_FACTOR[2] - 1) * 100)} % abgewertet; fast gleiche Wege (über 70 % gemeinsam) nur einmal. Zugänge: Haltestellen, Bergbahnen (swissNAMES3D), Bahnhöfe und öffentliche Parkplätze (OpenStreetMap) bis 20 km. Eine Bergstation als Start bringt die Bahn hinauf gleich mit.</p>
     <p class="own-disclaimer">Aus Daten berechnet – keine Empfehlung und keine Sicherheitsbeurteilung. Wetter, Verhältnisse und eigenes Können vor Ort prüfen.</p>`;
 }
 
@@ -834,25 +1548,41 @@ function optWays(w: WayOption["ways"] | undefined): string {
   return `<span class="own-opt-ways">${[...top, hard].join(" · ")}</span>`;
 }
 
-function figuresHtml(w: Walk, prof: SimpleProfile): string {
-  const f = figuresOf(prof);
-  const st = steepest(prof);
+function figuresHtml(
+  f: { km: number; minutes: number; up: number; down: number; high: number },
+  st: { grade: number } | null,
+  catKm: Record<(typeof CAT_KEYS)[number], number>,
+  kletter: boolean,
+  ways: WaySeg[] | null,
+  rideList: Ride[],
+): string {
   const cats = CAT_KEYS.map((k, i) =>
-    w.catKm[k] > 0.005
-      ? `<li><span class="own-cat own-cat-${i}" style="--cat:${CAT_COLOR[i]}">${CAT_LABEL[i]}</span> ${fmtKm(w.catKm[k])}</li>`
+    catKm[k] > 0.005
+      ? `<li><span class="own-cat own-cat-${i}" style="--cat:${CAT_COLOR[i]}">${CAT_LABEL[i]}</span> ${fmtKm(catKm[k])}</li>`
       : "",
   ).join("");
-  const alpine = w.catKm.alpinwanderweg > 0.005 || w.kletter;
-  const berg = w.catKm.bergwanderweg > 0.005;
+  const alpine = catKm.alpinwanderweg > 0.005 || kletter;
+  const berg = catKm.bergwanderweg > 0.005;
+  const ridesTxt = rideList.length
+    ? `<ul class="own-rides" aria-label="Bahnfahrten">${rideList
+        .map(
+          (r) =>
+            `<li><span class="own-ride-sw" aria-hidden="true"></span>${esc(r.name)}: ${esc(r.from.name)} → ${esc(r.to.name)}${r.rise != null ? ` <span class="muted">(${r.rise > 0 ? "↑" : "↓"} ${fmtM(Math.abs(r.rise))})</span>` : ""}</li>`,
+        )
+        .join(
+          "",
+        )}</ul><p class="own-small">Bahnfahrten (gestrichelt) zählen nicht zu Distanz, Gehzeit, Auf- und Abstieg.${rideList.some((r) => r.kinds.includes("chair_lift") && (r.rise ?? 0) < 0) ? " Talfahrt mit Sesselbahn: ob erlaubt, ungeprüft." : ""}</p>`
+    : "";
   return `<dl class="own-figs">
-      <div><dt>Distanz</dt><dd>${fmtKm(f.km)}</dd></div>
+      <div><dt>Distanz zu Fuss</dt><dd>${fmtKm(f.km)}</dd></div>
       <div><dt>Gehzeit</dt><dd>${fmtDuration(f.minutes / 60)}</dd></div>
       <div><dt>Aufstieg</dt><dd>${fmtM(f.up)}</dd></div>
       <div><dt>Abstieg</dt><dd>${fmtM(f.down)}</dd></div>
-      <div><dt>Höchster Punkt</dt><dd>${fmtM(f.high)}</dd></div>
+      <div><dt>Höchster Punkt</dt><dd>${Number.isFinite(f.high) ? fmtM(f.high) : "–"}</dd></div>
       <div><dt>Steilste 100 m</dt><dd>${st ? `${nf0.format(Math.abs(st.grade))} %` : "–"}</dd></div>
     </dl>
-    <p class="own-net"><strong>100 % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>
+    ${ridesTxt}
+    <p class="own-net"><strong>Fusswege 100 % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>
     <ul class="own-cats" aria-label="Wegkategorien">${cats}</ul>
     ${
       alpine
@@ -861,7 +1591,7 @@ function figuresHtml(w: Walk, prof: SimpleProfile): string {
           ? `<p class="own-hint">Bergwanderweg (weiss-rot-weiss): Trittsicherheit und gutes Schuhwerk nötig.</p>`
           : ""
     }
-    ${waysHtml(w.ways)}
+    ${waysHtml(ways)}
     <p class="own-small">Gehzeit nach der Formel von SchweizMobil/Schweizer Wanderwege, ohne Pausen. Höhen aus swissTLM3D.</p>`;
 }
 
@@ -901,7 +1631,6 @@ export function waysHtml(segs: WaySeg[] | null): string {
         : "",
     )
     .join("");
-  // stretches (kind of way + surface + category), in walking order
   const rows: { from: number; to: number; seg: WaySeg }[] = [];
   let run = 0;
   for (const g of segs) {
@@ -933,136 +1662,280 @@ export function waysHtml(segs: WaySeg[] | null): string {
     </div>`;
 }
 
+function defaultName(): string {
+  const pts = filled(S.plan);
+  if (!pts?.length) return "Eigene Route";
+  const a = pts[0].name.replace(/ \(\d.*\)$/, "");
+  const far = pts.length > 1 ? pts[pts.length - 1].name.replace(/ \(\d.*\)$/, "") : "";
+  return S.plan.end === "loop"
+    ? `Rundweg ${a} – ${far}`
+    : S.plan.end === "back"
+      ? `${a} – ${far} und zurück`
+      : `${a} – ${far}`;
+}
+
+function actionsHtml(): string {
+  const def = S.savedName || defaultName();
+  return `<div class="own-actions">
+    <label class="own-name-label" for="own-name">Name</label>
+    <input id="own-name" class="own-name-input" type="text" value="${esc(def)}" maxlength="120" />
+    <div class="own-btns">
+      ${S.stored ? `<button type="button" class="btn btn-primary" data-act="edit">Bearbeiten</button>` : ""}
+      <button type="button" class="btn${S.stored ? "" : " btn-primary"}" data-act="save">${S.savedId ? "Änderungen speichern" : "In «Meine Routen» speichern"}</button>
+      <button type="button" class="btn" data-act="gpx">GPX</button>
+      <button type="button" class="btn" data-act="phone">Aufs Handy</button>
+      ${S.savedId ? `<button type="button" class="btn" data-act="hike">Gelaufen – eintragen</button>` : ""}
+      ${S.savedId ? `<button type="button" class="btn own-del" data-act="delete">Löschen</button>` : ""}
+    </div>
+    ${S.savedId && hikeCount(S.savedId) ? `<p class="own-small">${timesWalked(hikeCount(S.savedId))} – alle Einträge in «Mein Wanderjahr».</p>` : ""}
+    <button type="button" class="btn btn-link own-link" data-act="new">Neue Route</button>
+  </div>`;
+}
+
+/** profile chart + day plan hosts after the HTML is in place */
+function mountChart(
+  prof: SimpleProfile,
+  split: { km: number; z: number; kind: "turnaround" | "via" } | null,
+): void {
+  const host = contentEl.querySelector<HTMLElement>(".own-profile");
+  if (!host || prof.d.length < 2) return;
+  chartProfile = prof;
+  chart = createProfileChart(
+    { source: "swissTLM3D", retrieved: "", sample_step_m: 10, ...prof },
+    [],
+    (km) => {
+      if (km == null || !chartProfile) {
+        setCursor(null);
+        return;
+      }
+      const p = interpolateAt(chartProfile, km * 1000);
+      setCursor(p ? [p.lon, p.lat] : null);
+    },
+    split,
+  );
+  host.append(chart.el);
+}
+
+function storedView(r: OwnRoute): string {
+  const ranges = walkRanges(r);
+  const profs = ranges.map(([a, b]) => profileOf(r.walked.slice(a, b + 1)));
+  const lifts = (r.legs ?? []).filter(
+    (l): l is Extract<StoredLeg, { mode: "lift" }> => l.mode === "lift",
+  );
+  const pts = r.v === 2 && r.points?.length ? r.points : [r.a, r.b, ...(r.c ? [r.c] : [])];
+  const endTxt =
+    r.v === 2
+      ? r.end === "loop"
+        ? "Rundweg, zurück zum Start"
+        : r.end === "back"
+          ? "auf gleichem Weg zurück"
+          : ""
+      : r.mode === "back"
+        ? "auf gleichem Weg zurück"
+        : "";
+  return `<h3 class="own-h own-name">${esc(r.name)}</h3>
+    <ol class="own-stored-pts">${pts.map((p, i) => `<li><span class="own-pin own-pin-${i === 0 ? "start" : i === pts.length - 1 && !endTxt ? "end" : "via"} own-row-pin" aria-hidden="true">${String.fromCharCode(65 + i)}</span> ${esc(p.name)}</li>`).join("")}</ol>
+    ${endTxt ? `<p class="own-small">${endTxt}</p>` : ""}
+    ${figuresHtml(
+      { km: r.km, minutes: r.minutes, up: r.up, down: r.down, high: r.high },
+      steepestOf(profs),
+      r.catKm,
+      false,
+      null,
+      lifts.map(
+        (l) =>
+          ({
+            id: l.ride,
+            name: l.name,
+            from: { name: l.fromName, lon: 0, lat: 0 },
+            to: { name: l.toName, lon: 0, lat: 0 },
+            sections: [],
+            kinds: [],
+            minutes: l.minutes,
+            rise: null,
+            via: [],
+          }) as Ride,
+      ),
+    )}
+    <div class="own-profile"></div>
+    ${actionsHtml()}
+    <div class="own-day-host"></div>`;
+}
+
 function render(): void {
   destroyChart();
-  const step = S.step;
-  const searching = ["target", "options", "start", "end", "other"].includes(step) && !S.stored;
-  qWrap.hidden = !searching;
-  qLabel.textContent =
-    step === "start"
-      ? "Start A"
-      : step === "end"
-        ? "Ziel B"
-        : step === "other"
-          ? "Endpunkt (anderer Ort)"
-          : step === "options"
-            ? "Anderes Ziel"
-            : "Ziel";
+  const prefsBox = viewEl.querySelector<HTMLElement>(".own-prefs-box")!;
+  prefsBox.hidden = !!S.stored;
   viewEl.querySelector<HTMLInputElement>(".own-alpine input")!.checked = S.avoidAlpine;
   viewEl.querySelector<HTMLInputElement>('[data-pref="avoidHard"]')!.checked = S.avoidHard;
   viewEl.querySelector<HTMLInputElement>('[data-pref="avoidRoads"]')!.checked = S.avoidRoads;
-  (viewEl.querySelector(".own-prefs") as HTMLElement).hidden = !!S.stored;
+  renderPoints();
   let html = "";
-  if (S.msg) html += `<p class="own-msg" role="alert">${escapeHtml(S.msg)}</p>`;
+  if (S.msg) html += `<p class="own-msg" role="alert">${esc(S.msg)}</p>`;
   if (S.busy) html += `<p class="own-busy">Wird berechnet …</p>`;
 
-  if (step === "target") {
-    html += `<p class="own-intro">Ziel wählen – danach zeigt die Karte alle sinnvollen Wege hinauf, ab Haltestellen, Bergbahnen und Parkplätzen.</p>
-      <button type="button" class="btn btn-link own-link" data-act="own-start">Start selbst wählen (A → B)</button>`;
-  } else if (step === "options") {
-    html += ptHtml("B", S.b, "Ziel");
-    if (S.options) {
-      html += `<h3 class="own-h">Wege hierher <span class="muted">(${S.options.length})</span></h3>`;
-      html += `<p class="own-small">Weg wählen (Liste oder Linie in der Karte).</p>`;
-      html += optionsHtml(S.options, "up");
-    }
-    html += `<button type="button" class="btn btn-link own-link" data-act="own-start">Start selbst wählen (A → B)</button>`;
-  } else if (step === "start" || step === "end") {
-    html += ptHtml("A", S.a, "Start");
-    html += `<p class="own-intro">${step === "start" ? "Start suchen oder in die Karte klicken." : "Ziel suchen oder in die Karte klicken – der Weg erscheint sofort."}</p>`;
-  } else if (step === "choose" || step === "done" || step === "other") {
-    const w = currentWalk();
-    if (S.stored) {
-      html += `<h3 class="own-h own-name">${escapeHtml(S.stored.name)}</h3>`;
-      html += ptHtml("A", { name: S.stored.a.name, snap: null as unknown as SnapPoint }, "Start");
-      html += ptHtml(
-        "B",
-        { name: S.stored.b.name, snap: null as unknown as SnapPoint },
-        S.stored.mode === "back" ? "Umkehrpunkt" : "Ziel",
-      );
-      if (S.stored.c)
-        html += ptHtml(
-          "C",
-          { name: S.stored.c.name, snap: null as unknown as SnapPoint },
-          "Endpunkt",
-        );
+  if (S.stored) {
+    const r = S.stored;
+    contentEl.innerHTML = html + storedView(r);
+    const ranges = walkRanges(r);
+    mountChart(joinProfiles(ranges.map(([a, b]) => profileOf(r.walked.slice(a, b + 1)))), null);
+    setRides(
+      (r.legs ?? [])
+        .filter((l): l is Extract<StoredLeg, { mode: "lift" }> => l.mode === "lift")
+        .map((l) => ({ label: l.name, lines: l.lines })),
+    );
+    setRoute(r.drawn);
+    setMarks([]);
+    const pts = r.v === 2 && r.points?.length ? r.points : [r.a, r.b, ...(r.c ? [r.c] : [])];
+    setPoints(
+      pts.map((p, i) => ({
+        key: `s${i}`,
+        label: String.fromCharCode(65 + i),
+        kind: i === 0 ? "start" : i === pts.length - 1 ? "end" : "via",
+        lon: p.lon,
+        lat: p.lat,
+        title: p.name,
+      })),
+      null,
+    );
+    mountDayHost(storedDayContext(r));
+    return;
+  }
+
+  const p = S.plan;
+  const pts = p.points.filter(Boolean);
+  if (S.options && !p.points[0]) {
+    const z = p.points[lastIndex(p)]!;
+    html += `<h3 class="own-h">Wege hierher <span class="muted">(${S.options.length})</span></h3>`;
+    html += `<p class="own-small">Vorschläge zum Ziel «${esc(z.name)}» – einen wählen (Liste oder Linie in der Karte) oder selbst einen Start setzen.</p>`;
+    html += optionsHtml(S.options);
+    contentEl.innerHTML = html;
+    return;
+  }
+  if (!pts.length) {
+    html += `<p class="own-intro">Tipp: Nur ein Ziel setzen – dann zeigt die Karte alle sinnvollen Wege hinauf, ab Haltestellen, Bergbahnen und Parkplätzen.</p>`;
+    html += nearLiftsHtml();
+    contentEl.innerHTML = html;
+    return;
+  }
+  const w = currentWalk();
+  if (w?.errors.length)
+    html += w.errors.map((m) => `<p class="own-msg" role="alert">${esc(m)}</p>`).join("");
+  html += nearLiftsHtml();
+  if (!w || !w.coords.length) {
+    if (!S.busy && pts.length === 1 && !sections(p).length)
+      html += `<p class="own-intro">${p.points[0] ? "Jetzt das Ziel setzen" : "Jetzt den Start setzen"} – suchen oder in die Karte klicken.</p>`;
+    contentEl.innerHTML = html;
+    return;
+  }
+  html += variantsHtml();
+  const prof = joinProfiles(w.profiles);
+  const title =
+    p.end === "back"
+      ? "Hin und zurück"
+      : p.end === "loop"
+        ? "Rundweg"
+        : `${filled(p)?.length ?? 0} Punkte, Start → Ziel`;
+  html += `<h3 class="own-h">${title}</h3>`;
+  html += figuresHtml(w.fig, steepestOf(w.profiles), w.catKm, w.kletter, w.ways, w.rides);
+  html += `<div class="own-profile"></div>`;
+  html += actionsHtml();
+  html += `<div class="own-day-host"></div>`;
+  if (lastTiming.type === "route" || lastTiming.type === "options")
+    html += `<p class="own-timing">Berechnet in ${nf0.format(lastTiming.ms)} ms (${lastTiming.tiles} Kacheln geladen).</p>`;
+  contentEl.innerHTML = html;
+  const split =
+    p.end === "back" && w.turnKm != null
+      ? {
+          km: w.turnKm,
+          z: prof.z[Math.min(prof.z.length - 1, Math.round((w.turnKm * 1000) / 10))] ?? 0,
+          kind: "turnaround" as const,
+        }
+      : null;
+  mountChart(prof, split);
+  mountDayHost(planDayContext(w));
+}
+
+/* ------------------------------------------------------------------ day plan */
+
+let dayOpen = false;
+
+function mountDayHost(ctx: DayContext | null): void {
+  const host = contentEl.querySelector<HTMLElement>(".own-day-host");
+  if (!host || !ctx) return;
+  mountDay(host, ctx, dayOpen, (o) => (dayOpen = o));
+}
+
+function planDayContext(w: Walk): DayContext | null {
+  const pts = filled(S.plan);
+  if (!pts?.length || w.errors.length) return null;
+  const secs = sections(S.plan);
+  const parts: DayContext["parts"] = [];
+  S.results.forEach((r, k) => {
+    const s = secs[k];
+    if (r.kind === "walk") {
+      // each section its own line (the turnaround and every Zwischenpunkt stay visible)
+      parts.push({
+        kind: "walk",
+        from: s.a.name,
+        to: s.b.name,
+        minutes: r.fig.minutes,
+        km: r.fig.km,
+      });
+    } else if (r.kind === "ride") parts.push({ kind: "ride", rideId: r.ride.id, ride: r.ride });
+  });
+  const start = pts[0];
+  const end = endsAtStart(S.plan) ? pts[0] : pts[pts.length - 1];
+  return {
+    id: S.savedId ?? "own-plan",
+    name: contentEl.querySelector<HTMLInputElement>("#own-name")?.value || defaultName(),
+    start: { name: start.name, lon: start.lon, lat: start.lat },
+    end: { name: end.name, lon: end.lon, lat: end.lat },
+    parts,
+    net,
+  };
+}
+
+function storedDayContext(r: OwnRoute): DayContext | null {
+  const ranges = walkRanges(r);
+  if (!ranges.length) return null;
+  const parts: DayContext["parts"] = [];
+  const legs = r.legs?.length
+    ? r.legs
+    : [{ mode: "walk" as const, from: ranges[0][0], to: ranges[0][1] }];
+  const pts = r.v === 2 && r.points?.length ? r.points : [r.a, r.b, ...(r.c ? [r.c] : [])];
+  for (const l of legs) {
+    if (l.mode === "walk") {
+      const f = figuresOf(profileOf(r.walked.slice(l.from, l.to + 1)));
+      const prev = parts[parts.length - 1];
+      if (prev && prev.kind === "walk") {
+        prev.minutes += f.minutes;
+        prev.km += f.km;
+      } else parts.push({ kind: "walk", from: "", to: "", minutes: f.minutes, km: f.km });
     } else {
-      html += ptHtml("A", S.a, "Start");
-      html += ptHtml("B", S.b, S.mode === "back" && step === "done" ? "Umkehrpunkt" : "Ziel");
-      if (S.mode === "other" && step === "done") html += ptHtml("C", S.c, "Endpunkt");
-    }
-    if (step === "choose") {
-      html += `<div class="own-choice" role="group" aria-label="Wie weiter ab B?">
-        <button type="button" class="btn own-big" data-act="back">Gleicher Weg zurück</button>
-        <button type="button" class="btn own-big" data-act="other">Anderer Endpunkt</button>
-      </div>
-      <button type="button" class="btn btn-link own-link" data-act="oneway">Fertig – Route endet bei B</button>`;
-    }
-    if (step === "other") {
-      html += `<p class="own-intro">Endpunkt suchen, in die Karte klicken oder einen Weg hinunter wählen.</p>`;
-      if (S.options) {
-        html += `<h3 class="own-h">Wege hinunter <span class="muted">(${S.options.length})</span></h3>`;
-        html += optionsHtml(S.options, "down");
-      }
-      html += `<button type="button" class="btn btn-link own-link" data-act="choose">Zurück zur Wahl</button>`;
-    }
-    if (w && step !== "other") {
-      const prof = profileOf(w.coords);
-      html += `<h3 class="own-h">${step === "choose" ? "Hinweg A → B" : w.mode === "back" ? "Hin und zurück" : w.mode === "other" ? "A → B → Endpunkt" : "A → B"}</h3>`;
-      html += figuresHtml(w, prof);
-      html += `<div class="own-profile"></div>`;
-      if (step === "done") {
-        const def =
-          S.savedName ||
-          (S.a && S.b
-            ? `${S.a.name} – ${S.b.name}${w.mode === "back" ? " und zurück" : w.mode === "other" && S.c ? ` – ${S.c.name}` : ""}`
-            : "Eigene Route");
-        html += `<div class="own-actions">
-          <label class="own-name-label" for="own-name">Name</label>
-          <input id="own-name" class="own-name-input" type="text" value="${escapeHtml(def)}" maxlength="120" />
-          <div class="own-btns">
-            <button type="button" class="btn btn-primary" data-act="save">${S.savedId ? "Änderungen speichern" : "In «Meine Routen» speichern"}</button>
-            <button type="button" class="btn" data-act="gpx">GPX</button>
-            <button type="button" class="btn" data-act="phone">Aufs Handy</button>
-            ${S.savedId ? `<button type="button" class="btn" data-act="hike">Gelaufen – eintragen</button>` : ""}
-            ${S.savedId ? `<button type="button" class="btn own-del" data-act="delete">Löschen</button>` : ""}
-          </div>
-          ${S.savedId && hikeCount(S.savedId) ? `<p class="own-small">${timesWalked(hikeCount(S.savedId))} – alle Einträge in «Mein Wanderjahr».</p>` : ""}
-          ${S.stored ? "" : `<button type="button" class="btn btn-link own-link" data-act="choose">Andere Wahl ab B</button>`}
-          <button type="button" class="btn btn-link own-link" data-act="new">Neue Route</button>
-        </div>`;
-      }
-      if (lastTiming.type === "route" || lastTiming.type === "options")
-        html += `<p class="own-timing">Berechnet in ${nf0.format(lastTiming.ms)} ms (${lastTiming.tiles} Kacheln geladen).</p>`;
-      contentEl.innerHTML = html;
-      const host = contentEl.querySelector<HTMLElement>(".own-profile")!;
-      const split =
-        w.mode === "back" || w.mode === "other"
-          ? {
-              km: w.bKm,
-              z: prof.z[Math.min(prof.z.length - 1, Math.round((w.bKm * 1000) / 10))] ?? 0,
-              kind: (w.mode === "back" ? "turnaround" : "via") as "turnaround" | "via",
-            }
-          : null;
-      chartProfile = prof;
-      chart = createProfileChart(
-        { source: "swissTLM3D", retrieved: "", sample_step_m: 10, ...prof },
-        [],
-        (km) => {
-          if (km == null || !chartProfile) {
-            setCursor(null);
-            return;
-          }
-          const p = interpolateAt(chartProfile, km * 1000);
-          setCursor(p ? [p.lon, p.lat] : null);
-        },
-        split,
-      );
-      host.append(chart.el);
-      return;
+      const ride = net ? rideById(net, l.ride) : null;
+      parts.push({ kind: "ride", rideId: l.ride, ride });
     }
   }
-  contentEl.innerHTML = html;
+  const endP =
+    r.v === 2
+      ? r.end === "point"
+        ? pts[pts.length - 1]
+        : pts[0]
+      : r.mode === "back"
+        ? r.a
+        : r.mode === "other" && r.c
+          ? r.c
+          : r.b;
+  for (const p of parts) if (p.kind === "walk" && !p.to) p.to = endP.name;
+  return {
+    id: r.id,
+    name: r.name,
+    start: { name: pts[0].name, lon: pts[0].lon, lat: pts[0].lat },
+    end: { name: endP.name, lon: endP.lon, lat: endP.lat },
+    parts,
+    net,
+  };
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -1073,51 +1946,46 @@ function onContentClick(e: MouseEvent): void {
     void pickOption(Number(opt.dataset.opt));
     return;
   }
+  const near = (e.target as HTMLElement).closest<HTMLElement>("[data-near]");
+  if (near && net) {
+    const pts = filled(S.plan) ?? S.plan.points.filter((x): x is PlanPoint => !!x);
+    const r = ridesForList(net, pts, RIDE_PICK_M, 8)[Number(near.dataset.near)];
+    if (r) void edit(insertRide(S.plan, r.ride), true);
+    return;
+  }
+  const v = (e.target as HTMLElement).closest<HTMLElement>("[data-variant]");
+  if (v && S.variants) {
+    const view = S.variants[Number(v.dataset.variant)];
+    if (view) {
+      const keep = S.variants;
+      S.plan = view.plan;
+      void recompute().then(() => {
+        // the list of variants stays as it was (same hike)
+        if (!S.variants?.length) {
+          S.variants = keep;
+          render();
+        }
+      });
+    }
+    return;
+  }
   const act = (e.target as HTMLElement).closest<HTMLElement>("[data-act]")?.dataset.act;
   if (!act) return;
-  if (act === "own-start") {
-    S.token++;
-    S.options = null;
-    S.b = null;
-    S.a = null;
-    setAlternatives([], null);
-    setPin("B", null);
-    S.step = "start";
-    render();
-    qInput.focus();
-  } else if (act === "back" || act === "oneway") {
-    S.mode = act === "back" ? "back" : "oneway";
-    S.leg2 = null;
-    S.c = null;
-    setPin("C", null);
-    S.step = "done";
-    showWalk();
-  } else if (act === "other") {
-    S.mode = null;
-    S.leg2 = null;
-    S.c = null;
-    setPin("C", null);
-    void loadOptions("down");
-    qInput.focus();
-  } else if (act === "choose") {
-    S.token++;
-    S.options = null;
-    S.mode = null;
-    S.leg2 = null;
-    S.c = null;
-    setAlternatives([], null);
-    setPin("C", null);
-    S.step = "choose";
-    showWalk();
-  } else if (act === "new") {
+  if (act === "new") {
     reset();
+    S.active = 0;
     render();
-    qInput.focus();
-  } else if (act === "save") save();
+    focusRow(0);
+  } else if (act === "edit") void editStored();
+  else if (act === "save") save();
   else if (act === "gpx") {
     const r = toOwnRoute();
     if (r)
-      downloadText(fileName(r.name), buildOwnGpx(r.name, r.walked), "application/gpx+xml").then(
+      downloadText(
+        fileName(r.name),
+        buildOwnGpx(r.name, r.walked, walkRanges(r)),
+        "application/gpx+xml",
+      ).then(
         (res) => res === "saved" && showToast("GPX gespeichert."),
         (err: unknown) =>
           showToast(typeof err === "string" ? err : "GPX konnte nicht gespeichert werden."),
@@ -1130,7 +1998,7 @@ function onContentClick(e: MouseEvent): void {
         name: r.name,
         start: r.a,
         coords: r.walked.map(lonlat),
-        gpx: buildOwnGpx(r.name, r.walked),
+        gpx: buildOwnGpx(r.name, r.walked, walkRanges(r)),
       });
   } else if (act === "hike") {
     if (S.savedId)
@@ -1154,7 +2022,6 @@ function onContentClick(e: MouseEvent): void {
         showToast("Löschen nicht möglich.");
         return;
       }
-      // its hikes go with it (they cannot be shown without the route)
       if (getState().user[id]) {
         const user = { ...getState().user };
         delete user[id];
@@ -1168,44 +2035,73 @@ function onContentClick(e: MouseEvent): void {
 
 const r1 = (v: number, k = 1e6) => Math.round(v * k) / k;
 
+/** The plan as saved route (format 2; A/B/C/mode filled for older readers). */
 function toOwnRoute(): OwnRoute | null {
   const name =
     contentEl.querySelector<HTMLInputElement>("#own-name")?.value.trim() || "Eigene Route";
   if (S.stored) return { ...S.stored, name };
   const w = currentWalk();
-  if (!w || !S.a || !S.b) return null;
-  const prof = profileOf(w.coords);
-  const f = figuresOf(prof);
-  const pt = (p: Pt) => ({ name: p.name, lon: r1(p.snap.lon), lat: r1(p.snap.lat) });
+  const pts = filled(S.plan);
+  if (!w || !pts?.length || !w.coords.length || w.errors.length) return null;
+  const pt = (p: PlanPoint) => ({ name: p.name, lon: r1(p.lon), lat: r1(p.lat) });
+  const secs = sections(S.plan);
+  const legs: StoredLeg[] = [];
+  let wi = 0;
+  S.results.forEach((r) => {
+    if (r.kind === "walk") {
+      const [from, to] = w.ranges[wi++];
+      legs.push({ mode: "walk", from, to });
+    } else if (r.kind === "ride")
+      legs.push({
+        mode: "lift",
+        ride: r.ride.id,
+        name: r.ride.name,
+        fromName: r.ride.from.name,
+        toName: r.ride.to.name,
+        minutes: r.ride.minutes,
+        lines: r.lines.map((l) => l.map((c) => [r1(c[0]), r1(c[1])] as [number, number])),
+      });
+  });
+  const fwd = sections({ ...S.plan, end: S.plan.end === "back" ? "point" : S.plan.end });
+  void secs;
+  const last = pts[pts.length - 1];
   return {
     id: S.savedId ?? newOwnId(),
     name,
     created: new Date().toISOString(),
-    a: pt(S.a),
-    b: pt(S.b),
-    mode: w.mode,
-    c: w.mode === "other" && S.c ? pt(S.c) : undefined,
+    a: pt(pts[0]),
+    b: pt(endsAtStart(S.plan) ? last : last),
+    // older readers: "back" for the same way back, otherwise a plain walk to B
+    mode: S.plan.end === "back" && pts.length === 2 && !hasRide(S.plan) ? "back" : "oneway",
     avoidAlpine: S.avoidAlpine,
     walked: w.coords.map((c) => [r1(c[0]), r1(c[1]), Math.round(c[2] * 10) / 10]),
     drawn: w.drawn.map((d) => ({ cat: d.cat, coords: d.coords.map((c) => [r1(c[0]), r1(c[1])]) })),
-    bKm: Math.round(w.bKm * 1000) / 1000,
-    km: Math.round(f.km * 100) / 100,
-    minutes: Math.round(f.minutes),
-    up: Math.round(f.up),
-    down: Math.round(f.down),
-    high: Math.round(f.high),
+    bKm: Math.round((w.turnKm ?? w.fig.km) * 1000) / 1000,
+    km: Math.round(w.fig.km * 100) / 100,
+    minutes: Math.round(w.fig.minutes),
+    up: Math.round(w.fig.up),
+    down: Math.round(w.fig.down),
+    high: Math.round(Number.isFinite(w.fig.high) ? w.fig.high : 0),
     catKm: {
       wanderweg: Math.round(w.catKm.wanderweg * 100) / 100,
       bergwanderweg: Math.round(w.catKm.bergwanderweg * 100) / 100,
       alpinwanderweg: Math.round(w.catKm.alpinwanderweg * 100) / 100,
     },
     network: "swissTLM3D Wanderwege 2026-07-28",
+    v: 2,
+    points: pts.map((p) => ({ ...pt(p), ...(p.ride ? { ride: true } : {}) })),
+    end: S.plan.end,
+    sectionRides: fwd.map((s) => (s.spec.mode === "lift" ? s.spec.ride : null)),
+    legs,
   };
 }
 
 function save(): void {
   const r = toOwnRoute();
-  if (!r) return;
+  if (!r) {
+    showToast("Erst eine vollständige Route planen (Start und Ziel, alle Abschnitte berechnet).");
+    return;
+  }
   if (!saveOwnRoute(r)) {
     showToast("Speichern nicht möglich (Speicher voll?).");
     return;
@@ -1226,7 +2122,8 @@ function wireContextMenu(map: MlMap): void {
     const el = document.createElement("div");
     el.className = "own-ctx";
     el.innerHTML = `<button type="button" class="btn" data-ctx="to">Wege hierher</button>
-      <button type="button" class="btn" data-ctx="from">Route von hier</button>`;
+      <button type="button" class="btn" data-ctx="from">Start hier</button>
+      ${ownMode.active && !S.stored ? `<button type="button" class="btn" data-ctx="end">Ziel hier</button><button type="button" class="btn" data-ctx="via">Zwischenpunkt hier</button>` : ""}`;
     popup = new maplibregl.Popup({ closeButton: true, offset: 8, className: "own-ctx-popup" })
       .setLngLat(lngLat)
       .setDOMContent(el)
@@ -1235,9 +2132,28 @@ function wireContextMenu(map: MlMap): void {
       const c = (e.target as HTMLElement).closest<HTMLElement>("[data-ctx]")?.dataset.ctx;
       if (!c) return;
       popup?.remove();
-      if (ownMode.active) reset();
-      open(c === "to" ? "target" : "start");
-      void onMapPoint(lngLat.lng, lngLat.lat);
+      if (c === "to" || !ownMode.active || S.stored) {
+        if (ownMode.active) reset();
+        open(null);
+      }
+      if (c === "to") {
+        // only a Ziel: "Wege hierher"
+        void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, lastIndex(S.plan));
+      } else if (c === "from") void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, 0);
+      else if (c === "end") {
+        if (endsAtStart(S.plan)) S.plan = setEnd(S.plan, "point");
+        void onMapPoint(lngLat.lng, lngLat.lat, undefined, undefined, lastIndex(S.plan));
+      } else {
+        S.active = null;
+        const slot = nextSlot(S.plan);
+        void onMapPoint(
+          lngLat.lng,
+          lngLat.lat,
+          undefined,
+          undefined,
+          slot.kind === "set" ? slot.i : S.plan.points.length + 1,
+        );
+      }
     });
   };
   map.on("contextmenu", (e) => {

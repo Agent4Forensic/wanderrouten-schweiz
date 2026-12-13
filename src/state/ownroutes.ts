@@ -1,4 +1,5 @@
 import { persistOwnRoutes, storedOwnRoutes } from "../platform/ownroutes";
+import type { EndMode, StoredLeg, StoredPoint } from "../ownroute/plan";
 
 /**
  * Own routes ("Meine Routen"), planned on the swissTLM3D network. Stored like the other personal
@@ -39,6 +40,16 @@ export interface OwnRoute {
   catKm: { wanderweg: number; bergwanderweg: number; alpinwanderweg: number };
   /** graph source version (swissTLM3D item date) the route was computed on */
   network: string;
+  /**
+   * Format 2 (DECISIONS Nr. 93, optional – older readers ignore it): the point list, how the route
+   * ends, the ride per section and the sections (walking ranges in `walked`, rides with drawing).
+   * Without `v` the route is format 1 (A, B, C, mode) and is migrated when opened (plan.ts).
+   */
+  v?: 2;
+  points?: StoredPoint[];
+  end?: EndMode;
+  sectionRides?: (string | null)[];
+  legs?: StoredLeg[];
 }
 
 type Listener = (routes: OwnRoute[]) => void;

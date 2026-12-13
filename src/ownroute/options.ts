@@ -138,3 +138,25 @@ export function chooseOptions(
     };
   });
 }
+
+/**
+ * Access points of the given types (ACCESS_TYPES indices) within radiusM of a point, nearest first
+ * (straight line). Used for car parks and stops of the day plan (DECISIONS Nr. 93).
+ */
+export function accessNear(
+  access: AccessPoint[],
+  lon: number,
+  lat: number,
+  radiusM: number,
+  types: number[],
+  limit = 6,
+): (AccessPoint & { airM: number })[] {
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180);
+  const out: (AccessPoint & { airM: number })[] = [];
+  for (const a of access) {
+    if (!types.includes(a.type)) continue;
+    const d = Math.hypot((a.lon - lon) * kx, (a.lat - lat) * 110_540);
+    if (d <= radiusM) out.push({ ...a, airM: d });
+  }
+  return out.sort((a, b) => a.airM - b.airM).slice(0, limit);
+}

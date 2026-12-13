@@ -6,7 +6,7 @@
  */
 import { decodeTile, gunzipIfNeeded } from "./graphcodec";
 import { TrailGraph, type AccessPoint, type RouteOptions, type SnapPoint } from "./graph";
-import { chooseOptions } from "./options";
+import { accessNear, chooseOptions } from "./options";
 import { buildIndex, searchTargets, type SearchIndex, type TargetRow } from "./search";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 
@@ -109,6 +109,11 @@ async function handle(req: WorkerRequest): Promise<unknown> {
         maxLenM: 20_000,
       });
       return chooseOptions(cands, g.access);
+    }
+    case "near": {
+      const g = await getGraph();
+      await withAccess(g);
+      return accessNear(g.access, req.lon, req.lat, req.radiusM, req.types, req.limit ?? 6);
     }
   }
 }

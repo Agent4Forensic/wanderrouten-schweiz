@@ -1610,6 +1610,37 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Schieferblau, Aubergine.
     - Kein reines Rot mehr auf der Karte für Wege; Rot bleibt Warnungen vorbehalten.
 
+93. **Planer „Eigene Route“: eine Punkteliste, Abschnitte zu Fuss oder mit Bahn, Varianten, ganzer Tag**
+    (Wunsch Jan, 2026-12-13). Der Planer plant jetzt den ganzen Weg statt nur A → B (→ C):
+    - **Eine Liste** Start, Zwischenpunkte, Ziel (`src/ownroute/plan.ts`). Jeder Punkt über die Suche (eigenes
+      Feld pro Zeile) oder per Klick in die Karte; Punkte auf der Karte ziehen, mit ↑/↓ umstellen, mit × löschen.
+      Ende wählbar: „Ende am Ziel“, „Rundweg zum Start“, „Gleicher Weg zurück“. Neue Kartenklicks setzen erst
+      Start, dann Ziel, danach Zwischenpunkte an der Stelle mit dem kleinsten Umweg.
+    - **Abschnitte** zwischen zwei Punkten sind „zu Fuss“ (A* im swissTLM3D-Wegnetz wie bisher) oder „mit Bahn“.
+      Eine Bahnfahrt ist eine Kette von OSM-Bahnabschnitten gleicher Richtung, deren Stationen höchstens 100 m
+      auseinander liegen (max. 4 Abschnitte; Firstbahn = Grindelwald → Bort → Schreckfeld → First,
+      `src/ownroute/rides.ts`). Private Bahnen und Bahnen ohne Stationshöhen bleiben aussen vor. Bahnfahrten zählen
+      nicht zu Gehzeit, Distanz, Auf-/Abstieg, sondern nur zur Tageszeit; auf der Karte gestrichelt in Petrol
+      (`#0e7490`) mit Namen, GPX nur mit den Fusswegen (ein Segment je Fussstück).
+    - **Varianten nebeneinander**: alles zu Fuss / hinauf mit Bahn / hinunter mit Bahn / beides. Angeboten nur
+      mit echten Bahnen, deren Station ≤ 1,5 km vom Start bzw. Ziel bzw. Wendepunkt liegt, die ≥ 150 m Höhe
+      überwinden und ≥ 20 min Gehzeit sparen; Gehzeiten echt aus dem Wegnetz gerechnet.
+    - **Ganzer Tag mit Anreise** (`src/ownroute/day.ts`, `dayui.ts`): ab „Mein Zuhause“ (sonst Startort der
+      Filter). Auto: öffentlicher Parkplatz (OSM, ≤ 1,5 km vom Start, wählbar) → Fussweg zum Start (Wegnetz,
+      sonst „Luftlinie, Schätzung“) → Route → zurück zum Parkplatz (bei Streckenwanderung > 2 km mit ÖV zurück).
+      ÖV: nächste Haltestelle, Verbindungen hin und zurück. Bahnfahrten mit Fahrplan, wenn beide Stationen eine
+      Haltestelle mit Fahrplan haben (transport.opendata.ch, ≤ 150 m), sonst OSM-Fahrzeit „Abfahrtszeiten
+      ungeprüft“, sonst „Fahrzeit nicht erfasst (ungeprüft)“. Betriebszeiten nur aus OSM `opening_hours`
+      (ausgewertet oder wörtlich), sonst „Betriebszeiten ungeprüft“. Keine Preise, Kapazitäten oder Pausen
+      erfunden; Kalendereintrag (.ics) wie im Tagesplaner.
+    - „Wege hierher“ bleibt: Ist nur ein Ziel gesetzt, erscheinen die Vorschläge; wählt man einen Bergbahn-
+      Zugang, wird die Fahrt hinauf gleich als Bahnabschnitt eingefügt. Speichern, GPX, Handy, Profil,
+      Wegart-Infos bleiben.
+    - **Speicherformat 2** (`v: 2`, `points`, `end`, `sectionRides`, `legs`) als Zusatzfelder; `a`/`b`/`mode`
+      werden weiter geschrieben, damit ältere Stände lesen können. Alte Routen (Format 1) öffnen und lassen sich
+      bearbeiten (Umrechnung in `planFromStored`). Rust `check_own_route` prüft nur Pflichtfelder und nimmt
+      Zusatzfelder unverändert an – keine Änderung an `user.db` nötig (Test `format_2_with_rides_is_kept_as_is`).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

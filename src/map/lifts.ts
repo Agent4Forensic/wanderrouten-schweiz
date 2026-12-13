@@ -312,6 +312,13 @@ function hitAt(map: MlMap, pt: maplibregl.Point): Hit | null {
   return null;
 }
 
+/** The lift (and station, if one was hit) under a point – for the planner ("Eigene Route"). */
+export function liftAtPoint(pt: maplibregl.Point): { id: string; si: number | null } | null {
+  if (!mapRef) return null;
+  const h = hitAt(mapRef, pt);
+  return h ? { id: h.id, si: h.si } : null;
+}
+
 /** True if a click at this point belongs to a lift (layers.ts then keeps the route selected). */
 export function liftHitAt(pt: maplibregl.Point): boolean {
   return !!mapRef && !ownMode.active && !!hitAt(mapRef, pt);

@@ -12,10 +12,17 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
-- [ ] **Routenplaner neu, einfacher** (Wunsch Jan, 2026-12-13): Start, Ziel, Zwischenpunkte setzen; Abschnitte
+- [x] **Routenplaner neu, einfacher** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 93): Start, Ziel, Zwischenpunkte setzen; Abschnitte
       „von Station X bis Station Y mit der Bahn“; Varianten vergleichen (alles zu Fuss / hinauf mit Bahn /
       hinunter mit Bahn / beides); ganzer Tag mit Anreise (Auto: im Tal parken, Bahn hinauf, zurück zum
       Parkplatz; ÖV bis Talstation). „Wege hierher“ bleibt als Vorschlag.
+  - [ ] Sesselbahn talwärts: ob Talfahrt erlaubt ist, steht in OSM selten (`aerialway:access`?) – auswerten,
+        solange „ungeprüft“ angezeigt.
+  - [ ] Bahnen ohne OSM-Fahrzeit (`duration`) und ohne Fahrplan-Haltestelle: Zahl je Region prüfen,
+        ggf. Fahrzeit aus Länge/Typ nur als gekennzeichnete Schätzung (heute: „nicht erfasst“).
+  - [ ] Parkplatz-Gebühr und -Kapazität: nur zeigen, wenn in OSM (`fee`, `capacity`) – heute „Gebühr ungeprüft“.
+  - [ ] Gipfelklick (Zeile 214) jetzt einfacher: Klick auf Gipfel = Punkt in der Liste; Rest offen.
+  - [ ] Pausen im Tagesplan (heute „Ohne Pausen gerechnet“).
 - [ ] **Skifahren** (Ziel 1): Pisten und Skigebiete (OSM `piste:*`, offen), Skitouren und Schneeschuhrouten
       (offene Quellen prüfen), Winter-Ansicht mit Lawinenbulletin und Hangneigung.
 

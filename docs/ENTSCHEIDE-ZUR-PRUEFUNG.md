@@ -236,3 +236,40 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     Alternative 1024² wie vorher (kein sichtbarer Gewinn, 4× Rechenaufwand beim Neuzeichnen).
 95. **Bäume (Nr. 90):** **Standard „Bäume in 3D“ bleibt aus:** im Software-GL-Test weiterhin ≈ 1,8× längere Frames. Entscheid auf echter
     GPU (Desktop-App) durch Jan.
+96. **Planer (Nr. 93):** **Bahnkette**: Abschnitte werden zu einer Fahrt verbunden, wenn sie in gleicher Richtung fahren und die
+   Stationen ≤ 100 m auseinander liegen (max. 4). Alternative: nur einzelne OSM-Abschnitte (Firstbahn wäre drei
+   Fahrten). Folge: selten könnten zwei getrennte Bahnen an einem Ort zusammengefasst werden; man kann dann den
+   Abschnitt auf „zu Fuss“ stellen.
+97. **Planer (Nr. 93):** **Fahrzeit einer Kette = Summe der OSM-`duration` je Abschnitt** (Firstbahn 21+21+3 = 45 min), nur wenn jeder
+   Abschnitt 2 Stationen hat. Fahrplan (transport.opendata.ch, Firstbahn 25 min) hat Vorrang. Alternative: nur
+   Fahrplan. Folge: OSM-Werte können vom Fahrplan abweichen; im Text immer „laut OSM“ und „Abfahrtszeiten
+   ungeprüft“.
+98. **Planer (Nr. 93):** **Varianten nur mit Bahnen nahe Start/Ziel/Wendepunkt** (≤ 1,5 km Luftlinie, ≥ 150 m Höhe, ≥ 20 min gespart,
+   bis 4 Kandidaten je Richtung mit echter Gehzeit). Alternative: grössere Radien. Folge: weit entfernte Bahnen
+   erscheinen nur unter „Bahnen in der Nähe“, nicht als Variante.
+99. **Planer (Nr. 93):** **„Gleicher Weg zurück“ mit Bahn**: Variante „hinauf mit Bahn“ macht aus „Gleicher Weg zurück“ einen Rundweg
+   (hinauf mit Bahn, zu Fuss zurück zum Start); „beides“ bleibt hin und zurück mit Bahn. Alternative: Varianten
+   nur bei „Ende am Ziel“. Folge: Variante ändert die Endart; das steht in der Liste sichtbar.
+100. **Planer (Nr. 93):** **„mit Bahn“ für einen Abschnitt** sucht Bahnen mit Stationen ≤ 1 km von beiden Punkten; bei mehreren wählt
+   man aus einer Liste. Stationen werden bis 300 m ans Wegnetz gehängt (Fussweg bis zur Station „nicht
+   eingerechnet“, sichtbar). Alternative: 150 m wie bei Suche. Folge: Station First (OSM) und „First (Oberjoch)“
+   (swissNAMES3D) gelten als gleicher Ort.
+101. **Planer (Nr. 93):** **Bergbahn-Zugang aus „Wege hierher“ fügt die Fahrt hinauf automatisch ein** (Talstation wird Start, Toast
+   sagt es). Alternative: nur Bergstation als Start. Folge: der ganze Tag beginnt sofort im Tal.
+102. **Planer (Nr. 93):** **Parkplatz**: öffentliche Parkplätze aus OSM (bestehende access-Daten Typ 4) ≤ 1,5 km vom Start, nächster
+   vorgewählt, Liste zur Wahl (z. B. „Auto- & Carparkplatz Talgüetli“ bei Grindelwald Grund). Keine Gebühr,
+   keine Kapazität angezeigt („Gebühr ungeprüft“). Alternative: Fahrt zum Start ohne Parkplatz. Folge: ohne
+   Parkplatz in OSM Hinweis „Parkplatz vor Ort suchen“.
+103. **Planer (Nr. 93):** **Streckenwanderung mit Auto**: liegt das Ende > 2 km vom Parkplatz, ÖV-Rückfahrt zum Parkplatz; sonst Fussweg.
+   Alternative: immer Fussweg. Folge: bei fehlender Verbindung steht ein Hinweis.
+104. **Planer (Nr. 93):** **Speicherformat 2 mit `a`/`b`/`mode`** für alte Leser (`mode: "back"` nur für zwei Punkte ohne Bahn, sonst
+   „oneway“). Alternative: neues Format ohne Altfelder. Folge: ein älterer App-Stand zeigt Routen mit Bahn
+   vereinfacht (A → B), verliert aber nichts. Keine Rust-Änderung, nur ein Rust-Test dazu.
+105. **Planer (Nr. 93):** **Talfahrt mit Sesselbahn**: Hinweis „ob erlaubt, ungeprüft“, Bahn wird trotzdem angeboten. Alternative:
+    Sesselbahnen talwärts ausschliessen. Folge: Nutzer muss vor Ort prüfen.
+106. **Planer (Nr. 93):** **Textfarben der Wegarten im Planer** an Nr. 92 angepasst (Ocker/Umbra/Schieferblau, Umbra als Text etwas
+    dunkler `#7a4630` für Kontrast); kein Rot mehr. Alternative: genau `#8a5236`. Folge: leicht dunkler als die
+    Linie.
+107. **Planer (Nr. 93):** **Tagesplan pro Abschnitt eine Zeile** (auch Zwischenpunkte und Wendepunkt sichtbar), ohne Pausen gerechnet,
+    Gehzeiten nach Schweizer Formel. Alternative: zusammengefasste Fussstrecken. Folge: längere Zeitleiste.
+108. **Planer (Nr. 93):** **Pins**: A, B, C … nach Zeile; Stationspunkte in Petrol. Klick auf Pin setzt keinen neuen Punkt.

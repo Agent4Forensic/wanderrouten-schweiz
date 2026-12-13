@@ -147,3 +147,23 @@ export function reversedProfile(p: SimpleProfile): SimpleProfile {
     lat: [...p.lat].reverse(),
   };
 }
+
+/**
+ * Profiles of several walking parts joined end to end (a ride in between adds no distance: the
+ * height jumps there). For the chart of a route with mountain transport.
+ */
+export function joinProfiles(parts: SimpleProfile[]): SimpleProfile {
+  const out: SimpleProfile = { d: [], z: [], lon: [], lat: [] };
+  let off = 0;
+  for (const p of parts) {
+    if (!p.d.length) continue;
+    for (let i = 0; i < p.d.length; i++) {
+      out.d.push(off + p.d[i]);
+      out.z.push(p.z[i]);
+      out.lon.push(p.lon[i]);
+      out.lat.push(p.lat[i]);
+    }
+    off += p.d[p.d.length - 1];
+  }
+  return out;
+}

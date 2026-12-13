@@ -1,4 +1,4 @@
-import type { RouteOptions, RouteResult, SnapPoint } from "./graph";
+import type { AccessPoint, RouteOptions, RouteResult, SnapPoint } from "./graph";
 import type { WayOption } from "./options";
 import type { Target } from "./search";
 
@@ -8,6 +8,7 @@ export type WorkerRequest = { id: number } & (
   | { type: "snap"; lon: number; lat: number; maxM: number }
   | { type: "route"; from: SnapPoint; to: SnapPoint; opts: RouteOptions }
   | { type: "options"; target: SnapPoint; dir: "up" | "down"; opts: RouteOptions }
+  | { type: "near"; lon: number; lat: number; radiusM: number; types: number[]; limit?: number }
 );
 
 export interface WorkerResponse {
@@ -26,4 +27,6 @@ export interface ResultTypes {
   snap: SnapPoint | null;
   route: RouteResult;
   options: WayOption[];
+  /** access points (stops, car parks …) with the straight-line distance to the query point */
+  near: (AccessPoint & { airM: number })[];
 }

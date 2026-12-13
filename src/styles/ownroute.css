@@ -88,7 +88,7 @@
 .own-q-wrap {
   position: relative;
 }
-#own-q {
+.own-q {
   width: 100%;
   min-height: var(--tap);
   padding: 0 var(--sp-3);
@@ -98,7 +98,7 @@
   color: var(--c-text);
   font: inherit;
 }
-#own-q:focus {
+.own-q:focus {
   outline: none;
   border-color: var(--c-focus);
 }
@@ -216,14 +216,20 @@
   flex: none;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
-.own-pin-a {
+.own-pin-start {
   background: #15803d;
 }
-.own-pin-b {
+.own-pin-end {
   background: #1c1c19;
 }
-.own-pin-c {
-  background: #7c3aed;
+.own-pin-via {
+  background: #5b6470;
+}
+.own-pin-station {
+  background: #0e7490;
+}
+.own-pin {
+  cursor: grab;
 }
 
 .own-opts {
@@ -285,14 +291,15 @@
 .own-cat {
   font-weight: 700;
 }
+/* text in the colours of the route lines (DECISIONS Nr. 92, a bit darker for contrast) */
 .own-cat-0 {
-  color: #8a6700;
+  color: #8a6420;
 }
 .own-cat-1 {
-  color: #b91c1c;
+  color: #7a4630;
 }
 .own-cat-2 {
-  color: #1d4ed8;
+  color: #3f5f8c;
 }
 .own-rule,
 .own-small,
@@ -491,4 +498,329 @@
 .own-seg-km {
   font-variant-numeric: tabular-nums;
   color: var(--c-text-muted);
+}
+
+/* ---------- point list, sections, variants (DECISIONS Nr. 93) ---------- */
+.own-points[hidden] {
+  display: none;
+}
+.own-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.own-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: start;
+  padding: 4px 0;
+}
+.own-row-pin {
+  margin-top: 22px;
+  cursor: default;
+}
+.own-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.own-row-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-muted);
+}
+.own-row.is-active .own-q {
+  border-color: var(--c-focus);
+}
+.own-row.is-station .own-q {
+  border-color: color-mix(in srgb, #0e7490 55%, var(--c-border-strong));
+}
+.own-row-end .own-row-pin {
+  margin-top: 2px;
+}
+.own-row-end .own-row-main {
+  font-size: var(--fs-sm);
+}
+.own-row .own-q {
+  min-height: var(--ctl);
+  border-width: 1px;
+}
+.own-row-tools {
+  display: flex;
+  gap: 2px;
+  margin-top: 18px;
+}
+.own-tool {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-weight: 700;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.own-tool:hover:not(:disabled),
+.own-tool:focus-visible {
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+  background: var(--c-surface-2);
+}
+.own-tool:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* section between two points: a short rail with the mode switch and its figures */
+.own-sec {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: 2px 0;
+}
+.own-sec-line {
+  justify-self: center;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--c-border-strong);
+}
+.own-sec.is-walk .own-sec-line {
+  background: #b8862b;
+}
+.own-sec.is-ride .own-sec-line {
+  background: repeating-linear-gradient(#0e7490 0 6px, transparent 6px 10px);
+}
+.own-sec-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+  padding: 4px 0;
+}
+.own-sec-text {
+  color: var(--c-text-muted);
+  min-width: 0;
+}
+.own-sec.is-ride .own-sec-text {
+  color: var(--c-text);
+}
+.own-sec-err {
+  color: var(--c-unverified);
+}
+.own-seg {
+  display: inline-flex;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex: none;
+}
+.own-seg button {
+  min-height: 28px;
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 0;
+  cursor: pointer;
+}
+.own-seg button + button {
+  border-left: 1px solid var(--c-border-strong);
+}
+.own-seg button[aria-checked="true"] {
+  color: var(--c-link);
+  background: var(--c-sel-bg);
+  box-shadow: inset 0 -2px 0 var(--c-sel-border);
+}
+.own-seg button:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: -2px;
+}
+.own-ride-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.own-ride-pick {
+  justify-content: flex-start;
+  text-align: left;
+}
+.own-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: var(--sp-1) 0 0 34px;
+}
+.own-q-wrap .own-q-list {
+  z-index: 6;
+}
+/* variants side by side */
+.own-var-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.own-var {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+.own-var.is-on {
+  border-color: var(--c-link);
+  box-shadow: 0 0 0 1px var(--c-link);
+  background: var(--c-sel-bg);
+}
+.own-var-h {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.own-var-figs {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--sp-2);
+}
+.own-var-figs dt {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.own-var-figs dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.own-var-rides {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: #0e7490;
+}
+.own-var-cur {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-link);
+}
+.own-var-take {
+  align-self: flex-start;
+}
+/* lifts near the route */
+.own-near summary,
+.own-prefs-box summary,
+.own-day summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.own-near-list {
+  list-style: none;
+  margin: var(--sp-2) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.own-near-list li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-sm);
+}
+.own-near-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.own-near-text .muted {
+  font-size: var(--fs-xs);
+}
+.own-rides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+.own-ride-sw {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px dashed #0e7490;
+}
+.own-stored-pts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.own-stored-pts .own-row-pin {
+  margin: 0 6px 0 0;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+/* whole day */
+.own-day {
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-2);
+}
+.own-day-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.own-day-park {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-sm);
+}
+.own-day-park[hidden] {
+  display: none;
+}
+.own-day-park span {
+  font-weight: 700;
+}
+.own-day-date-in {
+  width: auto;
+}
+.trip-tl .is-ride::after {
+  border-color: #0e7490;
+  background: #0e7490;
+}
+.trip-tl .is-ride::before {
+  background: repeating-linear-gradient(#0e7490 0 5px, transparent 5px 9px);
+}
+.trip-tl .is-warn .tl-title {
+  color: var(--c-unverified);
+}
+.own-lift-ctx .own-ctx-h {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+@media (max-width: 420px) {
+  .own-var-list {
+    grid-template-columns: 1fr;
+  }
 }

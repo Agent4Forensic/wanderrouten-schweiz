@@ -140,3 +140,39 @@ fn export_and_import_carry_own_routes() {
     .unwrap();
     assert_eq!(user["own-a"].hikes.len(), 1);
 }
+
+/// Format 2 of the planner (DECISIONS Nr. 93): point list, end, rides per section and the
+/// sections are extra fields – stored and returned unchanged next to format-1 routes.
+#[test]
+fn format_2_with_rides_is_kept_as_is() {
+    let (_d, s) = store();
+    let mut v2 = route("own-v2", "Grindelwald – Faulhorn mit Firstbahn");
+    let o = v2.as_object_mut().unwrap();
+    o.insert("v".into(), json!(2));
+    o.insert("end".into(), json!("loop"));
+    o.insert(
+        "points".into(),
+        json!([
+            { "name": "Grindelwald (Firstbahn)", "lon": 8.0418, "lat": 46.625 },
+            { "name": "First", "lon": 8.0538, "lat": 46.6599, "ride": true },
+            { "name": "Faulhorn", "lon": 8.0185, "lat": 46.6767 }
+        ]),
+    );
+    o.insert(
+        "sectionRides".into(),
+        json!(["w25076686:0>1|w1526161604:0>1|w675817101:0>1", null, null]),
+    );
+    o.insert(
+        "legs".into(),
+        json!([
+            { "mode": "lift", "ride": "w25076686:0>1", "name": "Firstbahn", "fromName": "Grindelwald (Firstbahn)",
+              "toName": "First", "minutes": null, "lines": [[[8.0418, 46.625], [8.0538, 46.6599]]] },
+            { "mode": "walk", "from": 0, "to": 1 }
+        ]),
+    );
+    s.set_own_routes(vec![route("own-a", "Alt (Format 1)"), v2.clone()])
+        .unwrap();
+    let back = s.own_routes().unwrap();
+    assert_eq!(back[1], v2);
+    assert_eq!(back[0]["mode"], "back");
+}

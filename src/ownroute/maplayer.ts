@@ -1,4 +1,7 @@
-/** Map drawing for "Eigene Route": option lines, the planned route (once), hour marks, pins. */
+/**
+ * Map drawing for "Eigene Route": option lines, the planned route (once), rides with mountain
+ * transport (dashed, petrol – like the lift highlight), hour marks, numbered points (draggable).
+ */
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { fitCamera } from "./fit";
@@ -8,6 +11,8 @@ import { CAT_COLOR as OVERVIEW_CAT_COLOR } from "../map/overview";
 export const CAT_COLOR = [OVERVIEW_CAT_COLOR[0], OVERVIEW_CAT_COLOR[1], OVERVIEW_CAT_COLOR[2]];
 const ALT_COLOR = "#5b6470";
 const HL_COLOR = "#c2410c";
+/** rides: same petrol as the lift highlight on the map (map/lifts.ts) */
+export const RIDE_COLOR = "#0e7490";
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const CATALOG_LAYERS = [
   "routes-casing",
@@ -26,7 +31,7 @@ const src = (id: string) => map?.getSource(id) as GeoJSONSource | undefined;
 
 export function attachOwnLayers(m: MlMap): void {
   map = m;
-  for (const id of ["own-alt", "own-route", "own-marks", "own-cursor"])
+  for (const id of ["own-alt", "own-route", "own-ride", "own-marks", "own-cursor"])
     if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: EMPTY });
   const round = { "line-cap": "round", "line-join": "round" } as const;
   const w = (a: number, b: number, c: number) =>
@@ -75,6 +80,39 @@ export function attachOwnLayers(m: MlMap): void {
       "line-color": ["match", ["get", "cat"], 1, CAT_COLOR[1], 2, CAT_COLOR[2], CAT_COLOR[0]],
       "line-width": w(3.5, 5, 7),
     },
+  });
+  m.addLayer({
+    id: "own-ride-casing",
+    type: "line",
+    source: "own-ride",
+    layout: round,
+    paint: { "line-color": "#ffffff", "line-width": w(5, 7, 9), "line-opacity": 0.95 },
+  });
+  m.addLayer({
+    id: "own-ride-line",
+    type: "line",
+    source: "own-ride",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": RIDE_COLOR,
+      "line-width": w(2.5, 3.5, 5),
+      "line-dasharray": [2, 1.2],
+    },
+  });
+  m.addLayer({
+    id: "own-ride-label",
+    type: "symbol",
+    source: "own-ride",
+    minzoom: 11,
+    layout: {
+      "symbol-placement": "line-center",
+      "text-field": ["get", "label"],
+      "text-font": ["Frutiger Neue Condensed Bold"],
+      "text-size": 12,
+      "text-offset": [0, -1],
+      "text-allow-overlap": false,
+    },
+    paint: { "text-color": RIDE_COLOR, "text-halo-color": "#ffffff", "text-halo-width": 2 },
   });
   m.addLayer({
     id: "own-marks",
@@ -167,37 +205,82 @@ export function setCursor(p: [number, number] | null): void {
   );
 }
 
-/** Pin with a letter (A start, B target/turnaround, C end). null removes it. */
-export function setPin(letter: "A" | "B" | "C", at: [number, number] | null, title = ""): void {
-  const old = pins.get(letter);
-  if (!at) {
-    old?.remove();
-    pins.delete(letter);
-    return;
-  }
-  if (old) {
-    old.setLngLat(at);
-    old.getElement().title = title;
-    old.getElement().setAttribute("aria-label", title || letter);
-    return;
-  }
-  const el = document.createElement("div");
-  el.className = `own-pin own-pin-${letter.toLowerCase()}`;
-  el.setAttribute("role", "img");
-  el.setAttribute("aria-label", title || letter);
-  el.title = title;
-  el.textContent = letter;
-  const mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(at);
-  if (map) mk.addTo(map);
-  pins.set(letter, mk);
+/** Rides with mountain transport: lines per ride (label shown along the line). */
+export function setRides(rides: { label: string; lines: [number, number][][] }[]): void {
+  src("own-ride")?.setData({
+    type: "FeatureCollection",
+    features: rides.flatMap((r) =>
+      r.lines
+        .filter((l) => l.length >= 2)
+        .map((l) => ({
+          type: "Feature" as const,
+          properties: { label: r.label },
+          geometry: { type: "LineString" as const, coordinates: l },
+        })),
+    ),
+  });
 }
+
+export interface MapPoint {
+  key: string;
+  /** shown in the pin: "A", "B", … */
+  label: string;
+  kind: "start" | "via" | "end" | "station";
+  lon: number;
+  lat: number;
+  title: string;
+}
+
+/**
+ * Points of the plan as pins. Draggable (mouse, touch); `onDrag` gets the key and the new position.
+ * Keyboard users move points with the list in the panel (search, ↑/↓).
+ */
+export function setPoints(
+  pts: MapPoint[],
+  onDrag: ((key: string, lon: number, lat: number) => void) | null,
+): void {
+  const keep = new Set(pts.map((p) => p.key));
+  for (const [k, mk] of pins)
+    if (!keep.has(k)) {
+      mk.remove();
+      pins.delete(k);
+    }
+  for (const p of pts) {
+    let mk = pins.get(p.key);
+    if (!mk) {
+      const el = document.createElement("div");
+      // a click on a pin is not a click into the map (would set a new point)
+      el.addEventListener("click", (e) => e.stopPropagation());
+      mk = new maplibregl.Marker({ element: el, anchor: "center", draggable: !!onDrag });
+      mk.setLngLat([p.lon, p.lat]);
+      if (map) mk.addTo(map);
+      const m = mk;
+      m.on("dragend", () => {
+        const ll = m.getLngLat();
+        dragHandler?.(p.key, ll.lng, ll.lat);
+      });
+      pins.set(p.key, mk);
+    }
+    const el = mk.getElement();
+    el.className = `own-pin own-pin-${p.kind}`;
+    el.textContent = p.label;
+    el.title = p.title;
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", p.title);
+    mk.setLngLat([p.lon, p.lat]);
+    mk.setDraggable(!!onDrag);
+  }
+  dragHandler = onDrag;
+}
+let dragHandler: ((key: string, lon: number, lat: number) => void) | null = null;
 
 export function clearOwn(): void {
   setAlternatives([], null);
   setRoute([]);
   setMarks([]);
   setCursor(null);
-  for (const k of [...pins.keys()]) setPin(k as "A", null);
+  setRides([]);
+  setPoints([], null);
 }
 
 /** steepest tilt for an overview: the far side of many lines would be tiny beyond that */
