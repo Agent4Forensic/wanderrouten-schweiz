@@ -31,6 +31,14 @@ bytes = "1"
 tempfile = "3"
 wiremock = "0.6"
 
+# Desktop test builds (`tauri build --debug`): optimise all dependencies (SQLite, gzip, image decoding, WebView
+# glue) and lightly the own crates, so tiles are served fast; debug info stays (Jan 2026-12-13: panning stutters).
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true

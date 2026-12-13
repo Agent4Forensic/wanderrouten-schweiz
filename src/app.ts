@@ -30,6 +30,8 @@ import { showToast } from "./ui/toast";
 import { mountOwnRoute } from "./ownroute/ui";
 import { mountHome } from "./ui/home";
 import { homeRoutes } from "./state/home";
+import { watchFrames } from "./map/framewatch";
+import { isTauri } from "./platform";
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -38,6 +40,8 @@ const $ = <T extends HTMLElement>(id: string) => {
 };
 
 const map = createMap($("map"));
+// frame times while moving: long frames go to the app log (desktop) – Jan 2026-12-13
+if (isTauri()) watchFrames(map);
 mountPanelToggle(map);
 // dev server only: lets browser checks read the camera
 if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = map;
