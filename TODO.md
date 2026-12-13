@@ -12,6 +12,13 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
+- [ ] **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13): die grau gestrichelten
+      Wege der Grundkarte (nicht im signalisierten Wanderwegnetz, z. B. bei „Schafsnase“, „GG“) deutlich
+      hervorheben; je Gipfel prüfen, ob ein Weg/Pfad/Wegspur hinaufführt (swisstopo, OSM `sac_scale`/`trail_visibility`),
+      mit SWISSIMAGE als Hilfe zur Einstufung (sichtbare Spur ja/nein, gekennzeichnet); Klick-Info je Weg (Art, Belag,
+      Steigung, Herkunft); alle Wege auch im Planer nutzbar (mit Warnung „nicht signalisiert“).
+  - [ ] Beschriftungen beim Heranzoomen grösser (Jan: Namen nah nicht lesbar).
+  - [ ] Untergrund taktisch lesbar: Fels, Geröll, Wiese, Wald, Gletscher, nass – entlang der Wege für die Planung.
 - [x] **Bergbahn-Info als Sprechblase** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 98): an Tal-/Bergstation,
       mitlaufend, verschiebbar und gespeichert; nur Name, Von/Bis, Höhendifferenz, Fahrzeit (geprüft), Betrieb jetzt.
 - [x] **Keine Bäume im Wasser und in Gebäuden** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 97): Stämme in Wasser/Gebäuden
