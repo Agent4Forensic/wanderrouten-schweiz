@@ -227,8 +227,9 @@ describe("A* routing", () => {
 });
 
 describe("figures", () => {
-  it("ascent/descent with hysteresis and walking time both ways", () => {
-    expect(ascentDescent([0, 2, 4, 1, 10, 3, 20])).toEqual({ up: 27, down: 7 });
+  it("ascent/descent: every change counted (Nr. 109), hysteresis optional; walking time both ways", () => {
+    expect(ascentDescent([0, 2, 4, 1, 10, 3, 20])).toEqual({ up: 30, down: 10 });
+    expect(ascentDescent([0, 2, 4, 1, 10, 3, 20], 5)).toEqual({ up: 27, down: 7 });
     const coords: [number, number, number][] = [];
     for (let i = 0; i <= 100; i++) coords.push([8 + i * 0.0001, 46.5, 1000 + i * 3]);
     const p = profileOf(coords);

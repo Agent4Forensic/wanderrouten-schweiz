@@ -63,7 +63,7 @@ describe("buildGpx", () => {
   it("takes elevation from the nearest profile sample", () => {
     expect(gpx).toContain('<trkpt lat="46.500000" lon="7.500000"><ele>1500.0</ele></trkpt>');
     expect(gpx).toContain('<trkpt lat="46.500090" lon="7.500110"><ele>1510.3</ele></trkpt>');
-    expect(count(gpx, /<ele>/g)).toBe(3);
+    expect(count(gpx, /<\/ele><\/trkpt>/g)).toBe(3);
     expect(gpx).toContain('<trkpt lat="47.500000" lon="8.500000"/>');
   });
 
@@ -109,7 +109,8 @@ describe("buildGpx – the whole walk with heights along the way", () => {
     geometry: { type: "LineString", coordinates: geom },
     properties: { id: "h", method: "relation", profile: prof, pois: [], detail: mkDetail() },
   });
-  const ele = (g: string) => [...g.matchAll(/<ele>([\d.]+)<\/ele>/g)].map((m) => +m[1]);
+  const ele = (g: string) =>
+    [...g.matchAll(/<trkpt [^>]*><ele>([\d.]+)<\/ele>/g)].map((m) => +m[1]);
 
   it("takes heights by distance along the line, not from the nearest leg", () => {
     const g = buildGpx(mkRoute({ id: "h", type: "one-way" }), feat(line));

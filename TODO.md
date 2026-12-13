@@ -16,7 +16,7 @@ Ziel: Version 1.0 mit allem, was eine Route ausmacht (wo sie ist, Höhen, Gehzei
 und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, je höchstens zwei Helfer gleichzeitig.
 
 - **Welle 1 (läuft)**
-  - [ ] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
+  - [x] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
   - [ ] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
 - **Welle 2: Alle Informationen zur Route, Dokumentation**
   - [ ] Routenansicht vollständig: Gratabschnitte im Höhenprofil; Band Wegart/Belag/Steigung unter dem
@@ -407,9 +407,16 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Stufe 2 später neu versuchen: mehrere SWISSIMAGE-Jahrgänge, Rinnen aus swissALTI3D, Abgleich mit
         Gegenhang-Schatten; erst wenn Fehlalarme ≤ 0,5/km² in der Prüfhälfte
   - [ ] Geologie (GeoCover) für Felsart/Brüchigkeit prüfen – bisher nicht verwendet
-- [ ] Schlussprüfung der Berechnungen (Jan, 13.12.): Gehzeit, Auf- und Abstieg, Distanz aller Routen gegen
-      offizielle Angaben und Stichproben prüfen, Ausreisser beheben; Anzeige für den Nutzer; GPX-Download (Katalog und
-      eigene Route) als gültiges GPX 1.1 mit Höhen und Wegpunkten, in gängigen Apps getestet
+- [x] Schlussprüfung der Berechnungen (Jan, 13.12.): Gehzeit, Auf- und Abstieg, Distanz aller Routen gegen
+      Betreiberangaben geprüft, Regel korrigiert (DECISIONS Nr. 109), GPX 1.1 gegen XSD validiert
+- [ ] Wegnetz-Kacheln (`python -m pipeline.trailgraph`) neu bauen: Kanten-Gehzeiten (A*-Kosten) und Kanten-Auf/Ab
+      noch nach alter Regel; die angezeigten Werte des Planers rechnen schon neu (Profil der Strecke)
+- [ ] `pipeline/report.md` zeigt bis zum nächsten vollen Build noch die alten Auf-/Abstiegswerte
+- [ ] Gespeicherte eigene Routen (`wr.ownroutes.v1`, user.db) tragen Kennzahlen nach alter Regel, bis sie neu
+      berechnet/gespeichert werden – prüfen, ob die Liste „Meine Routen“ gespeicherte oder neu gerechnete Werte zeigt
+- [ ] Höhenprofil-Diagramm (`src/ui/profile.ts`) und Detail-Zeile 463 formatieren Zahlen noch mit eigenem
+      `Intl.NumberFormat` (in Chromium evtl. „1’234“ statt „1'234“) → auf `fmtInt` umstellen
+- [ ] GPX-Import in Garmin Connect, SchweizMobil-App, Komoot, OsmAnd von Hand testen (strukturell geprüft, kein Upload)
 - [x] Gipfelbuch (Jan, 13.12.): eigene Seite `gipfelbuch.html`, Gipfel aus swissNAMES3D suchen oder aus dem
       Gipfel-Fenster der Karte eintragen, Berglinie nach Zeit und Höhe, Kennzahlen, Karte, Liste nach Jahr; nur
       lokal, Export/Import, in „Meine Daten“ enthalten (Nr. 104)

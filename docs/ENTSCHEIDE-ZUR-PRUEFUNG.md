@@ -554,3 +554,15 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 220. **Wandersimulator (Nr. 107):** Shift = **3× schneller** (≈ 12 km/h flach). Wird es während des Simulators gedrückt, ist dies keine
    Gehzeit-Simulation mehr.
 221. **Installation (Jan, 13.12.):** Jan will nichts extra installieren müssen; der Test mit sudo (Installieren/Deinstallieren des Linux-Pakets) entfällt. Die App läuft direkt als gebautes Programm; das Paket bleibt als Angebot im README, wird aber nicht weiter geprüft. Schwerpunkt bleibt: Route, Höhen und alle Informationen zur Route sehen.
+222. **Berechnungen (Nr. 109):** **Neue Höhenmeter-Regel (20 m, alles gezählt)** statt Glättung + 5-m-Schwelle: näher an SchweizMobil (Median −3 %
+   statt −15 %), dafür bei einzelnen Routen etwas höher als Betreiber (z. B. Eiger Trail 132 statt ≈ 90 m Aufstieg).
+   Alternative: Schwelle 1 m (Median −4 %, 73 % innerhalb ±10 %).
+223. **Berechnungen (Nr. 109):** **Gehzeiten steigen** im Median um 7 min (Spitze +25 min, P95), näher an den Wegweisern. Familien-Schätzung ändert
+   sich bei 21 Routen.
+224. **Berechnungen (Nr. 109):** **Brücken/Tunnel aus OSM:** Profilpunkte ≤ 3 m von einer OSM-Brücke/-Tunnel werden überbrückt. Ein Weg, der
+   unter einer Brücke durchführt, verliert dort ggf. 10–20 m Senke (selten, wenig Wirkung). Cache 2,1 MB –
+   versionieren wie den Relations-Cache?
+225. **Berechnungen (Nr. 109):** **Betreiber-Abweichungen nur als Hinweis** (59 Routen), keine Werte übernommen; bei Grenzrouten (Ausland nicht im
+   OSM-Auszug) gelten alle Werte nur für den Schweizer Teil. Liste unten (e).
+226. **Berechnungen (Nr. 109):** GPX: Stationen nur an Start/Ziel, Hütten alle (benannt). Waypoint-Symbole Garmin-Namen („Lodge“, „Ground
+   Transportation“, „Flag, Green/Red“, „Summit“).

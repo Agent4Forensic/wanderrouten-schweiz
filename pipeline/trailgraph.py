@@ -16,8 +16,8 @@ signed network alone. Steps:
    connected (bridges/underpasses: different levels).
 3. **Edges:** chains through nodes of degree 2 with the same category are merged. Per edge: length
    (horizontal, LV95), walking time in both directions (Swiss formula, ``duration.py``; heights
-   resampled every 10 m, smoothed like the catalogue profiles), ascent/descent (same hysteresis as
-   the catalogue), category, flag "Gesicherte Kletterpartie", connected-component id.
+   resampled every 10 m, 20-m segments like the catalogue), ascent/descent (heights every 20 m,
+   all counted – the catalogue rule, DECISIONS Nr. 109), category, flag "Gesicherte Kletterpartie", connected-component id.
 4. **Geometry** simplified with a 3D Douglas–Peucker (``SIMPLIFY_XY_M`` horizontal,
    ``SIMPLIFY_Z_M`` vertical); end points (nodes) stay exact, topology unchanged.
 5. **Tiles:** WGS84 quantised to 1e-6°, ``TILE_DEG`` tiles. An edge is stored in every tile its
@@ -55,7 +55,7 @@ from pyproj import Transformer
 
 from . import duration
 from .config import DATA
-from .elevation import ascent_descent, smooth
+from .elevation import climb
 from .trail_network import CATEGORIES, TLM_DIR, fetch
 
 GRAPH_FORMAT = 2  # bump when the tile layout changes (client checks it); decoders read 1 and 2
@@ -627,11 +627,11 @@ def resample(pts: Sequence[Pt3], step: float = RESAMPLE_M) -> tuple[list[float],
 def edge_figures(e: Edge) -> None:
     dist, ele = resample(e.pts)
     e.length_m = dist[-1]
-    z = smooth(ele)
+    z = ele  # swissTLM3D heights, unsmoothed; 20-m rule of the catalogue (DECISIONS Nr. 109)
     e.t_fwd_s = round(duration.hiking_time_h(dist, z) * 3600)
     L = dist[-1]
     e.t_bwd_s = round(duration.hiking_time_h([L - d for d in reversed(dist)], z[::-1]) * 3600)
-    up, down = ascent_descent(z)
+    up, down = climb(dist, z)
     e.up_m, e.down_m = round(up), round(down)
     grade_figures(e)
 

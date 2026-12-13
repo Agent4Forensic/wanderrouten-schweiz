@@ -2455,6 +2455,72 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
   `logic/ahead.ts` (`fov`), `ui/detail.ts` (Knopf), `ownroute/ui.ts` (Knopf, Rechtsklick „Hier hinstellen“),
   `app.ts` (Einbindung).
 
+109. **Schlussprüfung der Berechnungen: Auf-/Abstieg und Gehzeit neu geregelt, Brücken/Tunnel, GPX** (Jan, 13.12.:
+     „Berechnungen prüfen … Wegzeit … Höhenmeter … GPX downloadbar“). Ersetzt die Glättungs-/Schwellenregel von
+     Nr. 21 und die 50-m-Abschnitte von Nr. 22.
+    - **Gehzeit-Formel geprüft:** Koeffizienten wie swisstopo/SchweizMobil (web-mapviewer `hikingTime`); das Vorzeichen
+      des s¹⁵-Glieds (−1,4026e-6) ist richtig – nur so treffen Polynom und lineare Äste bei ±40 % zusammen (66,8 vs
+      68 min/km bzw. 36,4 vs 36). Gegen das Zeitberechnungsdiagramm im Handbuch Signalisation Wanderwege (ASTRA/SAW
+      2013, Anhang S. 66, © 1986 Schweizer Wanderwege) geprüft: 1000 m mit +100 m → 20 min, 1400 m eben → 20 min.
+      Katalog (pipeline/duration.py) und Planer/Frontend (src/logic/hikingtime.ts) haben dieselben Koeffizienten.
+      Die „SN 640 829a“ regelt Signale, nicht die Zeitformel; massgeblich ist §3.1.2 des Handbuchs (4,2 km/h,
+      einheitliche Formel der Schweizer Wanderwege, ohne Pausen, > 40 % Neigung nach Erfahrung).
+    - **Befund:** Gegen die Betreiberangaben an den OSM-Relationen (meist SchweizMobil; 406 Routen mit Aufstieg,
+      400 mit Abstieg, 186 mit Gehzeit) lagen wir systematisch zu tief: Aufstieg Median −97 m (−15 %), nur 29 %
+      innerhalb ±10 %; Gehzeit Median −7 %. Ursache: gleitender Mittelwert ±20 m **und** 5-m-Hysterese schlucken echte
+      Auf und Ab; die geglätteten Höhen machen auch die Steigungen für die Gehzeit flacher. Varianten an allen 400
+      Routen gemessen (Schwelle 0–20 m, Glättung 3/5/11 Punkte, Median-Filter, Abstand 10–100 m).
+    - **Neue Regel (Katalog und eigener Planer gleich):**
+      - Höhen: swisstopo-Profil (COMB = swissALTI3D/DHM25) alle 10 m wie bisher, **ungeglättet**.
+      - **Brücken und Tunnel** (OSM `highway` mit `bridge`/`tunnel` ≠ no, 78'383 Wege, `pipeline/structures.py`,
+        Cache `structures_<md5>_….json.gz`): Profilpunkte ≤ 3 m von so einem Weg werden durch die Gerade zwischen
+        den Nachbarpunkten ersetzt (das Geländemodell kennt weder Brücken noch Tunnel). Betrifft 838 Routen, meist
+        wenige Meter; gross bei Galerien/Tunneln: Märjelensee (Tälli-Tunnel) 752 → 308 m, Weg der Schweiz
+        Bauen–Flüelen 378 → 76 m (Betreiber 80 m), Seelisberg–Erstfeld 539 → 283 m, Ponte tibetano Monte Carasso
+        761 → 664 m (Betreiber 700 m).
+      - **Auf-/Abstieg:** Höhen alle **20 m** (jeder zweite Punkt), **jede** Höhenänderung gezählt (keine Schwelle).
+        Folge: Aufstieg − Abstieg = Höhe Ziel − Höhe Start exakt, Rundwege Auf = Ab.
+      - **Gehzeit:** Formel auf Abschnitten von **20 m** derselben Höhen (vorher 50 m auf geglätteten Höhen).
+      - Höchster/tiefster Punkt aus denselben 20-m-Punkten; das gespeicherte Profil (Diagramm, Stundenmarken, GPX-Höhen)
+        sind genau diese Punkte (vorher höchstens 400 geglättete Punkte) → Diagramm, GPX und Kennzahlen stimmen
+        überein. Tracks dadurch 39 → 43 MB.
+      - Swisstopo-Höhen des Planers (swissTLM3D-3D-Linien) ebenso: ungeglättet, 20 m, alles gezählt
+        (`src/ownroute/stats.ts`, `pipeline/trailgraph.py`). Beispiel First → Faulhorn: 5,7 km, 2 h 10 min, 569 m
+        (vorher 2 h 05 min, 535 m; Wegweiser ≈ 2 h 30 min, ≈ 600 m).
+    - **Ergebnis gegen Betreiber:** Aufstieg Median −16 m (−2,7 %), 71 % innerhalb ±10 % (vorher 29 %); Abstieg
+      −19 m (−3,2 %), 68 % (vorher 22 %); Gehzeit Median −2,7 %, 74 % innerhalb ±10 % (vorher 60 %). Über alle
+      998 Routen: Aufstieg +68 m (Median), Gehzeit +7 min (Median). Folge: „familientauglich (Schätzung)“ bei 21
+      Routen geändert, Saison bei 1. Der Auswahl-Score (`catalog.score_route`) wurde nicht neu gerechnet (Auswahl
+      unverändert). Bekannt: Eiger Trail jetzt 132/824 m statt 88/779 m (Jungfraubahnen nennen ≈ 90/780 m) – die
+      neue Regel zählt dort kleine Wellen mit; über alle Vergleichsrouten ist sie klar näher.
+    - **Neu rechnen ohne ganzen Build:** `python -m pipeline.figures` (offline, aus dem HTTP-Cache; Profil je Route über
+      Anfangs-/Endpunkt gefunden, 998/998 eindeutig; idempotent). Der normale Build nutzt dieselbe Funktion
+      (`routes.route_figures`).
+    - **Abweichung zur Betreiberangabe als Hinweis, nicht als Korrektur:** Distanz > ±15 % oder (bei passender
+      Distanz) Auf+Ab > ±30 % → Hinweis in `checks` („Abweichung zur Betreiberangabe … ungeprüft, welcher Wert
+      stimmt“), 59 Routen. Hauptursache Distanz: Track nur Teil der Route (Schweizer OSM-Auszug endet an der Grenze,
+      z. B. Ostweg 21 von 245 km; Relation unvollständig; anderer Verlauf).
+    - **Distanz:** geodätisch aus dem vollen Track (unverändert, geprüft): Profil-Länge = Distanz (Median 0,0 %),
+      gespeicherte vereinfachte Linie im Mittel 0,6 % kürzer (Douglas–Peucker 3 m, erwartbar). Lücken in
+      MultiLineStrings (63 Routen > 50 m) zählen nicht zur Distanz.
+    - **Anzeige:** `fmtDuration` rundet jetzt wie Wegweiser inkl. Regel ab 3 h (x h 05 / x h 55 → volle Stunde),
+      wie `pipeline/duration.signpost_minutes`. Zahlen über `fmtM`/`fmtKm`/`fmtInt` mit Schweizer Apostroph
+      (`1'234 m`; ICU-Varianten mit ’ werden vereinheitlicht). Detail: Hinweis „swisstopo-Höhenmodell, alle 20 m“
+      beim Aufstieg. Liste, Detail, Vergleich, Quellen, eigener Planer nutzen dieselben Formatierer.
+    - **GPX (Katalog und eigene Route):** GPX 1.1, gegen das XSD von topografix.com validiert (1000/1000 gültig).
+      Metadaten mit Kennzahlen, Lizenz (OSM ODbL bzw. swisstopo OGD + OSM) und „ohne Gewähr“; Wegpunkte Start, Ziel
+      bzw. Umkehrpunkt mit Höhe, benannte Hütten am Weg, Bahn-/Bergbahnstationen nur ≤ 0,5 km von Start/Ziel
+      (vorher keine); `trk/desc` mit Kennzahlen; alle Trackpunkte mit `<ele>`. Mehrteilige Tracks: Höhen entlang des
+      ganzen Profils (vorher nächster Profilpunkt), Punkte in Lücken entfallen → GPX-Aufstieg = Routen-Aufstieg
+      (±5 % bei allen bis auf höchstens 3 Routen). Eigene Route: je Fussstück ein `trkseg`, Bahnstationen als
+      Wegpunkte „Bahn n: einsteigen/aussteigen“, Kennzahlen nur zu Fuss. `'` wird nicht mehr als `&apos;`
+      geschrieben. Punktdichte: Median 849, max. 3'229 Trackpunkte (Garmin-Grenze 10'000) – keine vereinfachte
+      Variante nötig. Dateinamen ASCII (`ß` → `ss`, Umlaute ohne Punkte).
+    - **Tests:** pytest `test_figures.py` (Polynom-Stetigkeit, Diagramm-Werte, 20-m-Regel, Brücken/Tunnel, Payload,
+      Hin und zurück, alle Routen: Kennzahlen aus dem gespeicherten Profil reproduzierbar, Auf − Ab = Höhendifferenz,
+      höchster Punkt auf dem Profil, Betreiber-Hinweise); Vitest `berechnung.test.ts` (Formel, Rundung, Schreibweise,
+      GPX-Reihenfolge nach XSD, Wegpunkte, Bahn-trkseg, Dateinamen), `gpx-real.test.ts` auf ±5 % verschärft.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

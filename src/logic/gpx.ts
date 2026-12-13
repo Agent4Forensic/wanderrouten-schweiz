@@ -1,14 +1,17 @@
 import { saveTextFile, type SaveResult } from "../platform/files";
 import type { Profile, Route, TrackFeature } from "../types";
+import { fmtDuration, fmtKm, fmtM } from "../ui/format";
 
 export const GPX_ATTRIBUTION = "© OpenStreetMap-Mitwirkende (ODbL), Höhen © swisstopo";
+export const GPX_NS =
+  'version="1.1" creator="Wanderrouten Schweiz" xmlns="http://www.topografix.com/GPX/1/1" ' +
+  'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' +
+  'xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd"';
 
-/** XML text/attribute escaping. */
+/** XML text/attribute escaping (attributes are always in double quotes, so "'" stays as it is:
+ * "1'234 m" reads right even in apps that show the raw text). */
 export const xmlEscape = (s: string): string =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!,
-  );
+  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Max distance (m) between a track point and a profile sample to borrow its elevation. */
 const MAX_ELE_DIST_M = 250;
@@ -65,6 +68,8 @@ function haversine(a: [number, number], b: [number, number]): number {
 interface Seg {
   pts: [number, number][];
   ele: (number | null)[];
+  /** index of the line vertex each point belongs to (inserted samples: the vertex after them) */
+  vi?: number[];
 }
 
 /** Largest length mismatch (track vs profile) for which elevations are taken along the way. */
@@ -95,6 +100,7 @@ export function elevationsAlong(line: [number, number][], p: Profile | undefined
   };
   const pts: [number, number][] = [];
   const ele: number[] = [];
+  const vi: number[] = [];
   let j = 0;
   let q = 1; // next profile sample to insert between vertices
   for (let i = 0; i < line.length; i++) {
@@ -112,6 +118,7 @@ export function elevationsAlong(line: [number, number][], p: Profile | undefined
         const f = span > 0 ? (p.d[q] / k - cum[i - 1]) / span : 0;
         pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
         ele.push(p.z[q]);
+        vi.push(i);
         q++;
       }
     }
@@ -119,8 +126,40 @@ export function elevationsAlong(line: [number, number][], p: Profile | undefined
     j = jj;
     pts.push(line[i]);
     ele.push(z);
+    vi.push(i);
   }
-  return { pts, ele };
+  return { pts, ele, vi };
+}
+
+/**
+ * Several lines (a relation with gaps): the profile runs along all of them in order, gaps
+ * included (pipeline: the track is resampled as one line). Heights along the joined line, then
+ * split again; samples inside a gap are dropped – nobody walks there.
+ */
+export function elevationsAlongParts(
+  lines: [number, number][][],
+  p: Profile | undefined,
+): Seg[] | null {
+  const joined = lines.flat();
+  const along = elevationsAlong(joined, p);
+  if (!along?.vi) return null;
+  const startOf: number[] = [];
+  lines.forEach((l, k) => l.forEach(() => startOf.push(k)));
+  const firstVertex = new Set<number>();
+  let off = 0;
+  for (const l of lines) {
+    firstVertex.add(off);
+    off += l.length;
+  }
+  const out: Seg[] = lines.map(() => ({ pts: [], ele: [] }));
+  along.pts.forEach((pt, n) => {
+    const v = along.vi![n];
+    const inserted = n + 1 < along.pts.length && along.vi![n + 1] === v;
+    if (inserted && firstVertex.has(v)) return; // sample on the gap before a new line
+    out[startOf[v]].pts.push(pt);
+    out[startOf[v]].ele.push(along.ele[n]);
+  });
+  return out;
 }
 
 /**
@@ -134,12 +173,15 @@ export function walkSegments(route: Route, track: TrackFeature): Seg[] {
   const lines: [number, number][][] = g.type === "LineString" ? [g.coordinates] : g.coordinates;
   const prof = track.properties?.profile;
   const near = makeEleLookup(prof);
-  const segs: Seg[] = lines
-    .filter((l) => l.length)
-    .map((l) => {
-      const along = lines.length === 1 ? elevationsAlong(l, prof) : null;
-      return along ?? { pts: l, ele: l.map(([lon, lat]) => near(lon, lat)) };
-    });
+  const parts = lines.filter((l) => l.length);
+  const segs: Seg[] =
+    (parts.length === 1
+      ? (() => {
+          const a = elevationsAlong(parts[0], prof);
+          return a ? [{ pts: a.pts, ele: a.ele }] : null;
+        })()
+      : elevationsAlongParts(parts, prof)) ??
+    parts.map((l) => ({ pts: l, ele: l.map(([lon, lat]) => near(lon, lat)) }));
   if (route.type === "out-and-back" && !walked && segs.length === 1) {
     const s = segs[0];
     const back = s.pts.slice(0, -1).reverse();
@@ -149,21 +191,88 @@ export function walkSegments(route: Route, track: TrackFeature): Seg[] {
   return segs;
 }
 
-const wpt = (lon: number, lat: number, name: string, sym: string) =>
-  `  <wpt lat="${coord(lat)}" lon="${coord(lon)}"><name>${xmlEscape(name)}</name><sym>${sym}</sym></wpt>`;
+/** GPX 1.1 waypoint (child order as in the XSD: ele, name, desc, sym). */
+export function gpxWpt(
+  lon: number,
+  lat: number,
+  name: string,
+  sym: string,
+  ele: number | null = null,
+  desc = "",
+): string {
+  return (
+    `  <wpt lat="${coord(lat)}" lon="${coord(lon)}">` +
+    (ele == null ? "" : `<ele>${ele.toFixed(1)}</ele>`) +
+    `<name>${xmlEscape(name)}</name>` +
+    (desc ? `<desc>${xmlEscape(desc)}</desc>` : "") +
+    `<sym>${sym}</sym></wpt>`
+  );
+}
 
-/** GPX 1.1 document (string) for one route: start/goal waypoints and the whole walk as <trk>. */
+/** Figures as one line for <desc> (same rounding as the app). */
+export function figuresText(f: {
+  km: number | null;
+  minutes: number | null;
+  up: number | null;
+  down: number | null;
+}): string {
+  return [
+    fmtKm(f.km),
+    `Gehzeit ${fmtDuration(f.minutes == null ? null : f.minutes / 60)} (Schweizer Wanderzeit-Formel, ohne Pausen)`,
+    `Aufstieg ${fmtM(f.up)}`,
+    `Abstieg ${fmtM(f.down)}`,
+  ].join(" · ");
+}
+
+/** Stations count as waypoints only this close to the start or the end of the track (km). */
+const STATION_END_KM = 0.5;
+
+/** Named huts on the way and stations at its ends (route POIs, OSM), each name once. */
+function poiWaypoints(track: TrackFeature): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const d = track.properties?.profile?.d;
+  const endKm = d?.length ? d[d.length - 1] / 1000 : Infinity;
+  for (const p of track.properties?.pois ?? []) {
+    if (!p.name || (p.kind !== "hut" && p.kind !== "station")) continue;
+    if (p.kind === "station" && p.km > STATION_END_KM && p.km < endKm - STATION_END_KM) continue;
+    const key = `${p.kind}:${p.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ele = Number.parseFloat(p.tags?.ele ?? "");
+    out.push(
+      gpxWpt(
+        p.lon,
+        p.lat,
+        p.kind === "hut" ? `Hütte: ${p.name}` : `Bahn: ${p.name}`,
+        p.kind === "hut" ? "Lodge" : "Ground Transportation",
+        Number.isFinite(ele) ? ele : null,
+        `km ${p.km.toFixed(1)} · © OpenStreetMap-Mitwirkende`,
+      ),
+    );
+  }
+  return out;
+}
+
+/**
+ * GPX 1.1 document (string) for one route: metadata with licence, waypoints (start, goal or
+ * turning point, named huts and stations on the way), the whole walk as <trk> with heights.
+ */
 export function buildGpx(route: Route, track: TrackFeature): string {
   const segs = walkSegments(route, track);
   const name = xmlEscape(route.name);
+  const figs = figuresText({
+    km: route.distance_km,
+    minutes: route.duration_h == null ? null : route.duration_h * 60,
+    up: route.ascent_m,
+    down: route.descent_m,
+  });
   const out: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Wanderrouten Schweiz" xmlns="http://www.topografix.com/GPX/1/1" ' +
-      'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' +
-      'xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+    `<gpx ${GPX_NS}>`,
     "  <metadata>",
     `    <name>${name}</name>`,
-    `    <desc>${xmlEscape(GPX_ATTRIBUTION)}</desc>`,
+    `    <desc>${xmlEscape(`${figs}. Weg ${GPX_ATTRIBUTION}. Werte berechnet, keine Gewähr – Wegzustand und Sperrungen vor Ort prüfen.`)}</desc>`,
     '    <copyright author="OpenStreetMap-Mitwirkende">',
     "      <license>https://opendatacommons.org/licenses/odbl/1-0/</license>",
     "    </copyright>",
@@ -173,18 +282,36 @@ export function buildGpx(route: Route, track: TrackFeature): string {
     "  </metadata>",
   ];
   const first = segs[0]?.pts[0];
+  const firstEle = segs[0]?.ele[0] ?? null;
   const lastSeg = segs[segs.length - 1];
   const last = lastSeg?.pts[lastSeg.pts.length - 1];
+  const lastEle = lastSeg?.ele[lastSeg.ele.length - 1] ?? null;
   if (first)
-    out.push(wpt(first[0], first[1], `Start: ${route.start?.name ?? route.name}`, "Flag, Green"));
+    out.push(
+      gpxWpt(
+        first[0],
+        first[1],
+        `Start: ${route.start?.name ?? route.name}`,
+        "Flag, Green",
+        firstEle,
+      ),
+    );
   if (route.type === "out-and-back" && segs.length === 1) {
     const pts = segs[0].pts;
-    const turn = pts[Math.floor((pts.length - 1) / 2)];
-    out.push(wpt(turn[0], turn[1], "Umkehrpunkt", "Summit"));
+    const mid = Math.floor((pts.length - 1) / 2);
+    out.push(gpxWpt(pts[mid][0], pts[mid][1], "Umkehrpunkt", "Summit", segs[0].ele[mid]));
   }
   if (last && route.type !== "out-and-back" && route.type !== "loop")
-    out.push(wpt(last[0], last[1], `Ziel: ${route.end?.name ?? route.name}`, "Flag, Red"));
-  out.push("  <trk>", `    <name>${name}</name>`, "    <type>hiking</type>");
+    out.push(
+      gpxWpt(last[0], last[1], `Ziel: ${route.end?.name ?? route.name}`, "Flag, Red", lastEle),
+    );
+  out.push(...poiWaypoints(track));
+  out.push(
+    "  <trk>",
+    `    <name>${name}</name>`,
+    `    <desc>${xmlEscape(figs)}</desc>`,
+    "    <type>hiking</type>",
+  );
   for (const s of segs) {
     out.push("    <trkseg>");
     s.pts.forEach(([lon, lat], i) => {

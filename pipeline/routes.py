@@ -17,7 +17,7 @@ from . import display, duration, links
 from . import scenery as scenery_mod
 from . import season as season_mod
 from .config import DATA, TRACKS
-from .elevation import THRESHOLD_M, Profile, fetch_profile, smooth
+from .elevation import FIGURE_STEP_M, Profile, fetch_profile, subsample
 from .geo import Coord, dist_m, line_length_m
 from .pois import pois_for_track
 from .seed import Seed
@@ -89,14 +89,18 @@ def simplify(coords: list[Coord], tol_m: float) -> list[Coord]:
     return [c for c, k in zip(coords, keep, strict=True) if k]
 
 
-def _profile_payload(p: Profile, max_points: int = 400) -> dict:
-    step = max(1, len(p.ele_m) // max_points)
-    idx = list(range(0, len(p.ele_m), step))
-    if idx[-1] != len(p.ele_m) - 1:
-        idx.append(len(p.ele_m) - 1)
-    zs = smooth(p.ele_m)
+def _profile_payload(p: Profile) -> dict:
+    """The profile as stored with the track: the samples every ``FIGURE_STEP_M`` m that the
+    figures are computed from (Nr. 109), so chart, GPX heights and figures agree."""
+    idx = [0]
+    for i in range(1, len(p.dist_m) - 1):
+        if p.dist_m[i] - p.dist_m[idx[-1]] >= FIGURE_STEP_M - 1e-6:
+            idx.append(i)
+    if len(p.dist_m) > 1:
+        idx.append(len(p.dist_m) - 1)
+    zs = p.heights  # unsmoothed (Nr. 109): chart, GPX heights and figures from the same heights
     return {
-        "source": "swisstopo profile.json (COMB: swissALTI3D/DHM25)",
+        "source": "swisstopo profile.json (COMB: swissALTI3D/DHM25), Brücken/Tunnel überbrückt",
         "retrieved": p.retrieved,
         "sample_step_m": p.step_m,
         "d": [round(p.dist_m[i]) for i in idx],
@@ -104,6 +108,54 @@ def _profile_payload(p: Profile, max_points: int = 400) -> dict:
         "lon": [round(p.lonlat[i][0], 5) for i in idx],
         "lat": [round(p.lonlat[i][1], 5) for i in idx],
     }
+
+
+ASCENT_NOTE = (f"swisstopo-Höhenprofil (swissALTI3D), Höhen alle {FIGURE_STEP_M:.0f} m, jede "
+               "Höhenänderung gezählt; Brücken und Tunnel (OpenStreetMap) überbrückt")
+
+
+def route_figures(profile: Profile, length_m: float, rtype: str) -> dict:
+    """Distance, walking time, ascent/descent, high/low point of a route from its profile
+    (DECISIONS Nr. 21–23, 109). Out-and-back: the way back is the profile reversed."""
+    z = profile.heights
+    up, down = profile.ascent_descent
+    t = duration.hiking_time_h(profile.dist_m, z)
+    if rtype == "out-and-back":
+        L = profile.dist_m[-1]
+        t += duration.hiking_time_h([L - d for d in reversed(profile.dist_m)], z[::-1])
+        dist, up, down = 2 * length_m, up + down, up + down
+    else:
+        dist = length_m
+    zz = subsample(profile.dist_m, z)[1]  # the stored 20-m samples: chart and figures agree
+    return {"distance_m": dist, "hours": t, "ascent_m": up, "descent_m": down, "zs": zz,
+            "high_m": max(zz), "low_m": min(zz)}
+
+
+OFFICIAL_CHECK = "Abweichung zur Betreiberangabe"
+DIST_TOL, CLIMB_TOL = 0.15, 0.30
+
+
+def official_checks(r: dict) -> list[str]:
+    """Hints where the computed figures and the operator figures (OSM relation) disagree clearly
+    (DECISIONS Nr. 109). Nothing is corrected: the figures belong to the track shown; which of the
+    two is right is open (``ungeprüft``)."""
+    o = r.get("official") or {}
+    out = []
+    km, okm = r.get("distance_km"), o.get("distance_km")
+    if km and okm and abs(km / okm - 1) > DIST_TOL:
+        out.append(f"{OFFICIAL_CHECK}: Distanz {km:.1f} km statt {okm:.1f} km ({km / okm - 1:+.0%}) – "
+                   "Verlauf evtl. unvollständig (z. B. Teil im Ausland) oder anders geführt; "
+                   "alle Werte gelten für den gezeigten Verlauf")
+        return out
+    up, dn = r.get("ascent_m"), r.get("descent_m")
+    oup, odn = o.get("ascent_m"), o.get("descent_m")
+    if up is not None and dn is not None and oup and odn:
+        rel = (up + dn) / (oup + odn) - 1
+        if abs(rel) > CLIMB_TOL:
+            out.append(f"{OFFICIAL_CHECK}: Auf-/Abstieg {up:,.0f}/{dn:,.0f} m statt "
+                       f"{oup:,.0f}/{odn:,.0f} m ({rel:+.0%}) – ungeprüft, welcher Wert stimmt"
+                       .replace(",", "'"))
+    return out
 
 
 SUMMARY_DEFAULTS = {
@@ -180,22 +232,13 @@ def build_route(
     coords: list[Coord] = [tuple(c) for seg in segments for c in seg]
 
     profile = fetch_profile(coords, bulk=meta.get("tier") != "empfohlen")
-    up, down = profile.ascent_descent
-    zs = smooth(profile.ele_m)
     length_m = sum(line_length_m([tuple(c) for c in seg]) for seg in segments)
 
     closed = dist_m(coords[0], coords[-1]) <= LOOP_CLOSE_M
     rtype = "loop" if closed else seed.type_hint if seed.type_hint != "loop" else "one-way"
-    t_fwd = duration.hiking_time_h(profile.dist_m, zs)
-    if rtype == "out-and-back":
-        dist_total = 2 * length_m
-        t_back = duration.hiking_time_h(
-            [profile.dist_m[-1] - d for d in reversed(profile.dist_m)], list(reversed(zs))
-        )
-        hours = t_fwd + t_back
-        up_total = down_total = up + down
-    else:
-        dist_total, hours, up_total, down_total = length_m, t_fwd, up, down
+    fig = route_figures(profile, length_m, rtype)
+    dist_total, hours = fig["distance_m"], fig["hours"]
+    up_total, down_total, zs = fig["ascent_m"], fig["descent_m"], fig["zs"]
 
     places = props.get("places") or {}
     ps, pe = places.get("start") or {}, places.get("end") or {}
@@ -226,8 +269,7 @@ def build_route(
          "note": "geodätisch aus dem Track berechnet (pyproj, WGS84)"
          + (", hin und zurück" if rtype == "out-and-back" else "")},
         {"field": "ascent_m", "url": PROFILE_URL_DOC, "retrieved": profile.retrieved,
-         "note": f"swisstopo-Höhenprofil alle {profile.step_m:.0f} m, geglättet (±20 m), "
-                 f"Schwelle {THRESHOLD_M:.0f} m"},
+         "note": ASCENT_NOTE},
         {"field": "descent_m", "url": PROFILE_URL_DOC, "retrieved": profile.retrieved,
          "note": "wie Aufstieg"},
         {"field": "duration_h", "url": duration.SOURCE_URL, "retrieved": duration.SOURCE_RETRIEVED,
@@ -315,6 +357,7 @@ def build_route(
         "checks": checks,
         **{k: v for k, v in meta.items() if k not in ("start_name", "end_name")},
     }
+    route["checks"] += official_checks(route)
     # loops end where they start: a stop near the last km is also a stop at the start
     loop_km = length_m / 1000 if route.get("type") != "one-way" else None
     route["pt_start"] = _nearest_pt(pois, 0.0, loop_km)

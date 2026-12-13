@@ -16,10 +16,15 @@ minutes per km = Σ c_i·s^i for -4 < s < 4 (±40 %), else 17·s (uphill) or -9�
 At s=0: 14.271 min/km ≈ 4.2 km/h, matching the handbook. Segment time = dist[m]/1000 · min/km.
 Like service-alti, all segments are counted.
 
-Own choice (documented in DECISIONS.md): the profile (10 m samples, smoothed) is aggregated to
-segments of ``SEGMENT_M`` metres before applying the formula, because the polynomial is convex
-and very short segments would turn height-model noise into extra time. geo.admin's own profile
-uses ~200 points per route, i.e. similar or longer segments.
+Check of the coefficients: with ``-1.4026e-6`` for s^15 the polynomial meets the linear
+branches at ±40 % (66.8 vs 68 min/km, 36.4 vs 36 min/km); the handbook's diagram (Anhang p. 66,
+© 1986 Schweizer Wanderwege) gives the same times, e.g. 1000 m with +100 m → 20 min.
+
+Own choice (DECISIONS Nr. 109, replaces the 50-m segments of Nr. 22): the profile (10 m samples,
+bridges/tunnels bridged, unsmoothed) is aggregated to segments of ``SEGMENT_M`` = 20 m before
+applying the formula. Checked against 186 operator times (SchweizMobil via OSM): median −2 %,
+half within ±5 % (50 m on smoothed heights: median −7 %). Much shorter segments would turn
+height-model noise into extra time (the polynomial is convex).
 """
 
 from __future__ import annotations
@@ -32,14 +37,14 @@ SOURCE_RETRIEVED = "2026-12-12"
 SOURCE_NOTE = (
     "berechnet mit der Wanderzeit-Formel von SchweizMobil/Schweizer Wanderwege "
     "(4,2 km/h in der Ebene, Steigungspolynom; Koeffizienten aus dem swisstopo-Code), "
-    "ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
+    "Abschnitte von 20 m, ohne Pausen; Wegweiser-Rundung auf 5 min erst in der Anzeige"
 )
 
 C = (
     14.271, 3.6991, 2.5922, -1.4384, 0.32105, 0.81542, -0.090261, -0.20757, 0.010192,
     0.028588, -0.00057466, -0.0021842, 1.5176e-5, 8.6894e-5, -1.3584e-7, -1.4026e-6,
 )
-SEGMENT_M = 50.0
+SEGMENT_M = 20.0
 
 
 def minutes_per_km(s: float) -> float:

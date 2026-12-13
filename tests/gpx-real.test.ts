@@ -42,17 +42,17 @@ function points(gpx: string): Pt[][] {
     );
 }
 
-/** Ascent with a 5 m dead band (as watches and the pipeline count it). */
+/**
+ * Ascent of all track points, every rise counted. The heights are the profile samples every 20 m
+ * (points between them are interpolated), so this is the pipeline's rule (Nr. 109).
+ */
 function ascent(pts: Pt[]): number {
   let up = 0;
   let ref: number | null = null;
   for (const p of pts) {
     if (p.ele == null) continue;
-    if (ref == null) ref = p.ele;
-    else if (p.ele - ref >= 5) {
-      up += p.ele - ref;
-      ref = p.ele;
-    } else if (ref - p.ele >= 5) ref = p.ele;
+    if (ref != null && p.ele > ref) up += p.ele - ref;
+    ref = p.ele;
   }
   return up;
 }
@@ -99,9 +99,9 @@ describe("GPX export on the real routes (watch upload)", () => {
     expect(off.map(({ r }) => r.id)).toEqual([]);
   });
 
-  it("ascent matches the route's ascent (within 15 %) for nearly all routes", () => {
+  it("ascent matches the route's ascent (within 5 %) for nearly all routes", () => {
     const off = rows.filter(
-      ({ r, pts }) => (r.ascent_m ?? 0) > 100 && Math.abs(ascent(pts) / r.ascent_m! - 1) > 0.15,
+      ({ r, pts }) => (r.ascent_m ?? 0) > 100 && Math.abs(ascent(pts) / r.ascent_m! - 1) > 0.05,
     );
     expect(off.length).toBeLessThanOrEqual(3);
   });

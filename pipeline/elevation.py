@@ -4,9 +4,13 @@
   the service accepts at most 5000 points) → POST profile.json with ``distinct_points=true``,
   so heights are returned exactly at our points. Height model: ``COMB`` (swissALTI3D 2 m where
   available, else DHM25).
-* Ascent/descent: moving average over ``SMOOTH_WINDOW`` points (±20 m), then a hysteresis of
-  ``THRESHOLD_M``: an up or down counts only once it exceeds the threshold from the last turning
-  point. Both values are documented in DECISIONS.md and returned with the result.
+* Bridges and tunnels (OSM, ``pipeline/structures.py``): the terrain model has neither, so samples
+  on them are replaced by a straight line between the neighbouring samples (DECISIONS Nr. 109).
+* Ascent/descent (DECISIONS Nr. 109, replaces Nr. 21): heights every ``FIGURE_STEP_M`` metres
+  (every second 10-m sample), unsmoothed, every rise and fall counted (no hysteresis). Checked
+  against the operator figures of 400 routes: median −3 % (old rule: moving average ±20 m and
+  5 m hysteresis, median −15 %, it swallowed real ups and downs). The drawn profile, the
+  high/low point and the GPX heights use the same unsmoothed heights.
 """
 
 from __future__ import annotations
@@ -24,7 +28,8 @@ from .http_cache import cached_post_json
 STEP_M = 10.0
 MAX_POINTS = 4900
 SMOOTH_WINDOW = 5
-THRESHOLD_M = 5.0
+THRESHOLD_M = 0.0  # no hysteresis (Nr. 109); kept as a parameter for the tests and the old rule
+FIGURE_STEP_M = 20.0
 COLUMN = "COMB"
 
 _TO_LV95 = Transformer.from_crs(4326, 2056, always_xy=True)
@@ -81,6 +86,27 @@ def ascent_descent(z: list[float], threshold: float = THRESHOLD_M) -> tuple[floa
     return up, down
 
 
+def subsample(dist: list[float], z: list[float], step: float = FIGURE_STEP_M
+              ) -> tuple[list[float], list[float]]:
+    """Every sample at least ``step`` metres after the previous kept one, last sample included."""
+    if not dist:
+        return [], []
+    dd, zz = [dist[0]], [z[0]]
+    for d, v in zip(dist[1:-1], z[1:-1], strict=True):
+        if d - dd[-1] >= step - 1e-6:
+            dd.append(d)
+            zz.append(v)
+    if len(dist) > 1:
+        dd.append(dist[-1])
+        zz.append(z[-1])
+    return dd, zz
+
+
+def climb(dist: list[float], z: list[float], step: float = FIGURE_STEP_M) -> tuple[float, float]:
+    """Ascent and descent (m) after the rule of Nr. 109: heights every ``step`` m, all counted."""
+    return ascent_descent(subsample(dist, z, step)[1], 0.0)
+
+
 @dataclass
 class Profile:
     dist_m: list[float]  # cumulative planar distance (LV95) of the sample points
@@ -89,10 +115,20 @@ class Profile:
     retrieved: str
     step_m: float
     model: str = COLUMN
+    on_structure: list[bool] | None = None  # sample on an OSM bridge/tunnel
+
+    @property
+    def heights(self) -> list[float]:
+        """Terrain heights with bridges and tunnels bridged (the walked level)."""
+        if not self.on_structure or not any(self.on_structure):
+            return list(self.ele_m)
+        from .structures import bridge_heights
+
+        return bridge_heights(self.ele_m, self.dist_m, self.on_structure)
 
     @property
     def ascent_descent(self) -> tuple[float, float]:
-        return ascent_descent(smooth(self.ele_m))
+        return climb(self.dist_m, self.heights)
 
 
 def fetch_profile(coords: list[Coord], bulk: bool = False) -> Profile:
@@ -120,4 +156,15 @@ def fetch_profile(coords: list[Coord], bulk: bool = False) -> Profile:
         dist = [d * k for d in dist]
     ele = [float(p["alts"][COLUMN]) for p in body]
     lonlat = [_TO_WGS.transform(p["easting"], p["northing"]) for p in body]
-    return Profile(dist, ele, [(round(x, 6), round(y, 6)) for x, y in lonlat], retrieved, step)
+    return Profile(dist, ele, [(round(x, 6), round(y, 6)) for x, y in lonlat], retrieved, step,
+                   on_structure=structure_flags([(p["easting"], p["northing"]) for p in body]))
+
+
+def structure_flags(lv95: list[tuple[float, float]]) -> list[bool] | None:
+    """Which samples lie on an OSM bridge/tunnel; None without the OSM extract (tests)."""
+    from .structures import structure_index
+
+    idx = structure_index()
+    if idx is None:
+        return None
+    return [idx.on_structure(x, y) for x, y in lv95]

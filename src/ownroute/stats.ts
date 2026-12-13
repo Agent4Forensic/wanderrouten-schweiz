@@ -1,7 +1,8 @@
 /**
  * Figures of an own route from its geometry (swissTLM3D 3D lines): profile every 10 m, heights
- * smoothed (±20 m) and ascent/descent with a 5 m hysteresis – the same rules as the catalogue
- * (pipeline/elevation.py) – walking time with the Swiss formula (logic/hikingtime.ts).
+ * unsmoothed; ascent/descent from the heights every 20 m, every rise and fall counted – the same
+ * rule as the catalogue (pipeline/elevation.py, DECISIONS Nr. 109) – walking time with the Swiss
+ * formula on 20-m segments (logic/hikingtime.ts).
  */
 import { cumulativeMinutes } from "../logic/hikingtime";
 
@@ -9,7 +10,9 @@ export type Coord3 = [lon: number, lat: number, z: number];
 
 export const STEP_M = 10;
 const SMOOTH_WINDOW = 5;
-const THRESHOLD_M = 5;
+/** Nr. 109: no hysteresis; heights every FIGURE_STEP_M metres */
+const THRESHOLD_M = 0;
+export const FIGURE_STEP_M = 20;
 
 /** metres per degree (WGS84 ellipsoid series) at a latitude */
 export function metersPerDeg(lat: number): { kx: number; ky: number } {
@@ -79,7 +82,27 @@ export function profileOf(coords: Coord3[], step = STEP_M): SimpleProfile {
     lon.push(last[0]);
     lat.push(last[1]);
   }
-  return { d, z: smooth(z), lon, lat };
+  return { d, z, lon, lat };
+}
+
+/** Every sample at least `step` m after the previously kept one, last sample included. */
+export function subsample(d: number[], z: number[], step = FIGURE_STEP_M): number[] {
+  if (!d.length) return [];
+  const out = [z[0]];
+  let last = d[0];
+  for (let i = 1; i < d.length - 1; i++) {
+    if (d[i] - last >= step - 1e-6) {
+      out.push(z[i]);
+      last = d[i];
+    }
+  }
+  if (d.length > 1) out.push(z[z.length - 1]);
+  return out;
+}
+
+/** Ascent and descent after the catalogue rule (Nr. 109): heights every 20 m, all counted. */
+export function climb(d: number[], z: number[]): { up: number; down: number } {
+  return ascentDescent(subsample(d, z), 0);
 }
 
 export function ascentDescent(z: number[], threshold = THRESHOLD_M): { up: number; down: number } {
@@ -127,7 +150,7 @@ export function figuresOf(p: SimpleProfile): Figures {
   const n = p.d.length;
   if (n < 2) return { km: 0, minutes: 0, up: 0, down: 0, high: p.z[0] ?? 0, low: p.z[0] ?? 0 };
   const cum = cumulativeMinutes(p.d, p.z);
-  const { up, down } = ascentDescent(p.z);
+  const { up, down } = climb(p.d, p.z);
   let high = -Infinity;
   let low = Infinity;
   for (const v of p.z) {

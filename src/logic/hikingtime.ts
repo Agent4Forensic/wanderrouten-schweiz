@@ -1,13 +1,13 @@
 /**
  * Walking time along the profile with the Swiss hiking-time formula (SchweizMobil/Schweizer
- * Wanderwege; same coefficients and 50 m segments as pipeline/duration.py), used for the hour
- * marks on the selected route ("1 h", "2 h", …). No breaks included.
+ * Wanderwege; same coefficients and 20 m segments as pipeline/duration.py, DECISIONS Nr. 109),
+ * used for the own routes, the hour marks and the day plan. No breaks included.
  */
 const C = [
   14.271, 3.6991, 2.5922, -1.4384, 0.32105, 0.81542, -0.090261, -0.20757, 0.010192, 0.028588,
   -0.00057466, -0.0021842, 1.5176e-5, 8.6894e-5, -1.3584e-7, -1.4026e-6,
 ];
-const SEGMENT_M = 50;
+export const SEGMENT_M = 20;
 
 export function minutesPerKm(s: number): number {
   if (s > -4 && s < 4) return C.reduce((a, c, i) => a + c * s ** i, 0);

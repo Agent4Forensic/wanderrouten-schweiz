@@ -13,7 +13,7 @@ import { loadPhotos, loadTrack } from "../data/load";
 import { downloadGpx } from "../logic/gpx";
 import { openPhoneDialog } from "./phone";
 import { fitSelection, highlightPoi, showPoi, viewSelectionIn3d } from "../map/layers";
-import { MONTHS, escapeHtml, fmtDuration, fmtKm, fmtM } from "./format";
+import { MONTHS, escapeHtml, fmtDuration, fmtInt, fmtKm, fmtM } from "./format";
 import { seasonCovers } from "../logic/filter";
 import { ridgeText } from "../logic/ridge";
 import {
@@ -186,10 +186,10 @@ function figuresHtml(r: Route): string {
     <dl class="figures">
       ${fig("Distanz", fmtKm(r.distance_km), officialNote(r, "distance_km"))}
       ${fig("Gehzeit", fmtDuration(r.duration_h), ["nach SchweizMobil-Formel, ohne Pausen", officialNote(r, "duration_h")].filter(Boolean).join(" · "))}
-      ${fig("Aufstieg", fmtM(r.ascent_m), officialNote(r, "ascent_m"))}
+      ${fig("Aufstieg", fmtM(r.ascent_m), ["swisstopo-Höhenmodell, alle 20 m", officialNote(r, "ascent_m")].filter(Boolean).join(" · "))}
       ${fig("Abstieg", fmtM(r.descent_m), officialNote(r, "descent_m"))}
-      ${fig("Höchster Punkt", r.high_point_m == null ? "–" : `${nfM.format(r.high_point_m)} m ü. M.`)}
-      ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${nfM.format(r.low_point_m)} m ü. M.`)}
+      ${fig("Höchster Punkt", r.high_point_m == null ? "–" : `${fmtInt(r.high_point_m)} m ü. M.`)}
+      ${fig("Tiefster Punkt", r.low_point_m == null ? "–" : `${fmtInt(r.low_point_m)} m ü. M.`)}
       ${fig("Saison", fieldValue(r, "season"), seasonNow(r))}
       ${fig("Familientauglich", fieldValue(r, "family_friendly"), "T1/T2, bis 3 h, je ≤ 500 m")}
       ${trailFig(r)}

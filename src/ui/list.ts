@@ -16,7 +16,7 @@ import {
 import type { State } from "../state/store";
 import { RADII_KM, type Route, type SortKey, type UserRouteData } from "../types";
 import { resetFilters } from "./filters";
-import { escapeHtml, fmtDuration, fmtKm, fmtM, MONTHS } from "./format";
+import { escapeHtml, fmtDuration, fmtInt, fmtKm, fmtM, MONTHS } from "./format";
 import { appStars, ICON, stars } from "./icons";
 import {
   NETWORK_LABEL,
@@ -113,7 +113,7 @@ function figures(r: Route): string {
   return `<dl class="rc-figs">
     ${item("Distanz", fmtKm(r.distance_km))}
     ${item("Gehzeit", fmtDuration(r.duration_h))}
-    ${item("Auf / Ab", `${r.ascent_m == null ? "–" : intFmt.format(Math.round(r.ascent_m))} / ${fmtM(r.descent_m)}`)}
+    ${item("Auf / Ab", `${r.ascent_m == null ? "–" : fmtInt(Math.round(r.ascent_m))} / ${fmtM(r.descent_m)}`)}
     ${item("Höchster Pkt.", fmtM(r.high_point_m))}
   </dl>`;
 }
