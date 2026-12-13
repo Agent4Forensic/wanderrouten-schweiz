@@ -37,3 +37,5 @@ pipeline/cache/gtfs/
 pipeline/cache/photos/
 # vegetation sources (COG ranges, SWISSIMAGE tiles; pipeline/vegetation.py, DECISIONS Nr. 90)
 pipeline/cache/veg/
+# swisstopo Skirouten/Schneeschuhrouten (GeoPackage-Zips, pipeline/ski.py, DECISIONS Nr. 95)
+pipeline/cache/ski/

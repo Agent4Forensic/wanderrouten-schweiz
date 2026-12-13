@@ -303,3 +303,24 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 119. **Vorladen (Nr. 91):** **`.prettierignore` um `target` ergänzt**: Ein anderer Lauf hat um 08:26 ein Verzeichnis `target/` im
     Projektwurzel angelegt (`.cargo/config.toml` nennt `src-tauri/target`); Prettier prüfte dessen JSON-Dateien und
     `npm run lint` schlug fehl. Alternative: Verzeichnis löschen (nicht meins, darum nicht gelöscht).
+120. **Winter (Nr. 95):** **Winter automatisch nach Saison statt eigenem Winter-Schalter.** Entscheid: Schalter „Automatisch nach Saison
+   (Dez–Apr)“, an; Pisten und Touren an, Wildruhezonen aus. Alternative: ein einziger Schalter „Winter“ oder alles
+   immer an. Folge: Im Sommer (Saisonfilter Mai–Nov) verschwinden die Winterlinien von selbst; wer im Sommer Pisten
+   sehen will, schaltet „automatisch“ aus.
+121. **Winter (Nr. 95):** **Wildruhezonen standardmässig aus.** Entscheid: aus, weil die Rasterflächen (rot/gelb) die Karte stark färben;
+   jedes Tour-Fenster weist auf Wildruhezonen hin. Alternative: im Winter automatisch an. Folge: Man muss sie bewusst
+   einschalten – rechtlich verbindliche Zonen sind nicht von selbst sichtbar.
+122. **Winter (Nr. 95):** **Wildruhezonen als WMTS-Raster, nicht als lokale Vektordaten.** Entscheid: Raster, weil die Vektordaten kantonale,
+   uneinheitliche Bedingungen haben. Alternative: Vektordaten je Kanton nach Prüfung der Bedingungen. Folge: kein Klick,
+   keine Offline-Nutzung ohne vorher geladene Kacheln; Darstellung wie map.geo.admin.ch.
+123. **Winter (Nr. 95):** **Nur swisstopo/SAC-Touren, keine fremden Herausgeber im Ausland.** Entscheid: 1'413 Routen (Petzl/Skitourenguru,
+   DAV/ÖAV/AVS, topo.verlag) weggelassen, obwohl der Datensatz insgesamt „Opendata BY“ ist. Alternative: alle behalten
+   mit deren Quellenangabe. Folge: grenznahe Touren in Frankreich/Österreich/Italien fehlen.
+124. **Winter (Nr. 95):** **Pistenfarbe Rot.** Entscheid: Konvention blau/rot/schwarz gedämpft, obwohl Nr. 92 Rot für Wege meidet.
+   Alternative: Rot durch Orange ersetzen. Folge: sofort lesbar wie auf dem Pistenplan; Rot bedeutet hier Pistenklasse.
+125. **Winter (Nr. 95):** **Freeride = Skiroute.** OSM `freeride` wird als „Freeride/Skiroute, nicht präpariert“ gezeigt; ob markiert und
+   kontrolliert, steht nicht in OSM. Folge: Hinweis „ungeprüft“ zum Zustand bleibt.
+126. **Winter (Nr. 95):** **Winter-Fenster ersetzt das Wanderweg-Fenster** an Stellen, wo Piste/Tour und Wanderweg übereinander liegen.
+   Alternative: Wanderweg gewinnt. Folge: Wegdetails dort nur mit ausgeschalteten Winter-Ebenen.
+127. **Winter (Nr. 95):** **Datengrösse:** zusammen 11 MB (gzip 2,6 MB), nur bei sichtbarer Ebene geladen. Alternative: Vektorkacheln.
+   Folge: einmal ≈ 1–2 s Laden beim ersten Einschalten im Winter.

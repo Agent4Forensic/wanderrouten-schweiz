@@ -1693,6 +1693,68 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       bearbeiten (Umrechnung in `planFromStored`). Rust `check_own_route` prüft nur Pflichtfelder und nimmt
       Zusatzfelder unverändert an – keine Änderung an `user.db` nötig (Test `format_2_with_rides_is_kept_as_is`).
 
+95. **Winter auf der einen taktischen Karte: Pisten, Skigebiete, Skitouren, Schneeschuh, Wildruhezonen** (Leitziel Jan,
+    2026-12-13: „die beste taktische Karte zum Planen von Wanderrouten und zum Skifahren“; TODO „Skifahren“).
+    - **Entscheid:** Neue Gruppe „Winter“ unter „Ebenen“ mit vier Schaltern: „Automatisch nach Saison (Dez–Apr)“ (an),
+      „Pisten und Skigebiete“ (an), „Skitouren und Schneeschuhrouten“ (an), „Wildruhezonen und Wildschutzgebiete“ (aus).
+      Mit „automatisch“ erscheinen die Winter-Ebenen nur, wenn die Saison der Karte (dieselbe wie das Gelände, Nr. 84:
+      `landscapeMonth` aus dem Saisonfilter) Dezember bis April ist; im Sommer bleibt die Karte ruhig. Aus = immer
+      zeigen, was eingeschaltet ist. Unter dem Gruppentitel steht, was gerade gilt („Saison Januar: Winter-Ebenen
+      sichtbar“). Kein eigener „Winter“-Modus: eine Karte bleibt (Nr. 78), der Saisonfilter steuert schon Schnee und
+      Farben. Lawinenbulletin (Nr. 86) und Hangneigung (Nr. 78) bleiben unter „Taktik“; Bahnen (Nr. 75) bleiben
+      obenauf.
+    - **Pisten und Skigebiete** (`python -m pipeline.ski` → `data/ski-pistes.json`, 3,3 MB, gzip 0,7 MB): OSM aus dem
+      vorhandenen Geofabrik-Auszug (wie Nr. 75, kein Overpass, ein pyosmium-Durchgang ≈ 23 s, Cache
+      `pipeline/cache/osm/ski_<md5>_v1.json.gz`). `piste:type=downhill`-Wege (ohne `area=yes`), Schwierigkeit/Name/Ref
+      vom Weg, sonst von der `route=piste`-Relation. Eine Piste = Relation, sonst zusammenhängende Wege mit gleichem
+      Namen/Ref und gleicher Schwierigkeit, sonst ein Weg. 6'333 Pisten: 2'899 leicht, 2'311 mittel, 595 schwer,
+      197 sehr leicht, 244 Freeride, 17 sehr schwer, 1 extrem, 69 ohne Schwierigkeit („ungeprüft“, grau). 306
+      Skigebietsflächen (`landuse=winter_sports`, vereinfacht 12 m). Höhen: tiefster/höchster Punkt aus dem
+      swisstopo-Höhenmodell an bis zu 12 Punkten je Piste (`profile.json`, `distinct_points`, Sammelabruf; alle 6'333
+      mit Höhe).
+    - **Farben:** Schweizer Pistenkonvention blau/rot/schwarz, gedämpft (`#2f6db0`, `#b3433b`, `#25282b`) mit weissem
+      Rand; Freeride/Skiroute gestrichelt Ocker-Braun, ungeprüft grau. Rot ist hier die Pistenklasse, nicht Gefahr;
+      Nr. 92 („kein Rot als Wegfarbe“) gilt weiter für Wanderwege. Skigebiet als sehr helle Fläche mit gestricheltem
+      Rand. Pisten ab Zoom 9, Namen („22 Grindel“) ab 13,5 entlang der Linie. In 3D auf dem Relief.
+    - **Skitouren und Schneeschuhrouten** (`data/ski-tours.json`, 7,8 MB, gzip 1,9 MB): swisstopo „Skirouten“
+      (`ch.swisstopo-karto.skitouren`) und „Schneeschuhrouten“ (`…schneeschuhrouten`), mit dem SAC, von den kantonalen
+      Jagdfachstellen auf Wildtierverträglichkeit geprüft, **Opendata BY** (geocat, STAC-Lizenzlink OGD swisstopo).
+      GeoPackage von data.geo.admin.ch einmal geladen (`pipeline/cache/ski/`, 25 MB, mit User-Agent, Pause 2 s).
+      Gezeichnet wird das **Routennetz** (20'104 Stücke, jedes einmal, vereinfacht 5 m): Skitour violett `#5b4597`,
+      Schneeschuh grün `#23735f`, „Erhöhte Vorsicht“ gestrichelt, „Nur zu Fuss“ gepunktet (Attributbeschrieb swisstopo
+      8.11.2024). 3'452 beschriebene Routen (3'060 Ski, 392 Schneeschuh) mit Name, Ziel, SAC-Grad, Aufstieg/Abfahrt
+      in Hm und Zeit, Link SAC-Tourenportal; jedes Netzstück kennt die Routen darauf (gemeinsame Stützpunkte, ≥ 2;
+      Kontrolle: Summe der Stücklängen je Route Median 1,00 der Routenlänge, 95 % ≤ 1,24). Höhen wie bei den Pisten
+      (die swisstopo-Daten haben Z = 0). Nur `source = swisstopo_sac`; 1'413 Routen anderer Herausgeber im Ausland
+      (Petzl/Skitourenguru, DAV/ÖAV/AVS, topo.verlag) und nur von ihnen genutzte Netzstücke bleiben draussen.
+    - **Klick:** Piste → Name/Ref (sonst „ohne Namen in OSM“), Skigebiet, Schwierigkeit (Label + OSM-Wert, sonst
+      „ungeprüft“), Länge (OSM-Linie, Abschnitte), Höhe und Höhendifferenz (Höhenmodell), Präparierung (OSM, sonst
+      „ungeprüft“), „Offen heute: ungeprüft – Pistenbericht“, OSM-Link. Netzstück → bis 6 Routen mit Art, Ziel,
+      SAC-Grad, Aufstieg, Abfahrt, Länge, Höhe, „Auf der Karte zeigen“ (gelbe Hervorhebung aller Stücke der Route,
+      Ausschnitt; Esc löscht), SAC-Link; Hinweis „Verlauf je nach Verhältnissen; Lawinenbulletin, Hangneigung,
+      Wildruhezonen prüfen“. Skigebietsfläche → Name, Betreiber, Website (nur wenn Lawinenbulletin aus). Bahnen,
+      Routen, Haltestellen haben Vorrang; ein Wanderweg-Fenster unter einer Piste/Tour wird durch das Winter-Fenster
+      ersetzt (die Winterlinie liegt obenauf).
+    - **Wildruhezonen und Wildschutzgebiete:** swisstopo-WMTS `ch.bafu.wrz-wildruhezonen_portal` (Kantone/BAFU) und
+      `ch.bafu.wrz-jagdbanngebiete_select` (BAFU) als Raster wie veröffentlicht (Deckkraft 0,5–0,6), über den
+      Kachel-Speicher (Host schon freigegeben, keine Rust-Änderung). Legende nach dem amtlichen Legendenbild, Link
+      wildruhezonen.ch. **Vektordaten nicht eingebaut:** Wildruhezonen nur über geodienste.ch mit kantonal
+      unterschiedlichen Nutzungsbedingungen. Kein Klick (Schutzzeiten: Link).
+    - **Laden:** jede Datei erst, wenn ihre Ebene zum ersten Mal sichtbar wird; Fehler → Hinweis, kein Endlos-Neuladen.
+      Build kopiert beide Dateien (`vite.config.ts`).
+    - **Nicht umgesetzt:** OSM `piste:type=skitour/hike` (amtliche Routen vollständiger und geprüft), Langlauf (`nordic`),
+      ASTRA Winterwander-/Schneeschuhwanderwege (Opendata BY, Kandidat), Winterunterkünfte swisstopo, Pistenbericht/
+      offene Pisten (keine offene Quelle geprüft), Klick-Info Wildruhezonen (bräuchte `api3.geo.admin.ch`-identify).
+    - **Tests:** pytest `test_ski.py` (Schwierigkeit nur bekannte Werte, Gruppierung Relation/Name, Weg vor Relation,
+      Flächen, Vereinfachung, GeoPackage-Geometrie, Zuordnung Route ↔ Netz, nur beschriebene Routen, fremde Quellen
+      weg, gemeinsame Stücke einmal, Höhen min/max oder nichts, echte Dateien); Vitest `ski.test.ts` (Saison, Farben,
+      Fakten mit „ungeprüft“, Popups, Legenden, Stil gültig nach MapLibre-Style-Spec, echte Dateien: First/Engelberg
+      haben Pisten, jede Route liegt auf dem Netz).
+    - **Geprüft im Browser** (Chromium/SwiftShader, Port 5175): First 3D mit Piste „22 Grindel“ (mittel, 4,3 km,
+      1'174–2'009 m), Engelberg 3D Skitour „Von der Fürenalp“ (WS, 820 Hm) hervorgehoben, Zermatt mit Wildruhezonen,
+      Übersicht mit Legende, Ebenen-Panel, Saison Juli → ausgeblendet. **Nicht geprüft:** Desktop-App (Tauri),
+      Handy-Ansicht, Dunkelmodus, Leistung auf echter GPU.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

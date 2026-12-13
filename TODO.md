@@ -23,8 +23,14 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [ ] Parkplatz-Gebühr und -Kapazität: nur zeigen, wenn in OSM (`fee`, `capacity`) – heute „Gebühr ungeprüft“.
   - [ ] Gipfelklick (Zeile 214) jetzt einfacher: Klick auf Gipfel = Punkt in der Liste; Rest offen.
   - [ ] Pausen im Tagesplan (heute „Ohne Pausen gerechnet“).
-- [ ] **Skifahren** (Ziel 1): Pisten und Skigebiete (OSM `piste:*`, offen), Skitouren und Schneeschuhrouten
-      (offene Quellen prüfen), Winter-Ansicht mit Lawinenbulletin und Hangneigung.
+- [x] **Skifahren** (Ziel 1, DECISIONS Nr. 95): Gruppe „Winter“ unter „Ebenen“, automatisch Dez–Apr nach Saison;
+      Pisten und Skigebiete (OSM, 6'333 Pisten), Skitouren und Schneeschuhrouten (swisstopo/SAC, 3'452 Routen),
+      Wildruhezonen (WMTS); Lawinenbulletin und Hangneigung unter „Taktik“.
+  - [x] Klick auf Piste/Tour wählt eine gewählte Route nicht mehr ab (`skiHitAt` in layers.ts)
+  - [ ] Langlauf (`piste:type=nordic`) und ASTRA Winterwander-/Schneeschuhwanderwege (Opendata BY) als weitere Ebenen.
+  - [ ] Pistenbericht/offene Pisten: offene Quelle suchen; bis dahin „ungeprüft“.
+  - [ ] Wildruhezonen: Schutzzeiten per Klick (`api3.geo.admin.ch` identify, Desktop-Host nötig).
+  - [ ] Im echten Desktop-Fenster durchklicken (Jan).
 
 ## In Arbeit
 

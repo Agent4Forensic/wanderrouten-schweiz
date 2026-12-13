@@ -1,0 +1,84 @@
+/* Winter layers: pistes, ski touring and snowshoe routes (map/ski.ts, DECISIONS Nr. 95). */
+.ski-popup {
+  max-height: min(52vh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--fs-xs, 12px);
+  color: var(--stone-900, #1c1c19);
+}
+.ski-popup p {
+  margin: 0 0 4px;
+}
+.ski-title,
+.ski-route-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm, 13px);
+  font-weight: 700;
+}
+.ski-route-name {
+  font-size: var(--fs-xs, 12px);
+}
+.ski-sw {
+  flex: none;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+.ski-muted,
+.ski-flags {
+  color: var(--stone-500, #6b6b63);
+}
+.ski-flags {
+  font-weight: 600;
+}
+.ski-facts {
+  border-collapse: collapse;
+  margin: 2px 0 4px;
+}
+.ski-facts th {
+  padding: 1px 8px 1px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  color: var(--stone-500, #6b6b63);
+  white-space: nowrap;
+}
+.ski-facts td {
+  padding: 1px 0;
+}
+.ski-routes {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+.ski-route + .ski-route {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--stone-200, #e4e2db);
+}
+.ski-show {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link, #1f5fa8);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ski-note {
+  margin-top: 6px !important;
+  color: var(--stone-500, #6b6b63);
+  font-size: 11px;
+}
+.legend-swatch.ski-area-sw {
+  background: rgba(127, 166, 207, 0.25);
+  border: 1px dashed #5f86b0;
+}
+.layers-season {
+  padding-left: 9px;
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--stone-500, #6b6b63);
+}

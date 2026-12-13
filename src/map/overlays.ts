@@ -38,6 +38,10 @@ export type OverlayKey =
   | "slope"
   | "trailslope"
   | "avalanche"
+  | "winterauto"
+  | "pistes"
+  | "skitours"
+  | "wildlife"
   | "luftbild";
 export const OVERLAY_LABEL: Record<OverlayKey, string> = {
   realistic: "Gelände realistisch (Jahreszeit)",
@@ -51,6 +55,10 @@ export const OVERLAY_LABEL: Record<OverlayKey, string> = {
   slope: "Hangneigung über 30°",
   trailslope: "Steigung der Wege",
   avalanche: "Lawinenbulletin SLF (Winter)",
+  winterauto: "Automatisch nach Saison (Dez–Apr)",
+  pistes: "Pisten und Skigebiete",
+  skitours: "Skitouren und Schneeschuhrouten",
+  wildlife: "Wildruhezonen und Wildschutzgebiete",
   luftbild: "Luftbild (nur zum Abgleich)",
 };
 export const OVERLAY_HINT: Record<OverlayKey, string> = {
@@ -71,6 +79,14 @@ export const OVERLAY_HINT: Record<OverlayKey, string> = {
     "Gefahrenstufe je Warnregion aus dem offiziellen SLF-Bulletin, nur auf Abruf geladen; Klick zeigt Höhen, Expositionen und Gültigkeit. Ersetzt keine Lawinenbeurteilung",
   trailslope:
     "Steilste 50 m je Wegstück aus den swissTLM3D-Höhen des Wanderwegnetzes (ab Zoom 13); eigene Klassen, Schätzung",
+  winterauto:
+    "Winter-Ebenen nur zeigen, wenn die Saison der Karte (Saisonfilter) Dezember bis April ist. Aus: immer zeigen, was eingeschaltet ist",
+  pistes:
+    "OpenStreetMap: Pisten nach Schwierigkeit (blau, rot, schwarz), Freeride, Skigebietsflächen. Klick zeigt Name, Länge, Höhen. Offen oder nicht: ungeprüft",
+  skitours:
+    "swisstopo mit dem SAC, von den kantonalen Jagdfachstellen geprüft: Routennetz Skitouren und Schneeschuh. Klick zeigt Routen mit SAC-Schwierigkeit, Aufstieg, Höhen",
+  wildlife:
+    "Kantone/BAFU über swisstopo: rechtsverbindliche und empfohlene Wildruhezonen, eidg. Wildschutzgebiete mit erlaubten Routen",
   luftbild:
     "swisstopo SWISSIMAGE unter den Wegen, um die Karte mit dem Gelände zu vergleichen. Wird nicht gespeichert",
 };
@@ -86,6 +102,10 @@ export const DEFAULT_OVERLAYS: Record<OverlayKey, boolean> = {
   slope: false,
   trailslope: false,
   avalanche: false,
+  winterauto: true,
+  pistes: true,
+  skitours: true,
+  wildlife: false,
   luftbild: false,
 };
 /** toggles that are not kept between visits (check options) */
@@ -111,6 +131,11 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   trailslope: ["trailslope-line"],
   // own source, loaded on demand by map/avalanche.ts (toggled through its handle)
   avalanche: ["avalanche-fill", "avalanche-line"],
+  // own sources, loaded on demand by map/ski.ts; visibility also follows the season there
+  winterauto: [],
+  pistes: [],
+  skitours: [],
+  wildlife: [],
   luftbild: ["luftbild"],
   water: ["ov-water", "ov-water-label"],
   // mountain transport from OSM (map/lifts.ts) replaces the flat "ov-aerialway" of the base tiles

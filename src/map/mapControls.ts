@@ -13,6 +13,8 @@ import {
 import { setSlopeLegend } from "./tactical";
 import { attachTrailSlope } from "./trailslope";
 import { attachAvalanche } from "./avalanche";
+import { attachSki, type WinterKey } from "./ski";
+import { isWinterMonth } from "../logic/ski";
 import { attachLandscape, landscapeLegendHtml } from "./landscape";
 import { attachTrees, TREES_LAYER } from "./trees";
 import { landscapeMonth } from "../logic/landscape";
@@ -33,6 +35,7 @@ const GROUPS: { title: string; keys: OverlayKey[] }[] = [
   { title: "Gelände", keys: ["realistic", "trees"] },
   { title: "Auf der Karte", keys: ["trails", "huts", "water", "rail", "roads", "names"] },
   { title: "Taktik", keys: ["slope", "trailslope", "avalanche"] },
+  { title: "Winter", keys: ["winterauto", "pistes", "skitours", "wildlife"] },
   { title: "Prüfen", keys: ["luftbild"] },
 ];
 
@@ -75,6 +78,19 @@ function saveMapPrefs(p: MapPrefs): void {
 export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: () => void } {
   const prefs = loadMapPrefs();
   const trailSlope = attachTrailSlope(map, { legend: document.getElementById("legend") });
+  // winter layers before the avalanche bulletin: their click windows win over the region window
+  const winterKeys: WinterKey[] = ["pistes", "skitours", "wildlife"];
+  const ski = attachSki(map, {
+    legend: document.getElementById("legend"),
+    on: {
+      pistes: prefs.overlays.pistes,
+      skitours: prefs.overlays.skitours,
+      wildlife: prefs.overlays.wildlife,
+    },
+    auto: prefs.overlays.winterauto,
+    month: landscapeMonth(getState().filters.months),
+  });
+  if (import.meta.env.DEV) (window as unknown as { __ski: unknown }).__ski = ski;
   const avalanche = attachAvalanche(map, { legend: document.getElementById("legend") });
 
   void loadMask(map);
@@ -97,6 +113,8 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
     const m = landscapeMonth(s.filters.months);
     landscape.setMonth(m);
     trees.setMonth(m);
+    ski.setMonth(m);
+    syncWinterNote();
     syncLandscapeLegend();
   });
   document.addEventListener("wr:terrain", (e) =>
@@ -135,6 +153,23 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
       .join("")}`,
   ).join("");
   panel.setAttribute("aria-labelledby", "layers-title");
+  // season note below the "Winter" title
+  const winterTitle = [...panel.querySelectorAll(".layers-title")].find(
+    (p) => p.textContent === "Winter",
+  );
+  const winterNote = document.createElement("p");
+  winterNote.className = "layers-season";
+  winterTitle?.after(winterNote);
+  function syncWinterNote(): void {
+    const m = landscapeMonth(getState().filters.months);
+    const name = new Date(2000, m - 1, 1).toLocaleString("de-CH", { month: "long" });
+    winterNote.textContent = !prefs.overlays.winterauto
+      ? "Immer gezeigt, was eingeschaltet ist."
+      : isWinterMonth(m)
+        ? `Saison ${name}: Winter-Ebenen sichtbar.`
+        : `Saison ${name}: Winter-Ebenen ausgeblendet (nur Dez–Apr).`;
+  }
+  syncWinterNote();
   const boxes = [...panel.querySelectorAll<HTMLInputElement>("[data-overlay]")];
   boxes.forEach((b) => {
     const k = b.dataset.overlay as OverlayKey;
@@ -151,6 +186,11 @@ export function mountMapControls(map: MlMap, root: HTMLElement): { afterRoutes: 
         syncLandscapeLegend();
       }
       if (k === "trees") trees.setVisible(b.checked);
+      if (k === "winterauto") {
+        ski.setAuto(b.checked);
+        syncWinterNote();
+      }
+      if ((winterKeys as string[]).includes(k)) ski.setLayer(k as WinterKey, b.checked);
     });
   });
   const open = (on: boolean) => {
