@@ -35,11 +35,15 @@ type LegacyOverview = GeoJSON.FeatureCollection<
   { id: string }
 >;
 
-/** Colours like the swisstopo hiking network (and the "Eigene Route" planner). */
+/**
+ * Category colours (DECISIONS Nr. 92): calm earth tones in the order of the Swiss trail marking –
+ * ochre (Wanderweg, yellow), umber brown (Bergwanderweg, instead of signal red, which read as danger),
+ * slate blue (Alpinwanderweg). Also used by the "Eigene Route" planner.
+ */
 export const CAT_COLOR: Record<PieceCat, string> = {
-  0: "#d9a300",
-  1: "#d62828",
-  2: "#2257d6",
+  0: "#b8862b",
+  1: "#8a5236",
+  2: "#3f5f8c",
   [-1]: "#6b7280",
 };
 

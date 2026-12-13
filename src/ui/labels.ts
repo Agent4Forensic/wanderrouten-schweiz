@@ -11,12 +11,12 @@ import type {
 
 /** Track colours per SAC grade (CSS vars in tokens.css hold the same values). */
 export const SAC_COLOR: Record<Sac, string> = {
-  T1: "#d4a000",
-  T2: "#e4572e",
-  T3: "#b3261e",
-  T4: "#2f6fdb",
-  T5: "#1d3f9e",
-  T6: "#4b2a8a",
+  T1: "#c9a227",
+  T2: "#b07a2a",
+  T3: "#8a5236",
+  T4: "#4f6f99",
+  T5: "#34507a",
+  T6: "#4e3d6b",
 };
 export const SAC_UNKNOWN_COLOR = "#6b6b63";
 

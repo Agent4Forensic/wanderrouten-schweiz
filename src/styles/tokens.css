@@ -13,13 +13,13 @@
   --stone-900: #1c1c19;
   --ink-950: #121412;
 
-  /* SAC scale (track colours, Phase 5). Follows Swiss trail marking: yellow / white-red-white / white-blue-white. */
-  --sac-t1: #d4a000;
-  --sac-t2: #e4572e;
-  --sac-t3: #b3261e;
-  --sac-t4: #2f6fdb;
-  --sac-t5: #1d3f9e;
-  --sac-t6: #4b2a8a;
+  /* SAC scale in calm earth tones (DECISIONS Nr. 92), order of the Swiss trail marking: ochre / umber / slate blue. */
+  --sac-t1: #c9a227;
+  --sac-t2: #b07a2a;
+  --sac-t3: #8a5236;
+  --sac-t4: #4f6f99;
+  --sac-t5: #34507a;
+  --sac-t6: #4e3d6b;
 
   /* semantic, light */
   --c-bg: var(--stone-100);

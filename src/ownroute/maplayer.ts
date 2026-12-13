@@ -2,8 +2,10 @@
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { fitCamera } from "./fit";
+import { CAT_COLOR as OVERVIEW_CAT_COLOR } from "../map/overview";
 
-export const CAT_COLOR = ["#d9a300", "#d62828", "#2257d6"]; // Wanderweg gelb, Berg rot-weiss, Alpin blau-weiss
+/** same colours as the catalogue routes (DECISIONS Nr. 92) */
+export const CAT_COLOR = [OVERVIEW_CAT_COLOR[0], OVERVIEW_CAT_COLOR[1], OVERVIEW_CAT_COLOR[2]];
 const ALT_COLOR = "#5b6470";
 const HL_COLOR = "#c2410c";
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };

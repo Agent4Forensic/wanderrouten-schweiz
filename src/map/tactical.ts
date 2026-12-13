@@ -41,8 +41,8 @@ const NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]];
 const FONT_COND = ["Frutiger Neue Condensed Medium"];
 const FONT_ITALIC = ["Frutiger Neue Italic"];
 
-/** muted network colours (the routes use the full signal colours on top) */
-export const TRAIL_COLOR = ["#b0841a", "#b4473d", "#3d61ad"] as const;
+/** muted network colours, lighter than the route colours on top (DECISIONS Nr. 92) */
+export const TRAIL_COLOR = ["#b99545", "#9c6a52", "#5f7aa0"] as const;
 const PAPER = "#fbfaf6";
 
 /** Hangneigung über 30°: swisstopo classes (legend image of the layer, read 2026-12-12) */

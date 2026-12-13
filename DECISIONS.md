@@ -1544,6 +1544,16 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Code: nie feiner als die Geländekachel); die Änderung liegt dort aber unter etwa einem Bildpunkt.
     - Folge: Nah dran sind Grate etwas weicher als mit z14-Höhen; die Überblickskarte wirkt flacher als vorher.
 
+92. **Ruhigere Farben für Wanderwege und SAC-Stufen** (Rückmeldung Jan, 2026-12-13: Rot und Gelb stechen heraus,
+    Rot wirkt wie Gefahr). Reihenfolge der Schweizer Markierung bleibt, aber als Erdtöne statt Signalfarben:
+    - Routen und Planer (`src/map/overview.ts` `CAT_COLOR`, `src/ownroute/maplayer.ts` übernimmt sie): Wanderweg
+      Ocker `#b8862b`, Bergwanderweg Umbra `#8a5236`, Alpinwanderweg Schieferblau `#3f5f8c`, ungeprüft grau.
+    - Wegnetz der Karte (`src/map/tactical.ts` `TRAIL_COLOR`): hellere Töne derselben Familie
+      (`#b99545`, `#9c6a52`, `#5f7aa0`), damit die Routen darüber führen.
+    - SAC T1–T6 (`src/ui/labels.ts`, `src/styles/tokens.css`): Ocker, Bernstein, Umbra, Schieferblau, dunkles
+      Schieferblau, Aubergine.
+    - Kein reines Rot mehr auf der Karte für Wege; Rot bleibt Warnungen vorbehalten.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

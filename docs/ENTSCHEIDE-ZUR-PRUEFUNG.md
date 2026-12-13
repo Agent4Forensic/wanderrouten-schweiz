@@ -199,3 +199,6 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
     Überblick plastischer, aber nicht massstabsgetreu).
 80. **Zoom (Nr. 89):** **3D-Gelände nur bis Höhenstufe z12** (keine springenden Gipfel). Alternative: z13 (≈ 13 m,
     feinere Grate, aber ≈ 11'000 statt ≈ 2'800 Kacheln für die ganze Schweiz vorladen, ≈ 700 MB).
+81. **Farben (Nr. 92):** **Wanderwege in Erdtönen** (Ocker / Umbra / Schieferblau) statt Gelb / Rot / Blau. Alternative:
+    alle Wege in einer Farbe, Kategorie nur über Strichart (ruhiger, aber Strichart zeigt schon die Wegart, Nr. 85);
+    oder Originalfarben der Markierung (vertraut, aber laut und Rot wie Gefahr).
