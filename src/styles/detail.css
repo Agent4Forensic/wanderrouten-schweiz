@@ -419,6 +419,28 @@
   color: var(--c-text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* huts/restaurants in the map's categories (Nr. 111): symbol, Übernachten/Essen rows */
+.poi-sym {
+  display: inline-flex;
+  flex: none;
+}
+.poi-sym .hut-sym {
+  display: block;
+}
+.poi-facts {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0 var(--sp-2) var(--sp-1) calc(var(--sp-2) + 18px + var(--sp-2));
+}
+.poi-cross {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text);
+}
+.poi-cross[hidden] {
+  display: none;
+}
 /* opening hours of huts/restaurants (list, map popup, day plan) */
 .poi-hours {
   order: 3;
@@ -753,6 +775,82 @@
 }
 .profile-tip span {
   color: var(--c-text-muted);
+}
+.profile-tip .profile-tip-sub {
+  color: var(--c-text);
+  font-size: 11px;
+}
+/* ridge stretches (DECISIONS Nr. 99/111): faint tint behind the profile */
+.profile-chart {
+  --profile-ridge: rgba(70, 78, 110, 0.13);
+}
+.profile-ridge {
+  fill: var(--profile-ridge);
+}
+.profile-ridge-label {
+  fill: var(--c-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+/* bands "Weg" and "Steigung" under the x axis (Nr. 111) */
+.profile-band-label {
+  fill: var(--c-text-muted);
+  font-size: 9.5px;
+}
+.profile-band-loading {
+  fill: var(--c-border);
+  opacity: 0.5;
+}
+.profile-band-none {
+  fill: var(--c-border);
+  opacity: 0.35;
+}
+.profile-legend:empty {
+  display: none;
+}
+.profile-legend {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--c-text-muted);
+}
+.profile-legend p {
+  margin: 0;
+}
+.pl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+.pl-h {
+  font-weight: 600;
+  color: var(--c-text);
+}
+.pl-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.pl-item i {
+  display: inline-block;
+  width: 12px;
+  height: 7px;
+  border-radius: 1px;
+}
+.pl-ridge i {
+  height: 10px;
+  border: 1px solid rgba(70, 78, 110, 0.25);
+}
+.pl-sep {
+  flex-basis: 100%;
+  height: 0;
+}
+.pl-src {
+  font-size: 10.5px;
+  opacity: 0.85;
 }
 /* inside the detail view on small screens */
 .detail-profile-slot:empty {

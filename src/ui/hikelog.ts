@@ -18,6 +18,7 @@ import {
 } from "../logic/hikelog";
 import { closeOwnRoute, openOwnRoute } from "../ownroute/ui";
 import { loadOwnRoutes, onOwnRoutes } from "../state/ownroutes";
+import { storedFigures } from "../ownroute/plan";
 import { getState, setFilters, setState, subscribe, routeById } from "../state/store";
 import { escapeHtml, fmtKm, fmtM, MONTHS } from "./format";
 import { openHikeDialog } from "./hikelog-form";
@@ -49,7 +50,10 @@ type Metric = "count" | "km";
 
 /** Catalogue routes and own routes ("Meine Routen") – own routes looked up once per call. */
 function hikedFinder(): (id: string) => HikedRoute | undefined {
-  const own = new Map(loadOwnRoutes().map((r) => [r.id, ownAsHiked(r)]));
+  // figures of own routes from their stored walk with the current rule (Nr. 111)
+  const own = new Map(
+    loadOwnRoutes().map((r) => [r.id, ownAsHiked({ ...r, ...(storedFigures(r) ?? {}) })]),
+  );
   return (id) => routeById(id) ?? own.get(id);
 }
 

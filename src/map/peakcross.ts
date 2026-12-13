@@ -5,6 +5,8 @@ import { hiddenByRelief } from "./occlusion";
 import { prefersReducedMotion } from "./createMap";
 import { isLookingAround, lookingAt, type LookTarget } from "./lookaround";
 import { ownMode } from "../ownroute/mode";
+import { hasSummitCross } from "../data/summitcross";
+import { CROSS_TEXT } from "../logic/summitcross";
 import {
   cameraOf,
   CROSS_GROW_MS,
@@ -529,6 +531,14 @@ function summitPopup(map: MlMap, s: Summit): void {
   const src = document.createElement("span");
   src.className = "summit-src";
   src.textContent = "Name und Höhe: swisstopo";
+  // real cross recorded in OpenStreetMap (summit:cross=yes, DECISIONS Nr. 111)
+  const cross = document.createElement("span");
+  cross.className = "summit-src summit-cross";
+  cross.hidden = true;
+  void hasSummitCross(s.lon, s.lat, s.name).then((yes) => {
+    cross.textContent = yes ? CROSS_TEXT : "";
+    cross.hidden = !yes;
+  });
   const b = document.createElement("button");
   b.type = "button";
   b.className = "btn btn-primary";
@@ -546,7 +556,7 @@ function summitPopup(map: MlMap, s: Summit): void {
     "click",
     () => void import("../gipfelbuch/quickadd").then((m) => m.openQuickAdd(s, gb)),
   );
-  box.append(h, src, b, gb);
+  box.append(h, cross, src, b, gb);
   popup = new maplibregl.Popup({ maxWidth: "260px", offset: 10, className: "summit-popup" })
     .setLngLat([s.lon, s.lat])
     .setDOMContent(box)

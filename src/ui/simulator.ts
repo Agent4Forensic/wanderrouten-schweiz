@@ -19,6 +19,7 @@ import {
 } from "../logic/simulator";
 import { showToast } from "./toast";
 import { escapeHtml } from "./format";
+import { createMiniProfile, type MiniProfile } from "./simprofile";
 
 type MlMap = maplibregl.Map;
 
@@ -31,6 +32,8 @@ type MlMap = maplibregl.Map;
 let mapRef: MlMap | null = null;
 let hud: HTMLElement | null = null;
 let sim: SimSession | null = null;
+/** mini profile of a route's controls (Nr. 111) */
+const minis = new WeakMap<HTMLElement, MiniProfile>();
 /** where the focus goes back to when the simulator ends */
 let returnFocus: HTMLElement | null = null;
 
@@ -113,6 +116,12 @@ export function simulateRoute(route: SimRoute): void {
   if (!map) return;
   returnFocus = document.activeElement as HTMLElement | null;
   const box = makeHud("route", route.name);
+  // small profile with the position (the large one is hidden while walking, Nr. 111)
+  const mini = createMiniProfile(route.coords, route.rides ?? [], (f) => sim?.seek(f));
+  if (mini) {
+    box.querySelector(".sim-ctrls")?.after(mini.el);
+    minis.set(box, mini);
+  }
   const s = walkRoute(map, route, hooksFor(box));
   if (!s) {
     box.remove();
@@ -352,6 +361,7 @@ function updateHud(box: HTMLElement, i: SimInfo): void {
   const sel = box.querySelector<HTMLSelectElement>(".sim-speed");
   if (sel && document.activeElement !== sel && sel.value !== String(i.speed))
     sel.value = String(i.speed);
+  minis.get(box)?.set(i.progress, i.reversed);
   const range = box.querySelector<HTMLInputElement>(".sim-progress");
   if (range && !range.dataset.busy) {
     range.value = String(Math.round(i.progress * 1000));

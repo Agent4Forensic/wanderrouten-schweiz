@@ -2521,6 +2521,70 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
       höchster Punkt auf dem Profil, Betreiber-Hinweise); Vitest `berechnung.test.ts` (Formel, Rundung, Schreibweise,
       GPX-Reihenfolge nach XSD, Wegpunkte, Bahn-trkseg, Dateinamen), `gpx-real.test.ts` auf ±5 % verschärft.
 
+111. **Routenansicht vollständig: Grat, Weg- und Steigungsband, Pausen, Simulator-Profil, Unterwegs wie die Karte,
+     Parkplatz und Gipfelkreuz nur aus OSM** (Jan, 13.12.: „Ich möchte nur sehen, wo die Route ist, wie die Höhen und
+     so weiter. Alle Informationen zur Route.“)
+    - **Gratabschnitte im Höhenprofil** (`ridge.segments_km`, Nr. 99): leichte graublaue Tönung hinter dem Profil,
+      „Grat“ klein über dem längsten Stück, in der Legende und im Tooltip („auf dem Grat“), im Screenreader-Text
+      die Abschnitte. Hin und zurück: auf dem Rückweg gespiegelt. Nur Katalog (eigene Routen haben keinen Gratanteil).
+    - **Zwei Bänder unter dem Höhenprofil** (Katalog und Planer, auch gespeicherte eigene Routen), je 6 px, mit
+      Beschriftung links und einer Legende nur der vorkommenden Klassen:
+      - **Weg:** Punkte der Route etwa alle 25 m (höchstens 2'500) werden im Planer-Worker dem Wegnetz zugeordnet
+        (nächste Kante ≤ 20 m, die vorige Kante bleibt, solange sie ≤ 5 m entfernt ist – kein Springen zwischen
+        parallelen Wegen). Daraus Wegart/Belag des Graphen (Format 2: swissTLM3D `objektart`/`belagsart`, auf nicht
+        signalisierten Wegen OSM). Klassen: Pfad, Wegspur, Fahrweg/Naturstrasse, Hartbelag, Strasse (Belag
+        ungeprüft), Platz/Verbindung, dazu aus der Wege-Engine (Nr. 108, nur nicht signalisierte Kanten über 900 m)
+        **Fels/Geröll** bzw. **Gletscher/Firn**, wenn ≥ 50 % der Bodenbedeckung des Abschnitts – als „Schätzung“
+        beschriftet. Keine eigene T-Schätzung. Ohne Zuordnung: „ungeprüft“ (blass). Stücke unter 40 m (Kreuzung,
+        Brücke) nehmen den Wert des längeren Nachbarn.
+      - **Steigung:** Klasse je ≈ 100-m-Fenster aus dem Höhenprofil der Route selbst (dieselben Höhen wie die
+        Kennzahlen), Klassen wie im Planer (flach < 5 %, mässig 5–15 %, steil 15–25 %, sehr steil 25–40 %,
+        extrem ≥ 40 %), lila Rampe wie Karte/Planer. 50-m-Fenster flimmerten im kleinen Diagramm (geprüft).
+      - Tooltip und `aria-valuetext` nennen an der Position Höhe, km, Grat, Wegklasse, Steigung.
+      - Quellenzeile unter der Legende: „Grat: swisstopo-Höhenmodell · Weg: swissTLM3D (© swisstopo) und
+        OpenStreetMap[, Fels/Geröll/Gletscher: Schätzung aus der Bodenbedeckung] · Steigung je ≈ 100 m aus dem
+        Höhenprofil“.
+    - **Pausen im Tagesplan der eigenen Route** („Ganzer Tag mit Anreise“, vorher „Ohne Pausen gerechnet“):
+      Schalter „Pausen einplanen (Schätzung)“, Standard an, gespeichert (`wr.ownday.breaks.v1`). Regel = die des
+      Katalog-Tagesplaners (`planBreaks`, Nr. 63): ab 2½ h Mittag 45 min an Hütte/Restaurant nahe Halbzeit
+      (20–85 %), sonst 30 min Picknick; kurze Pausen 15 min. Orte: `data/huts.json` (dieselben wie auf der Karte)
+      ≤ 250 m vom Weg, ohne unbewartete Hütten und private. Die Pausen teilen die Gehstrecke („Zu Fuss bis …“),
+      jede Pause heisst „… (Schätzung): Ort“ mit km, Art und Abstand zum Weg; Kennzahl „Pausen … (Schätzung)“,
+      Hinweis mit der Regel. Gehzeit bleibt ohne Pausen.
+    - **Simulator:** kleines Höhenprofil (40 px) in der Simulator-Leiste unter den Knöpfen – das grosse Profil ist
+      beim Ablaufen ausgeblendet (Dock) bzw. auf dem Handy nicht sichtbar. Gegangenes Stück dunkler, Strich an der
+      Position, höchste/tiefste Höhe rechts, Klick springt dorthin. Nach „Richtung umkehren“ gespiegelt. Kein
+      zweites Bedienelement für Tastatur: Pfeiltasten und Schieber bleiben (das Profil ist `aria-hidden`).
+    - **„Unterwegs“ mit den Kategorien der Karte** (Nr. 103): Hütten und Restaurants der Route werden über die
+      OSM-ID dem Eintrag in `data/huts.json` zugeordnet und in „Übernachten und Essen“, „Nur Essen“,
+      „Unbewartet (Biwak, Schutzhütte)“ mit denselben Zeichen gruppiert, je mit den Zeilen „Übernachten“ und „Essen“
+      (✓/✕/? wie im Karten-Infofenster). Ohne Eintrag: Restaurant/Café → „Nur Essen“, Übernachten „ungeprüft“;
+      Hütte → „Hütte, Art ungeprüft“. Zuordnung über alle 998 Routen: Restaurants 10'466 Nur Essen, 786
+      Übernachten und Essen, 1'893 ohne Eintrag (> 150 m vom Wanderwegnetz, daher nicht in huts.json); Hütten
+      387 Übernachten und Essen, 85 unbewartet, 6 ohne Eintrag.
+    - **Parkplatz:** Gebühr und Kapazität nur aus OSM (`fee`, `capacity`), sonst „Gebühr ungeprüft“ (vorher im
+      Katalog „Gebühr unbekannt“, im Planer immer „Gebühr ungeprüft“). `fee=no/yes` als Wort, `blue_zone`,
+      `donation`, `interval/conditional` in Worten, andere Werte wörtlich („Gebühr laut OSM: Mo-Sa 07:00-19:00“);
+      Kapazität nur als ganze Zahl. Planer: `pipeline/targets.py` übernimmt `fee`/`capacity` (Cache
+      `parkings_…_v2`) in `access.json.gz` (Felder 9–10, nur wenn erfasst; ältere Clients lesen 8 Felder);
+      Parkplatz-Auswahl und Zeitplan zeigen sie.
+    - **Echte Gipfelkreuze:** OSM `natural=peak` + `summit:cross=yes` (222 im Auszug, 215 in `targets.json.gz`).
+      Im Gipfel-Infofenster (Klick auf einen Gipfelnamen) steht „Gipfelkreuz (OpenStreetMap)“, wenn ein Eintrag ≤ 150 m
+      (wie `CROSS_MATCH_M` der Pipeline) oder mit gleichem Namen ≤ 400 m liegt; ebenso bei den Gipfeln der
+      „Unterwegs“-Liste (24 von 991 Gipfel-POIs in 22 Routen). Kein Eintrag heisst „nicht erfasst“, nicht „kein
+      Kreuz“ – es steht dann nichts. Daten aus dem Planer-Worker (Datei wird für die Suche ohnehin geladen).
+    - **Reste aus Nr. 109:** Höhenprofil-Diagramm und Profil-Beschreibung mit `fmtInt` (Schweizer Apostroph).
+      Wegnetz-Kacheln mit der 20-m-Regel neu gebaut (`python -m pipeline.trailgraph`, siehe (e)). „Meine Routen“
+      zeigte die beim Speichern abgelegten Kennzahlen (vor Nr. 109 noch nach alter Regel): Liste, Detail und „Mein
+      Wanderjahr“ rechnen sie jetzt beim Anzeigen aus dem gespeicherten Weg neu (`storedFigures`, Höhen auf 0,1 m
+      gespeichert, also verlustfrei); die gespeicherten Werte selbst bleiben unverändert (kein stilles
+      Überschreiben von Nutzerdaten).
+    - Code: `src/logic/routeband.ts`, `src/ui/routeband.ts`, `src/logic/summitcross.ts`,
+      `src/data/summitcross.ts`, `src/ui/simprofile.ts` (+ `styles/simprofile.css`), Tests
+      `tests/routeansicht.test.ts`; Eingriffe in `ui/profile.ts`, `ui/detail.ts`, `ui/pois.ts`, `logic/huts.ts`,
+      `logic/travel.ts`, `ui/trip.ts`, `ownroute/{graph,worker,protocol,day,dayui,plan,ui}.ts`, `ui/hikelog.ts`,
+      `ui/simulator.ts` (10 Zeilen), `map/peakcross.ts` (Infofenster, 10 Zeilen), `pipeline/targets.py`.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

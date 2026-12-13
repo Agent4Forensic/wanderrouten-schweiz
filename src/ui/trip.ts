@@ -8,7 +8,7 @@ import {
   type Connection,
 } from "../logic/connections";
 import { loadDrive, parkWalkMinutes, type Drive } from "../logic/car";
-import { parkingFee, parkingNear, type ParkingNear } from "../logic/travel";
+import { parkingFacts, parkingNear, type ParkingNear } from "../logic/travel";
 import {
   BREAK_MIN,
   dayMinToQuery,
@@ -326,7 +326,7 @@ function ptStep(c: Connection, date: string, from: string, to: string, title: st
 
 const parkText = (pk: ParkingNear | null, where: "Start" | "Ziel") =>
   pk
-    ? `Parkplatz${pk.poi.name ? ` ${esc(pk.poi.name)}` : ""} (${parkingFee(pk.poi) ?? "Gebühr unbekannt"}, ${nf0.format(Math.max(10, Math.round(pk.distM / 10) * 10))} m vom ${where})`
+    ? `Parkplatz${pk.poi.name ? ` ${esc(pk.poi.name)}` : ""} (${esc(parkingFacts(pk.poi.tags.fee, pk.poi.tags.capacity))}, ${nf0.format(Math.max(10, Math.round(pk.distM / 10) * 10))} m vom ${where})`
     : `${where === "Start" ? "Startpunkt" : "Ziel"} (kein öffentlicher Parkplatz in OSM erfasst)`;
 
 /** Variant choice for point-to-point hikes, with the reasons for the recommendation. */

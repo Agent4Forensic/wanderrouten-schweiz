@@ -20,7 +20,14 @@ import {
   type GraphEdge,
 } from "./graphcodec";
 import { minutesPerKm } from "../logic/hikingtime";
-import { joinSegs, partPrefFactor, segmentsOfPart, type WayPrefs, type WaySeg } from "./ways";
+import {
+  joinSegs,
+  kindRuns,
+  partPrefFactor,
+  segmentsOfPart,
+  type WayPrefs,
+  type WaySeg,
+} from "./ways";
 import { metersPerDeg, type Coord3 } from "./stats";
 
 export interface SnapPoint {
@@ -91,6 +98,9 @@ export interface AccessPoint {
   /** distance stop → network, metres */
   dist: number;
   near: string;
+  /** car parks: OSM `fee` and `capacity` as tagged (missing = not tagged, Nr. 111) */
+  fee?: string;
+  capacity?: string;
 }
 
 export const ACCESS_TYPES = ["bahn", "bus", "bergbahn", "schiff", "parkplatz"] as const;
@@ -365,6 +375,117 @@ export class TrailGraph {
       comp: best.e.comp,
       attr: best.e.attr,
     };
+  }
+
+  /**
+   * Network edge under each point of a line (route band, DECISIONS Nr. 111): nearest edge within
+   * `maxM`, its id, the fraction along it (0 = node a) and the kind byte there; -1 = none. The
+   * previous point's edge is kept while it stays within `keepM` (no jumping between parallel
+   * ways). Loads the tiles along the line (at most `maxTiles`).
+   */
+  async along(
+    lon: ArrayLike<number>,
+    lat: ArrayLike<number>,
+    maxM: number,
+    keepM = Math.min(5, maxM),
+    maxTiles = 160,
+  ): Promise<{ edge: number[]; frac: number[]; kind: number[]; attr: number[] }> {
+    const n = Math.min(lon.length, lat.length);
+    const keys = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const { kx, ky } = metersPerDeg(lat[i]);
+      for (const [dx, dy] of [
+        [-1, -1],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+      ]) {
+        const [tx, ty] = tileOfQ(
+          Math.round((lon[i] + (dx * maxM) / kx) * QUANT),
+          Math.round((lat[i] + (dy * maxM) / ky) * QUANT),
+        );
+        keys.add(tileKey(tx, ty));
+      }
+    }
+    await Promise.all([...keys].slice(0, maxTiles).map((k) => this.ensureTile(k)));
+    const out = {
+      edge: [] as number[],
+      frac: [] as number[],
+      kind: [] as number[],
+      attr: [] as number[],
+    };
+    let prev: GraphEdge | null = null;
+    for (let i = 0; i < n; i++) {
+      let hit: { d2: number; e: GraphEdge; pos: number } | null = prev
+        ? this.onEdge(prev, lon[i], lat[i], keepM)
+        : null;
+      if (!hit) {
+        const [x0, y0] = tileOfQ(Math.round(lon[i] * QUANT), Math.round(lat[i] * QUANT));
+        let best: { d2: number; e: GraphEdge; pos: number } | null = null;
+        for (let x = x0 - 1; x <= x0 + 1; x++)
+          for (let y = y0 - 1; y <= y0 + 1; y++)
+            for (const id of this.tileEdges.get(tileKey(x, y)) ?? []) {
+              const e = this.edges.get(id)!;
+              const h = this.onEdge(e, lon[i], lat[i], maxM);
+              if (h && (!best || h.d2 < best.d2)) best = h;
+            }
+        hit = best;
+      }
+      if (!hit) {
+        prev = null;
+        out.edge.push(-1);
+        out.frac.push(0);
+        out.kind.push(-1);
+        out.attr.push(0);
+        continue;
+      }
+      prev = hit.e;
+      const L = this.totalOf(hit.e) || 1;
+      const f = Math.max(0, Math.min(1, hit.pos / L));
+      let kind = 0;
+      for (const r of kindRuns(hit.e))
+        if (f <= r.f1) {
+          kind = r.v;
+          break;
+        }
+      out.edge.push(hit.e.id);
+      out.frac.push(f);
+      out.kind.push(kind);
+      out.attr.push(hit.e.attr);
+    }
+    return out;
+  }
+
+  /** nearest point of edge `e` to (lon, lat) when within `maxM`: squared distance, metres along */
+  private onEdge(
+    e: GraphEdge,
+    lon: number,
+    lat: number,
+    maxM: number,
+  ): { d2: number; e: GraphEdge; pos: number } | null {
+    const { kx, ky } = metersPerDeg(lat);
+    const lim2 = maxM * maxM;
+    let best: { d2: number; i: number; t: number } | null = null;
+    for (let i = 0; i < e.lon.length - 1; i++) {
+      const ax = (e.lon[i] / QUANT - lon) * kx;
+      const ay = (e.lat[i] / QUANT - lat) * ky;
+      const bx = (e.lon[i + 1] / QUANT - lon) * kx;
+      const by = (e.lat[i + 1] / QUANT - lat) * ky;
+      // quick reject: both ends far on the same side
+      if ((ax > maxM && bx > maxM) || (ax < -maxM && bx < -maxM)) continue;
+      if ((ay > maxM && by > maxM) || (ay < -maxM && by < -maxM)) continue;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const L2 = dx * dx + dy * dy;
+      const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2));
+      const qx = ax + t * dx;
+      const qy = ay + t * dy;
+      const d2 = qx * qx + qy * qy;
+      if (d2 <= lim2 && (!best || d2 < best.d2)) best = { d2, i, t };
+    }
+    if (!best) return null;
+    const c = this.cumOf(e);
+    return { d2: best.d2, e, pos: c[best.i] + best.t * (c[best.i + 1] - c[best.i]) };
   }
 
   private penalty(e: GraphEdge, o: RouteOptions): number {

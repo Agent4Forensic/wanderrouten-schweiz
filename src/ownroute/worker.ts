@@ -15,6 +15,8 @@ let graph: TrailGraph | null = null;
 let ready: Promise<TrailGraph> | null = null;
 let accessReady: Promise<void> | null = null;
 let searchReady: Promise<SearchIndex> | null = null;
+/** OSM summit crosses of the targets file: [name, lon, lat, z] */
+let crossRows: [string, number, number, number | null][] = [];
 
 async function fetchBytes(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
@@ -51,10 +53,10 @@ function getGraph(): Promise<TrailGraph> {
 async function withAccess(g: TrailGraph): Promise<void> {
   if (!accessReady) {
     accessReady = fetchJsonGz<{
-      items: [string, number, number, number, number, number, number, string][];
+      items: [string, number, number, number, number, number, number, string, string?, string?][];
     }>(base + "access.json.gz").then((doc) => {
       const pts: AccessPoint[] = doc.items.map(
-        ([name, type, lon, lat, edge, frac, dist, near]) => ({
+        ([name, type, lon, lat, edge, frac, dist, near, fee, capacity]) => ({
           name,
           type,
           lon,
@@ -63,6 +65,9 @@ async function withAccess(g: TrailGraph): Promise<void> {
           frac,
           dist,
           near,
+          // car parks: OSM fee/capacity as tagged (Nr. 111); older files have neither
+          ...(fee ? { fee } : {}),
+          ...(capacity ? { capacity } : {}),
         }),
       );
       g.setAccess(pts);
@@ -74,9 +79,12 @@ async function withAccess(g: TrailGraph): Promise<void> {
 
 function getSearch(): Promise<SearchIndex> {
   if (!searchReady) {
-    searchReady = fetchJsonGz<{ items: TargetRow[] }>(base + "targets.json.gz").then((d) =>
-      buildIndex(d.items),
-    );
+    searchReady = fetchJsonGz<{ items: TargetRow[] }>(base + "targets.json.gz").then((d) => {
+      crossRows = d.items
+        .filter((r) => r[7] === 1)
+        .map((r) => [r[0], r[2], r[3], r[4] ?? null] as [string, number, number, number | null]);
+      return buildIndex(d.items);
+    });
     searchReady.catch(() => (searchReady = null));
   }
   return searchReady;
@@ -109,6 +117,14 @@ async function handle(req: WorkerRequest): Promise<unknown> {
         maxLenM: 20_000,
       });
       return chooseOptions(cands, g.access);
+    }
+    case "along": {
+      const g = await getGraph();
+      return g.along(req.lon, req.lat, req.maxM);
+    }
+    case "crosses": {
+      await getSearch();
+      return crossRows;
     }
     case "near": {
       const g = await getGraph();

@@ -212,13 +212,14 @@ def osm_summit_crosses() -> list[dict]:
 
 def osm_parkings() -> list[dict]:
     """Public car parks (amenity=parking, no private/customer access) from the OSM extract; ways as
-    the mean of their nodes. Cached per extract."""
+    the mean of their nodes, with the OSM ``fee`` and ``capacity`` as tagged (empty = not tagged,
+    DECISIONS Nr. 111). Cached per extract."""
     md5_file = PBF_FILE.with_suffix(PBF_FILE.suffix + ".md5")
     if not PBF_FILE.exists() or not md5_file.exists():
         _log("  OSM-Auszug fehlt: Parkplätze übersprungen")
         return []
     checksum = md5_file.read_text().split()[0]
-    path = OSM_DIR / f"parkings_{checksum[:12]}_v1.json.gz"
+    path = OSM_DIR / f"parkings_{checksum[:12]}_v2.json.gz"
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8") as f:
             return json.load(f)
@@ -243,7 +244,7 @@ def osm_parkings() -> list[dict]:
                 continue
             lon, lat = sum(c[0] for c in cs) / len(cs), sum(c[1] for c in cs) / len(cs)
         out.append({"name": o.tags.get("name") or "", "lon": round(lon, 6), "lat": round(lat, 6),
-                    "fee": o.tags.get("fee") or ""})
+                    "fee": o.tags.get("fee") or "", "capacity": o.tags.get("capacity") or ""})
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(out, f)
     _log(f"  OSM-Parkplätze (öffentlich): {len(out)}")
@@ -252,7 +253,8 @@ def osm_parkings() -> list[dict]:
 
 def build_access(seg_index, near_grid, near, access: list[dict], out_dir: Path) -> dict:
     """Access points snapped to the exported graph: [name, type, lon, lat, edge id, fraction,
-    distance m, near]. Only those within ``ACCESS_SNAP_M`` of the network."""
+    distance m, near] and, for car parks, [fee, capacity] as tagged in OSM ("" = not tagged).
+    Only those within ``ACCESS_SNAP_M`` of the network."""
     places_path = DATA / "places.json"
     if places_path.exists():
         places = [p for p in json.loads(places_path.read_text(encoding="utf-8"))
@@ -268,7 +270,8 @@ def build_access(seg_index, near_grid, near, access: list[dict], out_dir: Path) 
     parks = osm_parkings()
     if parks:
         xs, ys = _TO_LV95.transform([p["lon"] for p in parks], [p["lat"] for p in parks])
-        access += [{"name": p["name"], "type": "parkplatz", "x": x, "y": y, "src": "OSM"}
+        access += [{"name": p["name"], "type": "parkplatz", "x": x, "y": y, "src": "OSM",
+                    "fee": p.get("fee") or "", "capacity": p.get("capacity") or ""}
                    for p, x, y in zip(parks, xs, ys, strict=True)]
     items = []
     seen: set[tuple[str, str, int, int]] = set()
@@ -283,11 +286,15 @@ def build_access(seg_index, near_grid, near, access: list[dict], out_dir: Path) 
         seen.add(key)
         lon, lat = _TO_WGS.transform(a["x"], a["y"])
         nm = _nearest_name(near_grid, near, a["x"], a["y"], 2000.0, NEAR_MAX_M) or ""
-        items.append([a["name"], ACCESS_TYPES.index(a["type"]), round(lon, 5), round(lat, 5),
-                      e.qid, round(hit[4], 4), round(hit[0]), nm if nm != a["name"] else ""])
+        item = [a["name"], ACCESS_TYPES.index(a["type"]), round(lon, 5), round(lat, 5),
+                e.qid, round(hit[4], 4), round(hit[0]), nm if nm != a["name"] else ""]
+        if a["type"] == "parkplatz" and (a.get("fee") or a.get("capacity")):
+            item += [a.get("fee") or "", a.get("capacity") or ""]
+        items.append(item)
     items.sort(key=lambda it: (it[4], it[5]))
     doc = {"format": TARGETS_FORMAT, "types": ACCESS_TYPES,
-           "fields": ["name", "type", "lon", "lat", "edge", "frac", "network_m", "near"],
+           "fields": ["name", "type", "lon", "lat", "edge", "frac", "network_m", "near", "fee?",
+                      "capacity?"],
            "snap_max_m": ACCESS_SNAP_M, "items": items}
     raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     gz = gzip.compress(raw, compresslevel=9, mtime=0)

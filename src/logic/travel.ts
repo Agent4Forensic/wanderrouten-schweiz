@@ -56,10 +56,39 @@ export function parkingNear(
 
 /** "kostenlos" / "gebührenpflichtig" / null (unknown) from the OSM fee tag. */
 export function parkingFee(p: Poi): string | null {
-  const f = p.tags.fee;
+  return feeText(p.tags.fee);
+}
+
+/**
+ * Fee of a car park as tagged in OSM (DECISIONS Nr. 111): yes/no as words, a few common values in
+ * words, any other value verbatim ("laut OSM: Mo-Sa 07:00-19:00"); null = not tagged (ungeprüft).
+ */
+export function feeText(fee: string | null | undefined): string | null {
+  const f = (fee ?? "").trim();
+  if (!f) return null;
   if (f === "no") return "kostenlos";
   if (f === "yes") return "gebührenpflichtig";
-  return null;
+  if (f === "donation") return "freiwilliger Beitrag";
+  if (f === "blue_zone") return "Blaue Zone (Parkscheibe)";
+  if (f === "interval" || f === "conditional") return "zeitweise gebührenpflichtig (laut OSM)";
+  return `Gebühr laut OSM: ${f.slice(0, 80)}`;
+}
+
+/** "45 Plätze" when the OSM capacity is a whole number; null otherwise (not shown) */
+export function capacityText(cap: string | null | undefined): string | null {
+  const c = (cap ?? "").trim();
+  if (!/^\d{1,5}$/.test(c) || Number(c) <= 0) return null;
+  return `${Number(c)
+    .toLocaleString("de-CH")
+    .replace(/[\u2019]/g, "'")} ${Number(c) === 1 ? "Platz" : "Plätze"}`;
+}
+
+/** fee and capacity in one line, "Gebühr ungeprüft" when OSM has no fee */
+export function parkingFacts(
+  fee: string | null | undefined,
+  cap: string | null | undefined,
+): string {
+  return [feeText(fee) ?? "Gebühr ungeprüft", capacityText(cap)].filter(Boolean).join(", ");
 }
 
 /**

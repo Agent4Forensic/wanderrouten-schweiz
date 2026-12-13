@@ -566,3 +566,14 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    OSM-Auszug) gelten alle Werte nur für den Schweizer Teil. Liste unten (e).
 226. **Berechnungen (Nr. 109):** GPX: Stationen nur an Start/Ziel, Hütten alle (benannt). Waypoint-Symbole Garmin-Namen („Lodge“, „Ground
    Transportation“, „Flag, Green/Red“, „Summit“).
+227. **Routenansicht (Nr. 111):** **Steigungsband je ≈ 100 m statt 50 m** (wie die Planer-Liste „Steigung je 50 m“): 50 m flimmerte im kleinen
+  Diagramm stark. Wenn feiner gewünscht: `GRADE_WIN_M` in `src/ui/profile.ts`.
+228. **Routenansicht (Nr. 111):** **Pausen standardmässig an** (Schalter „Pausen einplanen (Schätzung)“). Im Katalog-Tagesplaner sind Pausen
+  ohnehin immer drin; so sind beide gleich. Ausschalten wird gespeichert.
+229. **Routenansicht (Nr. 111):** **Fels/Geröll/Gletscher im Weg-Band** nur ab 50 % Anteil und nur dort, wo die Wege-Engine rechnet (nicht
+  signalisierte Wege über 900 m). Auf signalisierten Bergwegen über Fels steht deshalb „Pfad“.
+230. **Routenansicht (Nr. 111):** **Gespeicherte eigene Routen**: Kennzahlen werden beim Anzeigen neu gerechnet, die gespeicherte Datei bleibt
+  wie sie ist (Export enthält weiter die alten Zahlen, bis die Route neu gespeichert wird).
+231. **Routenansicht (Nr. 111):** **Gipfelkreuz**: Ohne OSM-Eintrag steht nichts (nicht „kein Kreuz“). Nur 222 Kreuze in OSM Schweiz erfasst.
+232. **Routenansicht (Nr. 111):** **Mini-Profil im Simulator** unter den Knöpfen (40 px). Alternative wäre das grosse Profil-Dock halb
+  durchsichtig einzublenden – verworfen, verdeckt zu viel von der Augenhöhen-Sicht.

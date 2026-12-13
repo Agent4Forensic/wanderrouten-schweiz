@@ -9,6 +9,10 @@ export type WorkerRequest = { id: number } & (
   | { type: "route"; from: SnapPoint; to: SnapPoint; opts: RouteOptions }
   | { type: "options"; target: SnapPoint; dir: "up" | "down"; opts: RouteOptions }
   | { type: "near"; lon: number; lat: number; radiusM: number; types: number[]; limit?: number }
+  /** network edge under each point of a line (route band under the profile, Nr. 111) */
+  | { type: "along"; lon: number[]; lat: number[]; maxM: number }
+  /** OSM summit crosses of the targets file (Gipfel-Infofenster, Nr. 111) */
+  | { type: "crosses" }
 );
 
 export interface WorkerResponse {
@@ -29,4 +33,8 @@ export interface ResultTypes {
   options: WayOption[];
   /** access points (stops, car parks …) with the straight-line distance to the query point */
   near: (AccessPoint & { airM: number })[];
+  /** per point: edge id (-1 = none), fraction along it, kind byte (-1 = none), attribute byte */
+  along: { edge: number[]; frac: number[]; kind: number[]; attr: number[] };
+  /** [name, lon, lat, height m or null] of every summit with `summit:cross=yes` */
+  crosses: [string, number, number, number | null][];
 }

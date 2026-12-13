@@ -836,6 +836,13 @@
 .own-day-date-in {
   width: auto;
 }
+.own-day-breaks {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0;
+  font-size: var(--fs-sm);
+}
 .trip-tl .is-ride::after {
   border-color: #0e7490;
   background: #0e7490;

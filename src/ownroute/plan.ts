@@ -6,7 +6,7 @@
  * Bahn), totals and the stored format (with migration of routes saved before Nr. 93).
  */
 import type { SnapPoint } from "./graph";
-import { distM } from "./stats";
+import { distM, figuresOf, profileOf, type Coord3 } from "./stats";
 import type { Ride } from "./rides";
 
 export interface PlanPoint {
@@ -513,4 +513,24 @@ export function walkRanges(r: { walked: unknown[]; legs?: StoredLeg[] }): [numbe
     .map((l) => [l.from, l.to] as [number, number])
     .filter(([a, b]) => a >= 0 && b < r.walked.length && b > a);
   return ranges.length ? ranges : r.walked.length ? [[0, r.walked.length - 1]] : [];
+}
+
+/**
+ * Figures of a saved route computed again from its stored walk (DECISIONS Nr. 111): routes saved
+ * before Nr. 109 carry figures of the old rule (smoothed heights, 5-m threshold); the walk itself
+ * ([lon, lat, z], heights to 0.1 m) is unchanged, so the current rule gives the current figures.
+ * Same sum over the walking sections as while planning; null without a walk.
+ */
+export function storedFigures(r: {
+  walked: Coord3[] | [number, number, number][];
+  legs?: StoredLeg[];
+}): WalkFigures | null {
+  const ranges = walkRanges(r);
+  if (!ranges.length) return null;
+  return sumFigures(
+    ranges.map(([a, b]) => {
+      const f = figuresOf(profileOf(r.walked.slice(a, b + 1) as Coord3[]));
+      return { km: f.km, minutes: f.minutes, up: f.up, down: f.down, high: f.high };
+    }),
+  );
 }

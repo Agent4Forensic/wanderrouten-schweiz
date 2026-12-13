@@ -40,11 +40,22 @@ import { showToast } from "./toast";
 import { appStars, ICON } from "./icons";
 import { tierBadge } from "./list";
 import { mapGeoAdminUrl } from "../logic/geo";
-import { parkingFee, parkingNear, travelLinks, type TravelLink } from "../logic/travel";
+import {
+  capacityText,
+  parkingFee,
+  parkingNear,
+  travelLinks,
+  type TravelLink,
+} from "../logic/travel";
 import { fillPlanner, plannerHtml } from "./planner";
 import { hikeQuickHtml, syncHikeQuick, wireHikeQuick } from "./hikelog-form";
 import { mountHomeDetail } from "./home";
 import { simulateCatalogRoute } from "./simulator";
+import { loadWayBand } from "./routeband";
+import { loadHuts } from "../map/huts";
+import type { HutRec } from "../logic/huts";
+import { loadCrosses } from "../data/summitcross";
+import { crossAt, CROSS_TEXT } from "../logic/summitcross";
 
 /* inline icons (decorative, aria-hidden) */
 const ic = (d: string, extra = "") =>
@@ -70,7 +81,6 @@ const I = {
   ),
 };
 
-const nfM = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const MOBILE = "(max-width: 800px)";
 
 function headerHtml(r: Route): string {
@@ -276,12 +286,14 @@ function travelHtml(r: Route, pois: Poi[] | null = null): string {
     if (!pois) return "";
     if (!p)
       return `<div><dt>${label}</dt><dd><span class="muted">kein öffentlicher Parkplatz in OpenStreetMap erfasst (bis 400 m)</span></dd></div>`;
+    // fee and capacity only as tagged in OSM, else "Gebühr ungeprüft" (Nr. 111)
     const fee = parkingFee(p.poi);
+    const cap = capacityText(p.poi.tags.capacity);
     const extra = [
       p.poi.name ? escapeHtml(p.poi.name) : null,
       `${nf.format(Math.max(10, Math.round(p.distM / 10) * 10))} m entfernt`,
-      fee ?? "Gebühr unbekannt",
-      p.poi.tags.capacity ? `${escapeHtml(p.poi.tags.capacity)} Plätze` : null,
+      escapeHtml(fee ?? "Gebühr ungeprüft"),
+      cap,
       p.poi.tags.park_ride && p.poi.tags.park_ride !== "no" ? "Park+Rail" : null,
     ].filter(Boolean);
     const osm = safeUrl(p.poi.osm);
@@ -442,6 +454,13 @@ export function mountDetail(
       p !== one
         ? ([one.lon[one.lon.length - 1], one.lat[one.lat.length - 1]] as [number, number])
         : t.properties.display?.turnaround;
+    // ridge stretches (km of the stored profile); there and back: mirrored on the way back
+    const oneKm = one.d[one.d.length - 1] / 1000;
+    const segs = r.ridge?.segments_km ?? [];
+    const ridge =
+      p !== one
+        ? [...segs, ...segs.map(([a, b]) => [2 * oneKm - b, 2 * oneKm - a] as [number, number])]
+        : segs;
     chart = createProfileChart(
       p,
       t.properties.pois,
@@ -452,15 +471,25 @@ export function mountDetail(
         ? { km: one.d[one.d.length - 1] / 1000, z: one.z[one.z.length - 1], kind: "turnaround" }
         : profileSplit(p, turn),
       r.id,
+      { ridge, bands: true },
     );
     cardHost.replaceChildren(chart.el);
+    // "Weg" band: the route matched to the network (worker), filled in when ready
+    const mine = chart;
+    loadWayBand(p)
+      .then((b) => {
+        if (chart === mine) mine.setWayBand(b);
+      })
+      .catch(() => {
+        if (chart === mine) mine.setWayBand(null);
+      });
     const lenKm = p.d[p.d.length - 1] / 1000;
     card.querySelector(".profile-sum")!.textContent =
       `${r.name} · ${fmtKm(lenKm)}${p !== one ? " (hin und zurück)" : ""}`;
     let hi = -Infinity;
     for (const z of p.z) hi = Math.max(hi, z);
     card.querySelector(".profile-desc")!.textContent =
-      `Höhenprofil über ${fmtKm(lenKm)}: Start auf ${nfM.format(p.z[0])} m, Ziel auf ${nfM.format(p.z[p.z.length - 1])} m, höchster Punkt ${nfM.format(hi)} m ü. M.`;
+      `Höhenprofil über ${fmtKm(lenKm)}: Start auf ${fmtInt(p.z[0])} m, Ziel auf ${fmtInt(p.z[p.z.length - 1])} m, höchster Punkt ${fmtInt(hi)} m ü. M.${ridge.length ? ` Gratabschnitte: ${ridge.map(([a, b]) => `km ${fmtKm(a).replace(" km", "")} bis ${fmtKm(b)}`).join(", ")}.` : ""}`;
     syncDockOpen();
     placeProfile();
   }
@@ -529,17 +558,22 @@ export function mountDetail(
               }),
             );
           });
-          const slot = detailEl.querySelector(".detail-pois-slot");
-          slot?.replaceWith(
-            renderPoiSection(
-              t.properties.pois ?? [],
+          // "Unterwegs" with the map's categories (huts.json, loaded with the map anyway);
+          // without it the route's own kinds
+          void hutsById().then((huts) => {
+            if (my !== token) return;
+            const sec = renderPoiSection(
+              pois,
               {
                 onHighlight: highlightPoi,
                 onShow: showPoi,
               },
               t.properties.osm_extract?.timestamp ?? null,
-            ),
-          );
+              huts,
+            );
+            detailEl.querySelector(".detail-pois-slot")?.replaceWith(sec);
+            markCrosses(sec, pois);
+          });
         })
         .catch(() => {
           if (my !== token) return;
@@ -699,6 +733,26 @@ export function mountDetail(
 
   const initial = getState().selectedId;
   if (initial) open(initial);
+}
+
+let hutsMap: Promise<ReadonlyMap<string, HutRec> | null> | null = null;
+/** data/huts.json by id (same file as the map symbols), null if it cannot be read */
+function hutsById(): Promise<ReadonlyMap<string, HutRec> | null> {
+  hutsMap ??= loadHuts().then((d) => (d ? new Map(d.huts.map((h) => [h.id, h])) : null));
+  return hutsMap;
+}
+
+/** summits of the list with a cross in OSM (`summit:cross=yes`): "Gipfelkreuz (OpenStreetMap)" */
+function markCrosses(sec: HTMLElement, pois: Poi[]): void {
+  if (!sec.querySelector("[data-cross]")) return;
+  void loadCrosses().then((rows) => {
+    for (const el of sec.querySelectorAll<HTMLElement>("[data-cross]")) {
+      const p = pois[Number(el.dataset.cross)];
+      if (!p || !crossAt(rows, p.lon, p.lat, p.name)) continue;
+      el.textContent = CROSS_TEXT;
+      el.hidden = false;
+    }
+  });
 }
 
 /** "Jetzt (Dezember): ausserhalb der geschätzten Saison" – checked automatically against today. */

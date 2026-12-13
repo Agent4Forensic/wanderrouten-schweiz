@@ -83,6 +83,7 @@ import {
   variantPlans,
   walkOnly,
   walkRanges,
+  storedFigures,
   VARIANT_LABEL,
   VARIANT_NEAR_M,
   type EndMode,
@@ -134,6 +135,7 @@ import {
 } from "../state/ownroutes";
 import { getState, setState, subscribe } from "../state/store";
 import { createProfileChart, interpolateAt, type ProfileChart } from "../ui/profile";
+import { loadWayBand } from "../ui/routeband";
 import { cumulativeMinutes } from "../logic/hikingtime";
 import { downloadText } from "../logic/gpx";
 import { escapeHtml, fmtDuration, fmtKm, fmtM } from "../ui/format";
@@ -369,7 +371,9 @@ function savedFigs(r: OwnRoute): string {
         ? " · hin und zurück"
         : "";
   const lifts = r.legs?.filter((l) => l.mode === "lift").length ?? 0;
-  return `${fmtKm(r.km)} · ${fmtDuration(r.minutes / 60)} · ↑ ${fmtM(r.up)}${end}${lifts ? ` · ${lifts === 1 ? "1 Bahn" : `${lifts} Bahnen`}` : ""}${hikeCount(r.id) ? ` · ${timesWalked(hikeCount(r.id))}` : ""}`;
+  // figures from the stored walk with the current rule (Nr. 109/111), not the stored ones
+  const f = storedFigures(r) ?? r;
+  return `${fmtKm(f.km)} · ${fmtDuration(f.minutes / 60)} · ↑ ${fmtM(f.up)}${end}${lifts ? ` · ${lifts === 1 ? "1 Bahn" : `${lifts} Bahnen`}` : ""}${hikeCount(r.id) ? ` · ${timesWalked(hikeCount(r.id))}` : ""}`;
 }
 
 function renderEntry(): void {
@@ -1873,8 +1877,19 @@ function mountChart(
       setCursor(p ? [p.lon, p.lat] : null);
     },
     split,
+    null,
+    { bands: true },
   );
   host.append(chart.el);
+  // "Weg" band under the profile (DECISIONS Nr. 111): the walk matched to the network
+  const mine = chart;
+  loadWayBand(prof)
+    .then((b) => {
+      if (chart === mine) mine.setWayBand(b);
+    })
+    .catch(() => {
+      if (chart === mine) mine.setWayBand(null);
+    });
 }
 
 function storedView(r: OwnRoute): string {
@@ -1898,7 +1913,7 @@ function storedView(r: OwnRoute): string {
     <ol class="own-stored-pts">${pts.map((p, i) => `<li><span class="own-pin own-pin-${i === 0 ? "start" : i === pts.length - 1 && !endTxt ? "end" : "via"} own-row-pin" aria-hidden="true">${String.fromCharCode(65 + i)}</span> ${esc(p.name)}</li>`).join("")}</ol>
     ${endTxt ? `<p class="own-small">${endTxt}</p>` : ""}
     ${figuresHtml(
-      { km: r.km, minutes: r.minutes, up: r.up, down: r.down, high: r.high },
+      storedFigures(r) ?? { km: r.km, minutes: r.minutes, up: r.up, down: r.down, high: r.high },
       steepestOf(profs),
       { ...r.catKm, nicht_signalisiert: r.catKm.nicht_signalisiert ?? 0 },
       false,
@@ -2055,6 +2070,7 @@ function planDayContext(w: Walk): DayContext | null {
     end: { name: end.name, lon: end.lon, lat: end.lat },
     parts,
     net,
+    profile: joinProfiles(w.profiles),
   };
 }
 
@@ -2097,6 +2113,7 @@ function storedDayContext(r: OwnRoute): DayContext | null {
     end: { name: endP.name, lon: endP.lon, lat: endP.lat },
     parts,
     net,
+    profile: joinProfiles(ranges.map(([a, b]) => profileOf(r.walked.slice(a, b + 1)))),
   };
 }
 

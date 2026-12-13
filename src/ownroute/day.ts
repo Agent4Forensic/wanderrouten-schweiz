@@ -17,6 +17,7 @@ import type { Drive } from "../logic/car";
 import { fmtMinutes, firstRide } from "../logic/connections";
 import { walkBasis, walkMeta, type StopWalk } from "../logic/access";
 import {
+  BREAK_MIN,
   dayMinToQuery,
   hmToMin,
   isoToDayMin,
@@ -27,6 +28,7 @@ import {
 } from "../logic/trip";
 import { parseOpeningHours, spansOn, spansText, stateDuring } from "../logic/openinghours";
 import { distM } from "./stats";
+import { parkingFacts } from "../logic/travel";
 import type { Ride } from "./rides";
 
 export type Ll = { lon: number; lat: number };
@@ -66,8 +68,26 @@ export interface DayInput {
   start: Place;
   end: Place;
   parts: DayPart[];
-  /** car park chosen for the car (public car park, OSM), null = none known */
-  park: Place | null;
+  /**
+   * break suggestions (estimate, rule of thumb of the catalogue day planner, logic/trip.ts
+   * `planBreaks`): walking minutes from the start of the walk, length, km and place; empty or
+   * missing = without breaks
+   */
+  breaks?: DayBreak[];
+  /** car park chosen for the car (public car park, OSM; fee/capacity as tagged), null = none known */
+  park: (Place & { fee?: string; capacity?: string }) | null;
+}
+
+export interface DayBreak {
+  /** walking minutes from the start of the walk (rides do not count) */
+  walkMin: number;
+  minutes: number;
+  /** km of walking from the start */
+  km: number;
+  title: string;
+  /** where the walk before the break ends ("Berghaus X", "ungefähr Halbzeit") */
+  place: string;
+  lines: string[];
 }
 
 export interface DayStep {
@@ -93,6 +113,8 @@ export interface DayResult {
   waitMin: number;
   /** rides whose time is not in the plan (no timetable, no OSM time) */
   ridesUnknown: number;
+  /** minutes of the planned breaks (0 = without breaks) */
+  breakMin: number;
   attrib: ("pt" | "car")[];
 }
 
@@ -214,7 +236,7 @@ export async function planDay(inp: DayInput, sv: DayServices): Promise<DayResult
           cls: "is-travel",
           title: `Losfahren ab ${origin.name}`,
           lines: [
-            `Auto bis ${inp.park ? `Parkplatz ${inp.park.name}` : inp.start.name}${inp.park ? " (öffentlich laut OpenStreetMap, Gebühr ungeprüft)" : ""}`,
+            `Auto bis ${inp.park ? `Parkplatz ${inp.park.name}` : inp.start.name}${inp.park ? ` (öffentlich laut OpenStreetMap, ${parkingFacts(inp.park.fee, inp.park.capacity)})` : ""}`,
             driveText(d),
           ],
         });
@@ -266,19 +288,52 @@ export async function planDay(inp: DayInput, sv: DayServices): Promise<DayResult
   let rideMin = 0;
   let waitMin = 0;
   let ridesUnknown = 0;
+  let breakMin = 0;
+  let walkKm = 0;
+  const breaks = [...(inp.breaks ?? [])].sort((a, b) => a.walkMin - b.walkMin);
   for (const p of inp.parts) {
     if (p.kind === "walk") {
       const m = Math.round(p.minutes);
+      // breaks inside this walk split it: walk to the break, the break, walk on
+      let doneMin = 0;
+      let doneKm = 0;
+      for (const b of breaks) {
+        const off = Math.round(b.walkMin) - walkMin;
+        if (off <= doneMin || off >= m) continue;
+        const km = Math.max(0, Math.min(p.km, b.km - walkKm));
+        steps.push({
+          at: t,
+          until: t + off - doneMin,
+          leg: "hike",
+          cls: "is-walk",
+          title: `Zu Fuss bis ${b.place}`,
+          lines: [`${fmtMinutes(off - doneMin)} · ${nf1.format(Math.max(0, km - doneKm))} km`],
+        });
+        t += off - doneMin;
+        steps.push({
+          at: t,
+          until: t + b.minutes,
+          leg: "hike",
+          cls: "is-break",
+          title: b.title,
+          lines: [`${minToHm(t)}–${minToHm(t + b.minutes)} · ${b.minutes} min`, ...b.lines],
+        });
+        t += b.minutes;
+        breakMin += b.minutes;
+        doneMin = off;
+        doneKm = km;
+      }
       steps.push({
         at: t,
-        until: t + m,
+        until: t + m - doneMin,
         leg: "hike",
         cls: "is-walk",
         title: `Zu Fuss bis ${p.to}`,
-        lines: [`${fmtMinutes(m)} · ${nf1.format(p.km)} km`],
+        lines: [`${fmtMinutes(m - doneMin)} · ${nf1.format(Math.max(0, p.km - doneKm))} km`],
       });
-      t += m;
+      t += m - doneMin;
       walkMin += m;
+      walkKm += p.km;
       continue;
     }
     const r = p.ride;
@@ -448,7 +503,11 @@ export async function planDay(inp: DayInput, sv: DayServices): Promise<DayResult
     notes.push(
       `${ridesUnknown === 1 ? "Eine Bahnfahrt hat" : `${ridesUnknown} Bahnfahrten haben`} keine erfasste Fahrzeit – der Zeitplan ist dort zu knapp.`,
     );
-  notes.push("Ohne Pausen gerechnet; Gehzeit nach Schweizer Formel.");
+  notes.push(
+    breakMin
+      ? `Pausen sind eine Schätzung nach der Faustregel des Tagesplaners (ab 2½ h Gehzeit Mittag ${BREAK_MIN.lunch} min an einer Hütte oder einem Restaurant nahe Halbzeit, sonst ${BREAK_MIN.picnic} min Picknick; kurze Pausen ${BREAK_MIN.short} min; Orte aus OpenStreetMap). Gehzeit nach Schweizer Formel ohne Pausen.`
+      : "Ohne Pausen gerechnet; Gehzeit nach Schweizer Formel.",
+  );
   return {
     steps,
     notes,
@@ -460,6 +519,7 @@ export async function planDay(inp: DayInput, sv: DayServices): Promise<DayResult
     rideMin,
     waitMin,
     ridesUnknown,
+    breakMin,
     attrib: [...attrib],
   };
 }

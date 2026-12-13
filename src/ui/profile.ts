@@ -1,5 +1,18 @@
 import type { Poi, Profile } from "../types";
-import { escapeHtml } from "./format";
+import { escapeHtml, fmtInt } from "./format";
+import {
+  GRADE_COLOR,
+  WAYBAND_COLOR,
+  WAYBAND_LABEL,
+  gradeBand,
+  gradeText,
+  kmPerValue,
+  onRidge,
+  runAt,
+  type BandRun,
+} from "../logic/routeband";
+import { GRADE_LABEL } from "../ownroute/ways";
+import type { WayBand } from "./routeband";
 import { POI_COLOR } from "./pois";
 import { POI_LABEL } from "./labels";
 import { levelColor, onWxBand, type BandSeg } from "./wxband";
@@ -110,8 +123,9 @@ export function sampleIndices(n: number, max: number): number[] {
 /* ------------------------------------------------------------------ */
 
 const nfKm = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const nfM = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const nfTick = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
+/** heights in Swiss style ("1'234", DECISIONS Nr. 109) */
+const fmtH = (m: number): string => fmtInt(m);
 
 /** POI kinds marked along the x axis (orientation: where can I stop?). */
 const TICK_KINDS = new Set<Poi["kind"]>(["hut", "food", "station"]);
@@ -119,10 +133,24 @@ const TICK_KINDS = new Set<Poi["kind"]>(["hut", "food", "station"]);
 const SVG_NS = "http://www.w3.org/2000/svg";
 const M = { top: 10, right: 14, bottom: 26, left: 50 };
 const HEIGHT = 150;
+/** extra height for the two bands under the x axis ("Weg", "Steigung") */
+const BANDS_H = 24;
+const BAND_ROW = 6;
+/** gradient band: class of each ≈ 100-m window (50 m flickers on a small chart) */
+export const GRADE_WIN_M = 100;
 
 export interface ProfileChart {
   el: HTMLElement;
+  /** "Weg" band (kind of way / ground): runs, `null` = not available, "loading" = on its way */
+  setWayBand(b: WayBand | null | "loading"): void;
   destroy(): void;
+}
+
+export interface ProfileOptions {
+  /** ridge stretches [from, to] km of this profile (pipeline/ridge.py, DECISIONS Nr. 99) */
+  ridge?: [number, number][] | null;
+  /** bands "Weg" and "Steigung" under the chart (DECISIONS Nr. 111) */
+  bands?: boolean;
 }
 
 /**
@@ -212,8 +240,15 @@ export function createProfileChart(
   split: ProfileSplit | null = null,
   /** route id: draw the weather band of the day planner for this route (ui/wxband.ts) */
   bandKey: string | null = null,
+  opts: ProfileOptions = {},
 ): ProfileChart {
   const { d, z } = profile;
+  const ridge = (opts.ridge ?? []).filter(([a, b]) => b > a);
+  const bands = !!opts.bands;
+  const H = HEIGHT + (bands ? BANDS_H : 0);
+  const MB = M.bottom + (bands ? BANDS_H : 0);
+  const gradeRuns: BandRun[] = bands ? gradeBand(d, z, GRADE_WIN_M) : [];
+  let wayBand: WayBand | null | "loading" = bands ? "loading" : null;
   const totalM = d[d.length - 1] ?? 0;
   const totalKm = totalM / 1000;
   let zMin = Infinity;
@@ -236,13 +271,13 @@ export function createProfileChart(
   el.setAttribute("aria-valuenow", "0");
   el.setAttribute(
     "aria-valuetext",
-    `Start, ${nfM.format(z[0] ?? 0)} m ü. M. Pfeiltasten bewegen die Position.`,
+    `Start, ${fmtH(z[0] ?? 0)} m ü. M. Pfeiltasten bewegen die Position.`,
   );
 
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "profile-svg");
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("height", String(HEIGHT));
+  svg.setAttribute("height", String(H));
   const plot = document.createElementNS(SVG_NS, "g");
   const cursor = document.createElementNS(SVG_NS, "g");
   cursor.setAttribute("class", "profile-cursor");
@@ -255,22 +290,38 @@ export function createProfileChart(
   tip.className = "profile-tip";
   tip.hidden = true;
   tip.setAttribute("aria-hidden", "true");
-  el.append(svg, tip);
+  const legend = document.createElement("div");
+  legend.className = "profile-legend";
+  el.append(svg, tip, legend);
 
   let width = 0;
   let curKm: number | null = null;
   let wxSegs: BandSeg[] = [];
   const xOf = (km: number) =>
     M.left + (totalKm > 0 ? (km / totalKm) * (width - M.left - M.right) : 0);
-  const yOf = (m: number) =>
-    M.top + (1 - (m - yDom.lo) / (yDom.hi - yDom.lo)) * (HEIGHT - M.top - M.bottom);
+  const yOf = (m: number) => M.top + (1 - (m - yDom.lo) / (yDom.hi - yDom.lo)) * (H - M.top - MB);
+
+  /** coloured rectangles of runs in one band row */
+  const bandRow = (
+    runs: BandRun[],
+    y: number,
+    color: (v: number) => string,
+    title: (r: BandRun) => string,
+  ): string =>
+    runs
+      .map((r) => {
+        const x0 = xOf(Math.max(0, r.from));
+        const x1 = xOf(Math.min(totalKm, r.to));
+        return `<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0.6, x1 - x0).toFixed(1)}" height="${BAND_ROW}" fill="${color(r.v)}"><title>${escapeHtml(title(r))}</title></rect>`;
+      })
+      .join("");
 
   function render(): void {
     if (width < M.left + M.right + 20) return;
     svg.setAttribute("width", String(width));
-    svg.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
+    svg.setAttribute("viewBox", `0 0 ${width} ${H}`);
     const plotW = width - M.left - M.right;
-    const base = HEIGHT - M.bottom;
+    const base = H - MB;
     const idx = sampleIndices(d.length, Math.max(2, Math.round(plotW * 1.5)));
     // way there (accent) and, after the split point, the way on/back (second colour)
     const cut = split ? split.km * 1000 : Infinity;
@@ -290,7 +341,7 @@ export function createProfileChart(
     if (split) {
       const what =
         split.kind === "turnaround" ? "Umkehrpunkt" : split.kind === "via" ? "B" : "Höchster Punkt";
-      const label = `${what} · ${nfM.format(split.z)} m`;
+      const label = `${what} · ${fmtH(split.z)} m`;
       const right = xOf(split.km) > width - M.right - 120;
       splitMark =
         `<line class="profile-split" x1="${xCut}" x2="${xCut}" y1="${M.top}" y2="${base}"/>` +
@@ -306,7 +357,7 @@ export function createProfileChart(
       if (k > 0)
         grid += `<line class="profile-grid" x1="${M.left}" x2="${width - M.right}" y1="${y}" y2="${y}"/>`;
       // lowest tick sits on the x axis: lift its label so it does not collide with the km labels
-      grid += `<text class="profile-label" x="${M.left - 6}" y="${y}" dy="${k === 0 ? "-0.2em" : "0.32em"}" text-anchor="end">${nfM.format(t)}${unit}</text>`;
+      grid += `<text class="profile-label" x="${M.left - 6}" y="${y}" dy="${k === 0 ? "-0.2em" : "0.32em"}" text-anchor="end">${fmtH(t)}${unit}</text>`;
     }
     for (const [k, t] of xTicks.entries()) {
       const x = xOf(t).toFixed(1);
@@ -331,8 +382,41 @@ export function createProfileChart(
       }
       wx += `</g>`;
     }
+    // ridge stretches: a faint tint behind the profile, "Grat" over the longest one
+    let ridgeSvg = "";
+    if (ridge.length) {
+      let longest = ridge[0];
+      for (const r of ridge) {
+        const x0 = xOf(Math.max(0, r[0]));
+        const x1 = xOf(Math.min(totalKm, r[1]));
+        if (r[1] - r[0] > longest[1] - longest[0]) longest = r;
+        ridgeSvg += `<rect class="profile-ridge" x="${x0.toFixed(1)}" y="${M.top}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${(base - M.top).toFixed(1)}"><title>Grat km ${nfKm.format(r[0])}–${nfKm.format(r[1])}</title></rect>`;
+      }
+      const lx0 = xOf(longest[0]);
+      if (xOf(longest[1]) - lx0 >= 26)
+        ridgeSvg += `<text class="profile-ridge-label" x="${(lx0 + 3).toFixed(1)}" y="${M.top + 9}">Grat</text>`;
+    }
+    // bands under the x axis: kind of way / ground, gradient class
+    let bandSvg = "";
+    if (bands) {
+      const yW = base + 22;
+      const yG = yW + BAND_ROW + 4;
+      bandSvg += `<text class="profile-band-label" x="${M.left - 6}" y="${yW + BAND_ROW - 0.5}" text-anchor="end">Weg</text>`;
+      bandSvg += `<text class="profile-band-label" x="${M.left - 6}" y="${yG + BAND_ROW - 0.5}" text-anchor="end">Steigung</text>`;
+      if (wayBand && wayBand !== "loading")
+        bandSvg += bandRow(wayBand.runs, yW, (v) => WAYBAND_COLOR[v], wayTitle);
+      else
+        bandSvg += `<rect class="profile-band-${wayBand ? "loading" : "none"}" x="${M.left}" y="${yW}" width="${plotW.toFixed(1)}" height="${BAND_ROW}"><title>${wayBand ? "Wegart wird geladen …" : "Wegart: ungeprüft (Wegnetz nicht erreichbar)"}</title></rect>`;
+      bandSvg += bandRow(
+        gradeRuns,
+        yG,
+        (v) => GRADE_COLOR[v],
+        (r) => `Steigung ${gradeText(r.v)}, km ${nfKm.format(r.from)}–${nfKm.format(r.to)}`,
+      );
+    }
     plot.innerHTML =
       wx +
+      ridgeSvg +
       grid +
       `<path class="profile-area" d="${area}"/><path class="profile-line" d="${line}"/>` +
       (back
@@ -340,11 +424,69 @@ export function createProfileChart(
         : "") +
       splitMark +
       `<line class="profile-axis" x1="${M.left}" x2="${width - M.right}" y1="${base}" y2="${base}"/>` +
-      marks;
+      marks +
+      bandSvg;
+    renderLegend();
     const cl = cursor.firstElementChild as SVGLineElement;
     cl.setAttribute("y1", String(M.top));
     cl.setAttribute("y2", String(base));
     if (curKm != null) place(curKm);
+  }
+
+  function wayTitle(r: BandRun): string {
+    return `${r.v ? WAYBAND_LABEL[r.v] : "Wegart ungeprüft (kein Wegnetz-Abschnitt erkannt)"}, km ${nfKm.format(r.from)}–${nfKm.format(r.to)}`;
+  }
+
+  /** ridge, kind of way and gradient at `km` – lines for the tip and the screen reader */
+  function infoAt(km: number): string[] {
+    const out: string[] = [];
+    if (onRidge(ridge, km)) out.push("auf dem Grat");
+    if (wayBand && wayBand !== "loading") {
+      const w = runAt(wayBand.runs, km);
+      if (w && w.v) out.push(WAYBAND_LABEL[w.v]);
+    }
+    const g = runAt(gradeRuns, km);
+    if (g && g.v) out.push(`Steigung ${gradeText(g.v)}`);
+    return out;
+  }
+
+  /** small legend under the chart: only what is drawn */
+  function renderLegend(): void {
+    const items: string[] = [];
+    const sw = (color: string, label: string, cls = "") =>
+      `<span class="pl-item${cls}"><i style="background:${color}" aria-hidden="true"></i>${escapeHtml(label)}</span>`;
+    if (ridge.length) items.push(sw("var(--profile-ridge)", "Grat", " pl-ridge"));
+    const rows: string[] = [];
+    if (bands && wayBand && wayBand !== "loading") {
+      const km = kmPerValue(wayBand.runs, WAYBAND_LABEL.length);
+      const order = [1, 2, 3, 5, 4, 6, 7, 8, 0];
+      const ways = order
+        .filter((v) => km[v] >= 0.05 || (v && km[v] > 0 && km[v] / Math.max(totalKm, 0.001) > 0.02))
+        .map((v) => sw(WAYBAND_COLOR[v], v ? WAYBAND_LABEL[v] : "ungeprüft"));
+      if (ways.length) rows.push(`<span class="pl-h">Weg</span>${ways.join("")}`);
+    }
+    if (bands && gradeRuns.length) {
+      const km = kmPerValue(gradeRuns, GRADE_LABEL.length);
+      const gs = [1, 2, 3, 4, 5]
+        .filter((v) => km[v] >= 0.05)
+        .map((v) => sw(GRADE_COLOR[v], GRADE_LABEL[v]));
+      if (gs.length) rows.push(`<span class="pl-h">Steigung</span>${gs.join("")}`);
+    }
+    if (!items.length && !rows.length) {
+      legend.replaceChildren();
+      return;
+    }
+    const src = [
+      ridge.length ? "Grat: swisstopo-Höhenmodell" : "",
+      bands
+        ? `Weg: swissTLM3D (© swisstopo) und OpenStreetMap${wayBand && wayBand !== "loading" && wayBand.ground ? ", Fels/Geröll/Gletscher: Schätzung aus der Bodenbedeckung" : ""}`
+        : "",
+      bands ? "Steigung je ≈ 100 m aus dem Höhenprofil" : "",
+    ].filter(Boolean);
+    legend.innerHTML =
+      (items.length || rows.length
+        ? `<p class="pl-row">${items.join("")}${rows.join('<span class="pl-sep" aria-hidden="true"></span>')}</p>`
+        : "") + `<p class="pl-src">${escapeHtml(src.join(" · "))}</p>`;
   }
 
   function place(km: number): void {
@@ -360,7 +502,8 @@ export function createProfileChart(
     dot.setAttribute("cy", y.toFixed(1));
     cursor.setAttribute("visibility", "visible");
     tip.hidden = false;
-    tip.innerHTML = `<strong>${nfM.format(zz)} m</strong><span>${nfKm.format(dm / 1000)} km</span>`;
+    const extra = infoAt(dm / 1000);
+    tip.innerHTML = `<strong>${fmtH(zz)} m</strong><span>${nfKm.format(dm / 1000)} km</span>${extra.map((t) => `<span class="profile-tip-sub">${escapeHtml(t)}</span>`).join("")}`;
     const tw = tip.offsetWidth || 90;
     const left = Math.max(
       M.left,
@@ -368,7 +511,10 @@ export function createProfileChart(
     );
     tip.style.transform = `translate(${left.toFixed(0)}px, ${M.top}px)`;
     el.setAttribute("aria-valuenow", (dm / 1000).toFixed(2));
-    el.setAttribute("aria-valuetext", `${nfKm.format(dm / 1000)} km, ${nfM.format(zz)} m ü. M.`);
+    el.setAttribute(
+      "aria-valuetext",
+      [`${nfKm.format(dm / 1000)} km, ${fmtH(zz)} m ü. M.`, ...extra].join(", "),
+    );
   }
 
   // rAF-throttled hover reporting (map marker sync)
@@ -445,6 +591,11 @@ export function createProfileChart(
 
   return {
     el,
+    setWayBand(b) {
+      if (!bands) return;
+      wayBand = b;
+      render();
+    },
     destroy() {
       offBand();
       ro.disconnect();

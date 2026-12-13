@@ -7,7 +7,18 @@
 import { cachedJson, DAY } from "../data/apicache";
 import { loadConnections } from "../logic/connections";
 import { loadDrive } from "../logic/car";
-import { loadPrefs, minToHm, savePrefs, type TripPrefs } from "../logic/trip";
+import {
+  loadPrefs,
+  minToHm,
+  planBreaks,
+  poiLabel,
+  savePrefs,
+  walkProfile,
+  type TripPrefs,
+} from "../logic/trip";
+import { loadJson, saveJson } from "../logic/storage";
+import { hutIdOfOsm, hutsAlong, typeLabel, type HutRec } from "../logic/huts";
+import { loadHuts } from "../map/huts";
 import { TRANSPORT_API, locationsUrl, pickStop, type ApiLocation } from "../logic/lifts";
 import { planEvents, plainLines, type DayPlan } from "../logic/dayplan";
 import { buildIcs } from "../logic/ics";
@@ -21,6 +32,7 @@ import { call } from "./client";
 import { fmtMinutes } from "../logic/connections";
 import {
   planDay,
+  type DayBreak,
   type DayOrigin,
   type DayPart,
   type DayResult,
@@ -28,7 +40,8 @@ import {
   type Place,
 } from "./day";
 import { rideHours, type Ride, type RideNet } from "./rides";
-import { distM } from "./stats";
+import { distM, type SimpleProfile } from "./stats";
+import { parkingFacts } from "../logic/travel";
 
 const esc = escapeHtml;
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
@@ -43,6 +56,52 @@ export interface DayContext {
     | { kind: "ride"; rideId: string; ride: Ride | null }
   )[];
   net: RideNet | null;
+  /** the walk's joined profile (all walking sections), for the break suggestions */
+  profile: SimpleProfile | null;
+}
+
+/** "Pausen einplanen (Schätzung)" – on by default, remembered (Nr. 111) */
+export const BREAKS_KEY = "wr.ownday.breaks.v1";
+const breaksOn = (): boolean => loadJson<boolean>(BREAKS_KEY, true) !== false;
+const nf1 = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Break suggestions for an own route: the rule of the catalogue day planner (logic/trip.ts
+ * `planBreaks`) on the walk's profile, with the huts and restaurants of data/huts.json along it
+ * (≤ 250 m). Always an estimate, labelled so.
+ */
+async function breakPlan(ctx: DayContext): Promise<DayBreak[]> {
+  const p = ctx.profile;
+  if (!p || p.d.length < 2) return [];
+  const total = ctx.parts.reduce((m, x) => m + (x.kind === "walk" ? x.minutes : 0), 0);
+  const cum = walkProfile(p, total);
+  const data = await loadHuts();
+  const pois = data ? hutsAlong(data.huts, p) : [];
+  const byOsm = new Map<string, HutRec>((data?.huts ?? []).map((h) => [h.id, h]));
+  return planBreaks(pois, p.d, cum).breaks.map((b) => {
+    const what =
+      b.kind === "lunch"
+        ? "Mittagspause"
+        : b.kind === "picnic"
+          ? "Picknick (Proviant)"
+          : "Kurze Pause";
+    const id = b.poi ? hutIdOfOsm(b.poi.osm) : null;
+    const rec = id ? byOsm.get(id) : null;
+    // unnamed places by their kind ("Gasthaus, Pension"), not just "Hütte"
+    const place = b.poi ? (b.poi.name ?? (rec ? typeLabel(rec) : poiLabel(b.poi))) : null;
+    return {
+      walkMin: b.walkMin,
+      minutes: b.minutes,
+      km: b.km,
+      title: `${what} (Schätzung): ${place ?? "unterwegs"}`,
+      place: place ?? "ungefähr Halbzeit",
+      lines: [
+        b.poi
+          ? `bei km ${nf1.format(b.km)}${rec ? ` · ${typeLabel(rec)}` : ""}${b.poi.dist_to_track_m > 15 ? ` · ${b.poi.dist_to_track_m} m neben dem Weg` : ""}`
+          : `bei km ${nf1.format(b.km)} (ungefähr Halbzeit, keine Einkehr am Weg erfasst)`,
+      ],
+    };
+  });
 }
 
 /** car parks considered: within this distance of the Start (straight line) */
@@ -146,7 +205,7 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
   }).catch(() => []);
   const key = `${ctx.start.lon.toFixed(4)},${ctx.start.lat.toFixed(4)}`;
   const parkName = (a: (typeof parks)[number]) =>
-    `${a.name || "Parkplatz ohne Namen"}${a.near ? ` (${a.near})` : ""} – ${nf0.format(Math.round(a.airM / 10) * 10)} m vom Start`;
+    `${a.name || "Parkplatz ohne Namen"}${a.near ? ` (${a.near})` : ""} – ${nf0.format(Math.round(a.airM / 10) * 10)} m vom Start · ${parkingFacts(a.fee, a.capacity)}`;
   body.innerHTML = `
     <p class="own-small">${o ? `Ab <strong>${esc(o.name)}</strong> (${getHome() ? "Mein Zuhause" : "Start ab"}).` : "Kein Zuhause festgelegt – „Mein Zuhause“ in der Routenliste setzen, dann mit Hin- und Rückreise."}</p>
     <div class="trip-ctl own-day-ctl">
@@ -163,6 +222,7 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
       <label><span class="visually-hidden">Uhrzeit</span>
         <input type="time" class="trip-time-in own-day-time" step="300" value="${p.time}" required></label>
     </div>
+    <label class="own-day-breaks"><input type="checkbox" class="own-day-breaks-in"${breaksOn() ? " checked" : ""}> Pausen einplanen <span class="muted">(Schätzung)</span></label>
     <label class="own-day-park"${p.mode === "car" ? "" : " hidden"}><span>Parkplatz</span>
       <select class="trip-anchor-sel own-day-park-sel">${
         parks.length
@@ -182,6 +242,7 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
   const dateIn = body.querySelector<HTMLInputElement>(".own-day-date-in")!;
   const parkWrap = body.querySelector<HTMLElement>(".own-day-park")!;
   const parkSel = body.querySelector<HTMLSelectElement>(".own-day-park-sel")!;
+  const breaksIn = body.querySelector<HTMLInputElement>(".own-day-breaks-in")!;
   let seq = 0;
   let last: { res: DayResult; prefs: TripPrefs } | null = null;
   const run = async () => {
@@ -203,6 +264,7 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
     }
     const missing = ctx.parts.some((x) => x.kind === "ride" && !x.ride);
     try {
+      const breaks = breaksIn.checked ? await breakPlan(ctx).catch(() => []) : [];
       const res = await planDay(
         {
           date,
@@ -211,7 +273,16 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
           start: ctx.start,
           end: ctx.end,
           parts,
-          park: pk ? { name: pk.name || "ohne Namen", lon: pk.lon, lat: pk.lat } : null,
+          breaks,
+          park: pk
+            ? {
+                name: pk.name || "ohne Namen",
+                lon: pk.lon,
+                lat: pk.lat,
+                fee: pk.fee,
+                capacity: pk.capacity,
+              }
+            : null,
         },
         services,
       );
@@ -260,6 +331,10 @@ async function build(body: HTMLElement, ctx: DayContext): Promise<void> {
       void run();
     }
   });
+  breaksIn.addEventListener("change", () => {
+    saveJson(BREAKS_KEY, breaksIn.checked);
+    void run();
+  });
   parkSel.addEventListener("change", () => {
     parkChoice.set(key, Number(parkSel.value));
     void run();
@@ -280,6 +355,7 @@ function resultHtml(res: DayResult, prefs: TripPrefs): string {
     ${cell("Unterwegs", res.leave != null && res.home != null ? `${minToHm(res.leave)}–${minToHm(res.home)}` : `${minToHm(res.hikeStart)}–${minToHm(res.hikeEnd)}<span class="muted"> (ohne Anreise)</span>`)}
     ${cell("Reisezeit hin + zurück", travel != null ? fmtMinutes(travel) : "–")}
     ${cell("Gehzeit", fmtMinutes(res.walkMin))}
+    ${cell("Pausen", res.breakMin ? `${fmtMinutes(res.breakMin)} <span class="muted">(Schätzung)</span>` : "keine")}
     ${cell("Bahn (Fahrt + Warten)", res.rideMin || res.waitMin ? fmtMinutes(res.rideMin + res.waitMin) : res.ridesUnknown ? "ungeprüft" : "–")}
   </dl>`;
   const tl = `<ol class="trip-tl">${res.steps

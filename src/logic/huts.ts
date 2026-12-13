@@ -159,9 +159,97 @@ export function asPoi(r: HutRec): Poi {
   };
 }
 
+/**
+ * Huts and restaurants along a line (own route, break suggestions of the day plan, Nr. 111): places
+ * of data/huts.json within `maxM` of a profile sample, as POIs with km and distance. Unstaffed huts
+ * (no food, no staff) are left out – no place for a lunch break.
+ */
+export function hutsAlong(
+  recs: readonly HutRec[],
+  prof: { d: number[]; lon: number[]; lat: number[] },
+  maxM = 250,
+): Poi[] {
+  const n = Math.min(prof.d.length, prof.lon.length, prof.lat.length);
+  if (n < 2) return [];
+  let w = Infinity;
+  let e = -Infinity;
+  let s = Infinity;
+  let no = -Infinity;
+  for (let i = 0; i < n; i++) {
+    w = Math.min(w, prof.lon[i]);
+    e = Math.max(e, prof.lon[i]);
+    s = Math.min(s, prof.lat[i]);
+    no = Math.max(no, prof.lat[i]);
+  }
+  const ky = 111_195;
+  const kx = ky * Math.cos((((s + no) / 2) * Math.PI) / 180);
+  const pad = maxM / ky;
+  const padX = maxM / kx;
+  const out: Poi[] = [];
+  for (const r of recs) {
+    if (r.c === "bare" || r.priv) continue;
+    if (r.x < w - padX || r.x > e + padX || r.y < s - pad || r.y > no + pad) continue;
+    let best = Infinity;
+    let bi = -1;
+    for (let i = 0; i < n; i++) {
+      const dx = (prof.lon[i] - r.x) * kx;
+      const dy = (prof.lat[i] - r.y) * ky;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < best) {
+        best = d2;
+        bi = i;
+      }
+    }
+    const dist = Math.sqrt(best);
+    if (bi < 0 || dist > maxM) continue;
+    out.push({ ...asPoi(r), km: prof.d[bi] / 1000, dist_to_track_m: Math.round(dist) });
+  }
+  return out.sort((a, b) => a.km - b.km);
+}
+
 export function osmUrl(r: HutRec): string {
   const typ = r.id.startsWith("w") ? "way" : "node";
   return `https://www.openstreetmap.org/${typ}/${r.id.slice(1)}`;
+}
+
+/** "n123" / "w456" from an OSM URL of a route POI (…/node/123, …/way/456); null otherwise */
+export function hutIdOfOsm(url: string | null | undefined): string | null {
+  const m = /openstreetmap\.org\/(node|way)\/(\d+)/.exec(url ?? "");
+  return m ? `${m[1] === "way" ? "w" : "n"}${m[2]}` : null;
+}
+
+/** category of a route POI in the map's terms (DECISIONS Nr. 103/111) and the matching record */
+export interface PoiHut {
+  /** null = hut whose kind is not known (not in data/huts.json) */
+  cat: HutCat | null;
+  rec: HutRec | null;
+}
+
+/**
+ * Same categories as the map for the huts and restaurants of a route's "Unterwegs" list: the
+ * record of data/huts.json with the same OSM object decides. Without one: a restaurant/café
+ * (route POI "food" = OSM amenity restaurant/cafe/biergarten) is "Nur Essen"; a hut stays
+ * "Art ungeprüft". Other POI kinds: null.
+ */
+export function poiHut(p: Poi, byId: ReadonlyMap<string, HutRec> | null): PoiHut | null {
+  if (p.kind !== "hut" && p.kind !== "food") return null;
+  const id = hutIdOfOsm(p.osm);
+  const rec = (id && byId?.get(id)) || null;
+  if (rec) return { cat: rec.c, rec };
+  return { cat: p.kind === "food" ? "food" : null, rec: null };
+}
+
+/** "Übernachten" / "Essen" of a route POI without a record of data/huts.json */
+export function poiStayFood(p: Poi): { stay: Answer; food: Answer } {
+  if (p.kind === "food")
+    return {
+      stay: { v: "unknown", text: "ungeprüft" },
+      food: { v: "yes", text: "ja (Restaurant, Café oder Gartenwirtschaft laut OSM)" },
+    };
+  return {
+    stay: { v: "unknown", text: "ungeprüft – Art der Hütte nicht erfasst" },
+    food: { v: "unknown", text: "ungeprüft – beim Betrieb nachfragen" },
+  };
 }
 
 /** map state on a day: closed (whole day, per opening hours), open, or unchecked (no / unread hours) */

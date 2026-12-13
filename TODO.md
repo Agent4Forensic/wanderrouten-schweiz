@@ -19,10 +19,16 @@ und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, j
   - [x] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
   - [ ] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
 - **Welle 2: Alle Informationen zur Route, Dokumentation**
-  - [ ] Routenansicht vollständig: Gratabschnitte im Höhenprofil; Band Wegart/Belag/Steigung unter dem
-        Höhenprofil (auch Planer); Pausen im Tagesplan; Simulator-Position im Höhenprofil; „Unterwegs“-Liste mit
-        denselben Kategorien wie die Karte; Parkplatz-Gebühr/-Kapazität nur aus OSM; echte Gipfelkreuze
-        (`summit:cross`) im Infofenster
+  - [x] Routenansicht vollständig (Nr. 111): Gratabschnitte im Höhenprofil; Bänder Weg (Wegart/Belag, Fels/Gletscher
+        als Schätzung) und Steigung unter dem Profil (Katalog und Planer); Pausen im Tagesplan der eigenen Route
+        (Schätzung, abschaltbar); Mini-Höhenprofil im Simulator; „Unterwegs“ mit den Kategorien der Karte;
+        Parkplatz-Gebühr/-Kapazität nur aus OSM; echte Gipfelkreuze im Infofenster und in „Unterwegs“
+    - [ ] Im App-Fenster ansehen: Bänder ruhig genug? Grat-Tönung sichtbar genug? – Jan
+    - [ ] Gratabschnitte auch auf der Karte (Linie über `ridge.segments_km`, src/map/layers.ts)
+    - [ ] Untergrund (Fels/Geröll/Wiese/Wald) auch auf signalisierten Wegen: Wege-Engine stuft heute nur nicht
+          signalisierte Kanten über 900 m ein
+    - [ ] Simulator: Position auch im grossen Höhenprofil der Seitenleiste mitlaufen lassen (Desktop, wenn offen)
+    - [ ] Planer: Grat-Anteil für eigene Routen (pipeline/ridge.py-Regel im Browser, braucht Höhen quer zum Weg)
   - [ ] README DE/EN/FR (sachlich, rechtlich vorsichtig) und Hinweis im Seitenfuss; DECISIONS nachführen
         (Kartenbedienung Nr. 58 usw.)
 - **Welle 3: Flüssig und ohne Kanten**
@@ -45,8 +51,7 @@ und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, j
 - [x] **Filter „Gratwanderung“** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 99): Gratanteil je Route aus dem
       swisstopo-Höhenmodell (Gelände quer zum Weg beidseits abfallend), Schalter in der Filterleiste,
       „Gratanteil“ im Detail; 96 von 998 Routen.
-  - [ ] Gratabschnitte auf der Karte bzw. im Höhenprofil hervorheben (`ridge.segments_km`; Karte über
-        src/map/layers.ts, erst wenn die Karten-Dateien frei sind)
+  - [x] Gratabschnitte im Höhenprofil hervorheben (Nr. 111); auf der Karte noch offen (siehe Welle 2)
   - [ ] Asymmetrische Grate (eine Flanke flach, z. B. Riederalp–Bettmerhorn) prüfen: eigene Regel oder bewusst nicht
   - [ ] Tunnel (OSM `tunnel=yes`) aus dem Gratanteil ausnehmen, falls eine Route betroffen ist (bisher keine bekannt)
   - [ ] Im App-Fenster ansehen (Schalter-Zeile mit 4 Knöpfen, Detailzeile) – Jan
@@ -58,8 +63,7 @@ und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, j
       kleines 3D-Gipfelkreuz auf jedem benannten Gipfelpunkt (ab Zoom 12,5, ruhig animiert); Klick → 1,7 m über dem
       Gipfel, frei umsehen (Ziehen, Mausrad, Pfeiltasten), Esc/„Zurück“ exakt zur Ansicht davor; Name und Höhe.
   - [ ] Im App-Fenster ansehen (Grösse/Farbe der Kreuze, Schimmer, Rundblick) – Jan
-  - [ ] Echte Gipfelkreuze (OSM `summit:cross=yes`, 222 in `targets.json.gz`) im Infofenster als „Gipfelkreuz
-        vorhanden (OSM)“ ausweisen bzw. anders zeichnen
+  - [x] Echte Gipfelkreuze (OSM `summit:cross=yes`) im Infofenster als „Gipfelkreuz (OpenStreetMap)“ (Nr. 111)
   - [ ] Kreuz-Klick prüft noch nicht, ob das Kreuz hinter einem Berg liegt (Klick auf verdeckte Kreuze möglich)
   - [ ] Kreuz fest am Boden in allen Zooms und beim Nachladen; beim Hingehen/Umschauen alles korrekt gerendert
         (Relief nah scharf, Kamera nie im Gelände, kein Nachladen sichtbar) (Jan, 13.12.)
