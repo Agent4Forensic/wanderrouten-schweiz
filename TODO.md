@@ -31,6 +31,8 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [ ] Echte Gipfelkreuze (OSM `summit:cross=yes`, 222 in `targets.json.gz`) im Infofenster als „Gipfelkreuz
         vorhanden (OSM)“ ausweisen bzw. anders zeichnen
   - [ ] Kreuz-Klick prüft noch nicht, ob das Kreuz hinter einem Berg liegt (Klick auf verdeckte Kreuze möglich)
+  - [ ] Kreuz fest am Boden in allen Zooms und beim Nachladen; beim Hingehen/Umschauen alles korrekt gerendert
+        (Relief nah scharf, Kamera nie im Gelände, kein Nachladen sichtbar) (Jan, 13.12.)
 - [x] **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 101):
       nicht signalisierte Wege der Grundkarte nach Art abgestuft (auch über Fels/Geröll, vorher unsichtbar),
       Klick-Info mit SAC-Skala/Sichtbarkeit (OSM), im Planer nutzbar mit Warnung „nicht signalisiert“,
