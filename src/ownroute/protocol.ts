@@ -5,7 +5,7 @@ import type { Target } from "./search";
 export type WorkerRequest = { id: number } & (
   | { type: "init"; base: string }
   | { type: "search"; query: string; center: [number, number] | null; limit?: number }
-  | { type: "snap"; lon: number; lat: number; maxM: number }
+  | { type: "snap"; lon: number; lat: number; maxM: number; signedOnly?: boolean }
   | { type: "route"; from: SnapPoint; to: SnapPoint; opts: RouteOptions }
   | { type: "options"; target: SnapPoint; dir: "up" | "down"; opts: RouteOptions }
   | { type: "near"; lon: number; lat: number; radiusM: number; types: number[]; limit?: number }

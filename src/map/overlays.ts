@@ -125,7 +125,8 @@ export const OVERLAY_LAYERS: Record<OverlayKey, string[]> = {
   realistic: [],
   trees: [],
   // with the "Weg zum Gipfel" marks (map/summitways.ts, Nr. 101)
-  trails: [...TRAIL_LAYERS, "tk-summit-way"],
+  // + ways only one source knows (map/wayengine.ts, Nr. 108)
+  trails: [...TRAIL_LAYERS, "tk-summit-way", "we-halo", "we-line", "we-hit"],
   // timetable stops (map/stops.ts) replace "tk-stop" and "ov-station*" once loaded
   huts: [
     ...HUT_LAYERS,

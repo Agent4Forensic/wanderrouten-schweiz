@@ -69,6 +69,7 @@ QUANT = 1_000_000  # 1e-6 degree units
 TILE_DEG = 0.1
 TILE_Q = round(TILE_DEG * QUANT)
 FLAG_KLETTER = 4  # bit 2 of the attribute byte ("Gesicherte Kletterpartie")
+ORIGIN_SHIFT = 5  # bits 5–6 of the kind byte: origin of the section (wayengine.py, DECISIONS.md 108)
 OUT_DIR = DATA / "trailgraph"
 MAGIC = b"WRG1"
 
@@ -362,12 +363,18 @@ TIE_MAX_M = 15.0  # an unsigned path end is tied onto a signed line at most this
 TIE_FADE_M = 150.0  # DEM → swissTLM3D height offset at a tie fades out over this distance
 
 
-def tie_pieces(lines: list[Line], pieces: Sequence, max_m: float = TIE_MAX_M) -> tuple[set[int], dict]:
+def tie_pieces(lines: list[Line], pieces: Sequence, max_m: float = TIE_MAX_M,
+               origins: Sequence[Sequence[tuple[int, int, int]]] | None = None
+               ) -> tuple[set[int], dict]:
     """Append unsigned path pieces (``wildpaths.GraphPiece``) to ``lines``. A piece end flagged
     ``tie_a`` / ``tie_b`` is moved onto the nearest signed line (exact point and swissTLM3D height),
     so ``split_t_junctions`` connects it; the DEM heights of the piece are shifted by the height
     difference at the tie, fading out over ``TIE_FADE_M`` (no step at the junction). Returns the end
-    indices (2 * line + side) of the tied ends and statistics."""
+    indices (2 * line + side) of the tied ends and statistics.
+
+    ``origins`` (way engine, DECISIONS.md 108): per piece (i0, i1, code) runs over its point
+    indices; the piece is then appended as one line per run, the origin code in bits
+    ``wayengine.ORIGIN_SHIFT`` of the kind byte (the runs share their boundary points)."""
     cell = 20.0
     want: set[tuple[int, int]] = set()
     for pc in pieces:
@@ -404,7 +411,7 @@ def tie_pieces(lines: list[Line], pieces: Sequence, max_m: float = TIE_MAX_M) ->
 
     tie_ends: set[int] = set()
     stats = {"pieces": len(pieces), "tied": 0, "tie_missed": 0}
-    for pc in pieces:
+    for pi_, pc in enumerate(pieces):
         pts = list(pc.pts)
         cum = [0.0]
         for a, b in itertools.pairwise(pts):
@@ -431,9 +438,26 @@ def tie_pieces(lines: list[Line], pieces: Sequence, max_m: float = TIE_MAX_M) ->
                 w1 = max(0.0, 1 - db / TIE_FADE_M) if offs[1] else 0.0
                 x, y, z = pts[i]
                 pts[i] = (x, y, z + offs[0] * w0 + offs[1] * w1)
+        runs = origins[pi_] if origins is not None and origins[pi_] else [(0, len(pts) - 1, -1)]
+        if len(runs) > 1:
+            made: list[int] = []
+            for i0, i1, code in runs:
+                sub = [q for i, q in enumerate(pts[i0 : i1 + 1])
+                       if i == 0 or q[:2] != pts[i0 + i - 1][:2]]
+                if len(sub) >= 2:
+                    made.append(len(lines))
+                    lines.append(Line(sub, pc.attr, pc.kind | code << ORIGIN_SHIFT))
+            had_a, had_b = 2 * li in tie_ends, 2 * li + 1 in tie_ends
+            tie_ends.difference_update({2 * li, 2 * li + 1})
+            if made and had_a:
+                tie_ends.add(2 * made[0])
+            if made and had_b:
+                tie_ends.add(2 * made[-1] + 1)
+            continue
+        code = runs[0][2]
         pts = [q for i, q in enumerate(pts) if i == 0 or q[:2] != pts[i - 1][:2]]
         if len(pts) >= 2:
-            lines.append(Line(pts, pc.attr, pc.kind))
+            lines.append(Line(pts, pc.attr, pc.kind | (code << ORIGIN_SHIFT if code > 0 else 0)))
         else:
             tie_ends.difference_update({2 * li, 2 * li + 1})
     return tie_ends, stats
@@ -1011,7 +1035,8 @@ class SegmentIndex:
 
 
 def build(
-    out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True, wild: bool = True
+    out_dir: Path = OUT_DIR, tlm_dir: Path = TLM_DIR, targets: bool = True, wild: bool = True,
+    tlm: bool = True,
 ) -> dict:
     t0 = time.time()
     meta = fetch(tlm_dir)
@@ -1026,8 +1051,23 @@ def build(
         from .osm_extract import pbf_checksum, pbf_timestamp
 
         pieces, wstats = wp.cached_graph_pieces(pbf_checksum(), wp.network_near())
-        tie_ends, tstats = tie_pieces(lines, pieces)
-        del pieces
+        origins = None
+        tlm_pieces: list = []
+        merge_info: dict | None = None
+        if tlm:
+            # way engine stage 1 (DECISIONS.md 108): origin per OSM section, swissTLM3D-only ways
+            from . import wayengine as we
+
+            origins, tlm_pieces, merge_info = we.merge(lines, pieces, pbf_checksum())
+        tie_ends, tstats = tie_pieces(lines, pieces, origins=origins)
+        del pieces, origins
+        if tlm_pieces:
+            tie2, t2 = tie_pieces(lines, tlm_pieces)
+            tie_ends |= tie2
+            tstats["tlm_pieces"] = t2["pieces"]
+            tstats["tlm_tied"] = t2["tied"]
+            tstats["tlm_tie_missed"] = t2["tie_missed"]
+            del tlm_pieces
         wild_info = {
             "name": "OpenStreetMap (Geofabrik-Auszug Schweiz)",
             "osm_timestamp": pbf_timestamp(),
@@ -1038,6 +1078,7 @@ def build(
                       "tie_fade_m": TIE_FADE_M},
             "stats": {**{k: (round(v) if isinstance(v, float) else v)
                          for k, v in wstats.items()}, **tstats},
+            "merge": merge_info,
         }
         _log(f"  nicht signalisiert (OSM): {tstats} ({time.time() - t0:.0f}s)")
     graph = build_graph(lines, tie_ends=tie_ends)
@@ -1083,11 +1124,13 @@ def build(
     way_km = [0.0] * len(WAY_KEYS)
     surf_km = [0.0] * len(SURF_KEYS)
     grade_km = [0.0] * len(GRADE_KEYS)
+    origin_km = [0.0] * 4
     for e in graph.edges:
         cat_km[e.attr & 3] += e.length_m / 1000
         run_m = sum(m for m, _ in e.runs) or 1.0
         for m, k in e.runs:
             way_km[k & 7] += e.length_m * m / run_m / 1000
+            origin_km[(k >> ORIGIN_SHIFT) & 3] += e.length_m * m / run_m / 1000
             surf_km[(k >> SURF_SHIFT) & 3] += e.length_m * m / run_m / 1000
         for c in e.grade_win:
             grade_km[c] += e.length_m / len(e.grade_win) / 1000
@@ -1122,6 +1165,9 @@ def build(
             strict=True)},
         "km_way": {k: round(v) for k, v in zip(WAY_KEYS, way_km, strict=True)},
         "km_surface": {k: round(v) for k, v in zip(SURF_KEYS, surf_km, strict=True)},
+        "km_origin": {k: round(v) for k, v in zip(
+            ("signalisiert", "nur_osm", "nur_swisstlm3d", "osm_und_swisstlm3d"), origin_km,
+            strict=True)},
         "km_grade": {k: round(v) for k, v in zip(GRADE_KEYS, grade_km, strict=True)},
         "grade_rules": {"window_m": GRADE_WINDOW_M, "min_m": GRADE_MIN_M,
                         "limits_pct": list(GRADE_LIMITS)},
@@ -1130,6 +1176,7 @@ def build(
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
+    _log(f"  Herkunft km: {index['km_origin']}")
     _log(f"  Wegart km: {index['km_way']}; Belag km: {index['km_surface']}; "
          f"Steigung km: {index['km_grade']}")
     _log(f"  Kacheln: {len(sizes)}, gesamt {total / 1e6:.1f} MB, Median {srt[len(srt) // 2] / 1e3:.0f}"
@@ -1145,7 +1192,8 @@ def build(
 
 
 def main(argv: Sequence[str] = ()) -> None:
-    build(targets="--no-targets" not in argv, wild="--no-wild" not in argv)
+    build(targets="--no-targets" not in argv, wild="--no-wild" not in argv,
+          tlm="--no-tlm" not in argv)
 
 
 if __name__ == "__main__":

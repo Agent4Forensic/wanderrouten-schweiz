@@ -352,14 +352,22 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
         Télésiège des Joux) – OSM gezeigt, ungeprüft
   - [ ] Offen: Info-Fenster der Bahnen kann oben aus der Karte ragen (Station nahe am oberen Rand)
   - [x] „Offen: Masthöhen fehlen in OSM“ (Nr. 75) erledigt durch swissTLM3D-Seilhöhen
-- [ ] Wege-Engine (Jan, 13.12.): alle begangenen Wege und Pfade in den Bergen finden, auch nicht erfasste; Quellen
+- [x] Wege-Engine (Jan, 13.12.): alle begangenen Wege und Pfade in den Bergen finden, auch nicht erfasste; Quellen
       zusammenführen (swissTLM3D, OSM, Landeskarte, SWISSIMAGE-Luftbild, Höhenmodell); erkannte Pfade anders gefärbt
       und als „Schätzung“ mit Sicherheit gekennzeichnet; Untergrund (Fels, Geröll, Wiese, Gletscher), Steilheit, Höhe,
       Ausgesetztheit einstufen; nur offene Lizenzen
-  - [ ] Stufe 1: Vektorquellen verschmelzen (TLM, OSM inkl. trail_visibility/sac_scale, Landeskarte)
-  - [ ] Stufe 2: Luftbild-Erkennung als Pilot in einer Region, gegen bekannte Wege geprüft (Trefferquote, Fehlalarme),
-        erst dann ausweiten
-  - [ ] Stufe 3: Einstufung Untergrund/Steilheit/Schwierigkeit (Schätzung T1–T6) aus Bodenbedeckung, Geologie, Höhe
+  - [x] Stufe 1: Vektorquellen verschmolzen – volles swissTLM3D (TLM_STRASSE) per Range-Abruf, Abgleich mit OSM,
+        Herkunft je Abschnitt im Graph; Karte: nur OSM petrol, nur swissTLM3D pflaume; Planer wie Kat. 3 mit
+        Schalter „Nicht signalisierte Wege im Planer“ (Nr. 108)
+  - [x] Stufe 2: Luftbild-Pilot Glaubenbielen/Schafnase gemessen – Prüfhälfte 35 % Treffer bei 16 Fehlalarmen/km²,
+        Ziel ≤ 0,5 → nicht übernommen, dokumentiert (Nr. 108)
+  - [x] Stufe 3: Einstufung je Abschnitt (Untergrund aus Bodenbedeckung, Neigung, Querneigung, Höhe, T-Schätzung
+        mit Gründen und Sicherheit), OSM sac_scale hat Vorrang (Nr. 108)
+  - [ ] Stufe 3 verbessern: Regeln gegen OSM sac_scale nachschärfen (heute 34 % genau, 80 % ±1 Stufe; T1 oft zu
+        hoch, Alpinwanderwege oft zu tief); swissALTI3D landesweit statt z13 prüfen (Datenmenge!)
+  - [ ] Stufe 2 später neu versuchen: mehrere SWISSIMAGE-Jahrgänge, Rinnen aus swissALTI3D, Abgleich mit
+        Gegenhang-Schatten; erst wenn Fehlalarme ≤ 0,5/km² in der Prüfhälfte
+  - [ ] Geologie (GeoCover) für Felsart/Brüchigkeit prüfen – bisher nicht verwendet
 - [ ] Schlussprüfung der Berechnungen (Jan, 13.12.): Gehzeit, Auf- und Abstieg, Distanz aller Routen gegen
       offizielle Angaben und Stichproben prüfen, Ausreisser beheben; Anzeige für den Nutzer; GPX-Download (Katalog und
       eigene Route) als gültiges GPX 1.1 mit Höhen und Wegpunkten, in gängigen Apps getestet

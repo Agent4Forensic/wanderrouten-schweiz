@@ -2267,6 +2267,66 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       Browser (Chromium, Port 5182): 6 Vorher/Nachher-Paare, Info-Fenster Skilift und Seilbahn.
       **Nicht geprüft:** Desktop-App (Tauri), Dunkelmodus, Darstellung auf Luftbild.
 
+**108. Wege-Engine: swissTLM3D und OSM verschmolzen, Luftbild-Pilot verworfen, Einstufung je Abschnitt als Schätzung (2026-12-13)**
+
+Jan wollte alle Wege in den Bergen, die Menschen schon gegangen sind, anders gefärbt als signalisierte Wege,
+dazu Untergrund, Steilheit, Höhe und eine T-Schätzung. Umgesetzt in drei Stufen. Jede Stufe wurde gemessen.
+
+*Stufe 1 – Vektorquellen verschmolzen (umgesetzt, in der App).*
+- Quelle: das vollständige swissTLM3D (STAC `ch.swisstopo.swisstlm3d`, Item `swisstlm3d_2026-02`, Stand
+  24.02.2026). Gebraucht werden nur `TLM_STRASSE` und `TLM_BODENBEDECKUNG_OST/WEST`. Sie werden per HTTP-Range
+  direkt aus dem 3,6-GB-ZIP gelesen: 28 Anfragen, 1,56 GB, CRC je Datei geprüft (`pipeline/tlmfull.py`, eigener
+  Shapefile/dBASE-Leser, kein GDAL).
+- Begehbar und nicht signalisiert sind: 1m Weg, 2m Weg, 1m/2m Wegfragment, Markierte Spur, Klettersteig. Linien
+  mit einem `wanderwege`-Wert sind signalisiert und werden übersprungen. „Route ohne Weg“ gibt es im Stand
+  2026-02 in `TLM_STRASSE` nicht.
+- Abgleich mit OSM über Puffermasken auf einem 5-m-Raster je 10-km-Block (`pipeline/wayengine.py`):
+  - Ein OSM-Punkt gilt als „auch in swissTLM3D“, wenn ≤ 15 m daneben eine TLM-Linie liegt.
+  - Eine TLM-Linie ist „nur swissTLM3D“, wenn > 15 m daneben keine OSM-Linie und > 12 m daneben kein
+    signalisierter Weg liegt. Fast parallele Linien (≤ 25 m) werden verworfen.
+  - Läufe unter 30 m werden geglättet, Stücke unter 15 m entfallen.
+- Herkunft je Abschnitt steht im Wegnetz-Graph: Kind-Byte, Bits 5–6, 0 = signalisiert, 1 = nur OSM,
+  2 = nur swissTLM3D, 3 = beide. Ältere Clients maskieren diese Bits weg. TLM-only-Stücke werden wie
+  OSM-Stücke an das Netz geknüpft. Was danach ohne Anschluss bleibt, entfällt wie bisher.
+- Karte: eigene Ebene `wayengine` ab z12. Farben: nur OSM petrol `#1d7a70`, nur swissTLM3D pflaume `#8e3f7f`.
+  „OSM und swissTLM3D“ bleibt bei der bisherigen grau gestrichelten Darstellung. Ein Klick zeigt Herkunft,
+  Wegart, Belag, SAC, Sichtbarkeit, Einstufung und Planer-Status. Die Legende hat zwei neue Einträge.
+- Planer: alle drei Herkünfte wie Kategorie 3 „nicht signalisiert“, mit der bestehenden Warnung. Neuer
+  Schalter unter Vorlieben: „Nicht signalisierte Wege im Planer“, Standard ein. Ist er aus, rasten Punkte nur
+  noch am signalisierten Netz ein, und unsignierte Kanten sind gesperrt (Kosten unendlich).
+
+*Stufe 2 – Luftbild-Pilot (gemessen, NICHT übernommen).*
+- Region: Glaubenbielen/Schafnase, LV95 2647500–2654500 / 1181300–1188300, 49 km².
+- Daten: SWISSIMAGE z18 (4 624 Kacheln) und swissALTI3D 2 m (64 Kacheln).
+- Verfahren (`pipeline/aerialpaths.py`): klassische Bildverarbeitung, keine Modelle, keine GPU.
+  - helle schmale Linien (DoG), gerichtet gemittelt über 13 m in 12 Richtungen
+  - Schatten- und Waldweide-Maske, Ausdünnung, Hysterese
+  - Plausibilität: Bodenbedeckung, Steilheit aus swissALTI3D, Form
+- Prüfung: Die Schwellen wurden nur auf der Westhälfte gewählt. Gemessen wurde auf der unabhängigen Osthälfte:
+  bekannte Wege verborgen und wiedergefunden.
+- Ergebnis: Die beste Schwelle (12/7) findet im Osten 34,8 % der bekannten Pfade im offenen Gelände wieder,
+  hat aber 15,9 Fehlalarme je km². Zulässig waren ≤ 0,5 je km² bei ≥ 50 % Trefferquote. Die lockerste Schwelle
+  findet 48 %, mit 69 Fehlalarmen je km².
+- Durchsicht von Stichproben: Die Fehlalarme sind Felsbänder, Bachufer, Waldränder, Feldgrenzen und
+  Geröllrinnen. Nur vereinzelt ist eine echte, nicht erfasste Spur dabei.
+- Entscheid: nicht in die App. Code, Messung und Prüfbilder bleiben für einen späteren Versuch (z. B. mit
+  mehreren Luftbild-Jahrgängen oder Höhenmodell-Rinnen).
+
+*Stufe 3 – Einstufung je Abschnitt (umgesetzt, in der App, immer „Schätzung“).*
+- `pipeline/wayclass.py`, Ausgabe `data/wayclass/`. Jede unsignierte Kante über 900 m ü. M. wird in
+  Abschnitte von höchstens 250 m geteilt. Je Abschnitt:
+  - Untergrund-Anteile Fels / Geröll / Wiese / Wald / Gletscher / nass aus der swissTLM3D-Bodenbedeckung
+    („locker“ zählt halb)
+  - Hangneigung, Querneigung (Ausgesetztheit), Weg-Steigung, Höhe
+  - Gelände aus swissALTI3D 2 m im Pilotgebiet, sonst Mapzen z13. Die App nennt die Quelle („grob“).
+- T1–T6 nach offen gelegten Regeln: Neigung, Querneigung, Steigung, Fels-, Geröll- und Eisanteil, Höhe.
+  Fahrwege höchstens T2, ausser bei Eis oder Fels. Gründe als Bits, Sicherheit „niedrig“ oder „mittel“.
+- OSM `sac_scale` hat Vorrang und wird als „laut OpenStreetMap (gilt)“ angezeigt.
+- Ohne Daten steht „ungeprüft“.
+
+Lizenzen: swisstopo OGD, OSM ODbL. Keine Heatmaps (Strava, Komoot). Quellen in DATA_SOURCES.md, Abschnitt
+„Wege-Engine (DECISIONS Nr. 108)“.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

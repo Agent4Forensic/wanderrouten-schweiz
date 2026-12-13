@@ -94,7 +94,7 @@ async function handle(req: WorkerRequest): Promise<unknown> {
     }
     case "snap": {
       const g = await getGraph();
-      return g.snap(req.lon, req.lat, req.maxM);
+      return g.snap(req.lon, req.lat, req.maxM, req.signedOnly);
     }
     case "route": {
       const g = await getGraph();

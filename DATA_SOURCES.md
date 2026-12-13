@@ -71,6 +71,15 @@ verwendete Weg-IDs, Datenstand des Auszugs, aufgelöste Orte mit Abrufdatum und 
 | swisstopo swissNAMES3D (Gipfel) und swissTLM3D Wanderwege | Gipfelpunkte und Abstand zum nächsten Weg (`pipeline/summitpaths.py` → `data/summitpaths.json`) | Offene Behördendaten swisstopo (OGD), Quellenangabe „© swisstopo“ | wie oben |
 | swisstopo SWISSIMAGE (WMTS `ch.swisstopo.swissimage`, 3857, ≈ 0,4 m/Pixel) | Schätzung „Spur im Luftbild sichtbar“ an Gipfel-Zustiegen, immer als „geschätzt aus Luftbild“ gekennzeichnet (`pipeline/aerial.py`) | swisstopo OGD, „© swisstopo“ | einmalig je Zustieg, User-Agent der Pipeline, Cache `pipeline/cache/aerial/` |
 
+## Wege-Engine (DECISIONS Nr. 108)
+
+| Quelle | Verwendung | Lizenz | Abruf |
+|---|---|---|---|
+| swisstopo swissTLM3D vollständig (STAC `ch.swisstopo.swisstlm3d`, Item `swisstlm3d_2026-02`, Asset `…_2056_5728.shp.zip`, 3,6 GB): nur die Teile `TLM_STRASSE` und `TLM_BODENBEDECKUNG_OST/_WEST`, per HTTP-Range aus dem ZIP gelesen (28 Anfragen, 1,56 GB statt 3,6 GB, CRC32 je Datei geprüft, höchstens ≈ 12 MB/s) | Wege-Engine Stufe 1 (`pipeline/tlmfull.py`, `pipeline/wayengine.py`): alle begehbaren Linien ausserhalb des signalisierten Netzes (`objektart` 1m Weg, 1m/2m Wegfragment, 2m Weg, Markierte Spur, Klettersteig; ohne `wanderwege`-Wert), Abgleich mit OSM, Wege „nur swissTLM3D“ in Karte und Planer. Stufe 3 (`pipeline/wayclass.py`): Untergrund-Anteile je Abschnitt aus der Bodenbedeckung (Fels, Fels locker, Felsblöcke, Lockergestein, Gletscher, Schneefeld/Toteis, Wald, Gebüschwald, Gehölzfläche, Feuchtgebiet, Gewässer; keine Fläche = Wiese/offen) | swisstopo OGD, „© swisstopo“ | 2026-12-13, Datenstand 2026-02-24; Rohdateien `pipeline/cache/tlmfull/raw/` (≈ 6 GB entpackt, nicht versioniert) |
+| OpenStreetMap, Geofabrik-Auszug (wie oben) | Abgleich mit swissTLM3D: Herkunft je Abschnitt (nur OSM / OSM + swissTLM3D) | ODbL 1.0 | lokaler PBF |
+| swisstopo swissALTI3D 2 m (STAC `ch.swisstopo.swissalti3d`, GeoTIFF je km², neuestes Jahr) | nur Pilotregion Glaubenbielen/Schafnase (7 × 7 km): Steigung der Luftbild-Kandidaten (Stufe 2) und Gelände der Einstufung dort (Stufe 3); sonst Mapzen z13 (gekennzeichnet) | swisstopo OGD, „© swisstopo“ | 2026-12-13, `pipeline/cache/alti/` (nicht versioniert) |
+| swisstopo SWISSIMAGE z18 (WMTS, wie oben) | Pilot Stufe 2: flächige Linienerkennung in der Pilotregion, Bewertung gegen bekannte Wege; Ergebnis nicht in der App (siehe Nr. 108) | swisstopo OGD | 2026-12-13, ≈ 4 600 Kacheln einmalig, eine Anfrage nach der anderen, User-Agent der Pipeline, Cache `pipeline/cache/aerial/18/` |
+
 ## Laufzeit-Dienste der App (kein Pipeline-Abruf)
 
 Abfragen aus der App, alle Cache-First über die lokale Antwort-Ablage (`src/data/apicache.ts`, Desktop: `cache.db`

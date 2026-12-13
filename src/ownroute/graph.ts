@@ -61,6 +61,8 @@ export type RouteResult =
 export interface RouteOptions extends WayPrefs {
   /** Alpinwanderwege and secured climbing sections cost ×ALPINE_PENALTY (still allowed if needed) */
   avoidAlpine?: boolean;
+  /** switch "nicht signalisierte Wege im Planer" off: unsigned edges are not used (Nr. 108) */
+  noUnsigned?: boolean;
 }
 
 export const ALPINE_PENALTY = 3;
@@ -311,8 +313,13 @@ export class TrailGraph {
     return out;
   }
 
-  /** Nearest point of the network within `maxM` metres, or null. */
-  async snap(lon: number, lat: number, maxM: number): Promise<SnapPoint | null> {
+  /** Nearest point of the network within `maxM` metres, or null (`signedOnly`: signed edges only). */
+  async snap(
+    lon: number,
+    lat: number,
+    maxM: number,
+    signedOnly = false,
+  ): Promise<SnapPoint | null> {
     const { kx, ky } = metersPerDeg(lat);
     const dl = maxM / kx;
     const db = maxM / ky;
@@ -328,6 +335,7 @@ export class TrailGraph {
           if (seen.has(id)) continue;
           seen.add(id);
           const e = this.edges.get(id)!;
+          if (signedOnly && (e.attr & CAT_MASK) === CAT_UNSIGNED) continue;
           for (let i = 0; i < e.lon.length - 1; i++) {
             const ax = (e.lon[i] / QUANT - lon) * kx;
             const ay = (e.lat[i] / QUANT - lat) * ky;
@@ -363,6 +371,7 @@ export class TrailGraph {
     const cat = e.attr & CAT_MASK;
     let f = 1;
     if (cat === CAT_UNSIGNED) {
+      if (o.noUnsigned) return Infinity;
       f = UNSIGNED_PENALTY;
       if (visOf(e.attr) === 3) f *= FAINT_PENALTY;
     }
@@ -417,7 +426,7 @@ export class TrailGraph {
     const heap = new Heap();
     let best = Infinity;
     let bestEnd: Came | null = null; // last piece into the target point
-    if (s.edge === t.edge) {
+    if (s.edge === t.edge && Number.isFinite(this.partCost(es, s.pos, t.pos, o))) {
       best = this.partCost(es, s.pos, t.pos, o);
       bestEnd = { prev: -1, edge: es.id, from: s.pos, to: t.pos };
     }

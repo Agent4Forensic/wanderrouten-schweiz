@@ -46,5 +46,9 @@ pipeline/cache/osm/huts_*.json.gz
 pipeline/cache/dem/
 pipeline/cache/wild/
 pipeline/cache/aerial/
+# way engine (DECISIONS Nr. 108): full swissTLM3D parts, swissALTI3D pilot tiles, aerial pilot output
+pipeline/cache/tlmfull/
+pipeline/cache/alti/
+pipeline/cache/aerialpaths/
 # lifts check: swissTLM3D aerial lifts and BAV stops (pipeline/lifts_ref.py, DECISIONS Nr. 106)
 pipeline/cache/lifts/

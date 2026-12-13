@@ -24,6 +24,7 @@ import { mountHikelog } from "./ui/hikelog";
 import { attachRouteLayers } from "./map/layers";
 import { attachLifts } from "./map/lifts";
 import { attachSummitWays } from "./map/summitways";
+import { attachWayEngine } from "./map/wayengine";
 import { attachWeatherLayer } from "./ui/weathermap";
 import { attachStops } from "./map/stops";
 import { attachHuts } from "./map/huts";
@@ -84,6 +85,7 @@ async function start(): Promise<void> {
     if (PHOTOS_SHOWN) attachPeakPhotos(map);
     attachSummits(map);
     void attachSummitWays(map, "ov-peak");
+    attachWayEngine(map, "tk-trail-road");
     mountOwnRoute(map, $("own-entry"), $("own-view"), $("list-view"));
     afterRoutes();
     // deep link: #route=<id>

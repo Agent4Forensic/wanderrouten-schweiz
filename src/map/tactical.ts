@@ -37,6 +37,8 @@ import {
   type GraphEdge,
 } from "../ownroute/graphcodec";
 import "../styles/tactical.css";
+import { ORIGIN_COLOR, ORIGIN_LABEL, ORIGIN_OSM, ORIGIN_TLM, originAt } from "../logic/wayengine";
+import { sectionAt, wayClassOf, wayClassRows } from "../logic/wayclass";
 import { hutLegendItemsHtml } from "../ui/huts";
 
 type MlMap = maplibregl.Map;
@@ -690,7 +692,7 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
         visDd.className = vis ? "" : "muted";
         planDd.textContent = osm
           ? "nutzbar, mit Warnung „nicht signalisiert“"
-          : "nicht im Planer (in OpenStreetMap hier kein Weg gefunden)";
+          : "nicht im Planer (im Wegnetz-Graph hier kein Weg gefunden)";
         planDd.className = osm ? "" : "muted";
       }
       if (!osm) {
@@ -725,6 +727,18 @@ export function openTrailPopup(map: MlMap, f: MapGeoJSONFeature, at: maplibregl.
     const e = hit.edge;
     stretch.textContent = `${fmtKm(e.len)} bis zur nächsten Verzweigung, ${fmtInt(e.up)} m auf und ${fmtInt(e.down)} m ab (in Gegenrichtung umgekehrt)`;
     stretch.className = "";
+    // way engine (Nr. 108): origin of the section, estimated classification (loaded on click)
+    const frac = hit.length > 0 ? hit.at / hit.length : 0;
+    if (unsigned) row(dl, "Herkunft", ORIGIN_LABEL[originAt(e, frac)]);
+    const clsDd = row(dl, "Einstufung", "wird geladen …", true);
+    void wayClassOf(e.id, at.lng, at.lat).then((secs) => {
+      const holder = clsDd.parentElement;
+      if (!holder) return;
+      const sac = unsigned ? sacOf(e.attr) : 0;
+      for (const [t, v, m] of wayClassRows(secs ? sectionAt(secs, frac) : null, sac))
+        dl.insertBefore(row(dl, t, v, m).parentElement!, holder);
+      holder.remove();
+    });
     // category of the graph edge differs from the tile? say so instead of hiding it
     if (facts.cat != null && (e.attr & CAT_MASK) !== facts.cat)
       row(dl, "Hinweis", "Wegnetz-Graph nennt eine andere Kategorie – ungeprüft", true);
@@ -756,8 +770,10 @@ export function tacticalLegendHtml(): string {
       <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.6;stroke-dasharray:2 2.4")}Pfad über Fels / Geröll</li>
       <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.9;stroke-dasharray:0.2 3.6;stroke-linecap:round")}Wegspur, Klettersteig</li>
       <li>${legendLine(UNSIGNED_COLOR, ";stroke-width:1.2;opacity:0.6")}Fahrweg</li>
+      <li>${legendLine(ORIGIN_COLOR[ORIGIN_OSM], ";stroke-width:1.8;stroke-dasharray:5 2.6")}nur OpenStreetMap (nicht auf der Landeskarte)</li>
+      <li>${legendLine(ORIGIN_COLOR[ORIGIN_TLM], ";stroke-width:1.8;stroke-dasharray:5 2.6")}nur Landeskarte (swissTLM3D, nicht in OpenStreetMap)</li>
       <li><span class="legend-sym legend-summitway" aria-hidden="true"></span>Weg bis zum Gipfel erfasst</li>
-      <li class="legend-note">Keine Wegweiser und Markierungen. Im Planer nutzbar (OpenStreetMap), mit Warnung.</li>
+      <li class="legend-note">Keine Wegweiser und Markierungen. Im Planer nutzbar (OpenStreetMap, swissTLM3D), mit Warnung.</li>
     </ul>
     <p class="legend-head" id="legend-terrain">Gelände und Orte</p>
     <ul class="legend-list legend-styles" aria-labelledby="legend-terrain">

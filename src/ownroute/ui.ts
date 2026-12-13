@@ -29,7 +29,7 @@ import {
   type SimpleProfile,
 } from "./stats";
 import { KIND_LABEL, parseCoordinates, type Target } from "./search";
-import { CATEGORY_KEYS, FLAG_KLETTER } from "./graphcodec";
+import { CATEGORY_KEYS, CAT_MASK, CAT_UNSIGNED, FLAG_KLETTER } from "./graphcodec";
 import {
   GRADE_COLOR,
   GRADE_LABEL,
@@ -200,6 +200,8 @@ const S = {
   avoidAlpine: true,
   avoidHard: false,
   avoidRoads: false,
+  /** switch "Nicht signalisierte Wege im Planer" (Nr. 108), on by default */
+  useUnsigned: true,
   msg: null as string | null,
   busy: false,
   savedId: null as string | null,
@@ -251,7 +253,7 @@ export function mountOwnRoute(
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Routenliste</button></div>
     <div class="own-body">
       <h2 class="own-title" id="own-title" tabindex="-1">Eigene Route</h2>
-      <p class="own-lead">Start, Ziel und Zwischenpunkte setzen – suchen oder in die Karte klicken, Punkte auf der Karte ziehen. Abschnitte zu Fuss (signalisiertes Wanderwegnetz swissTLM3D, wenn nötig auch nicht signalisierte Wege aus OpenStreetMap – mit Warnung) oder mit der Bahn.</p>
+      <p class="own-lead">Start, Ziel und Zwischenpunkte setzen – suchen oder in die Karte klicken, Punkte auf der Karte ziehen. Abschnitte zu Fuss (signalisiertes Wanderwegnetz swissTLM3D, wenn nötig auch nicht signalisierte Wege aus OpenStreetMap und swissTLM3D – mit Warnung; Schalter unter „Vorlieben“) oder mit der Bahn.</p>
       <div class="own-points" role="group" aria-label="Punkte der Route"></div>
       <ul id="own-q-list" class="own-q-list" role="listbox" aria-label="Treffer" hidden></ul>
       <details class="own-prefs-box">
@@ -260,6 +262,7 @@ export function mountOwnRoute(
           <label class="own-alpine"><input type="checkbox" checked /> Alpinwanderwege meiden (nur wenn es keinen anderen Weg gibt)</label>
           <label class="own-pref"><input type="checkbox" data-pref="avoidHard" /> Hartbelag meiden</label>
           <label class="own-pref"><input type="checkbox" data-pref="avoidRoads" /> Fahrwege und Strassen meiden</label>
+          <label class="own-pref own-pref-unsigned"><input type="checkbox" checked /> Nicht signalisierte Wege im Planer (OpenStreetMap, swissTLM3D – mit Warnung)</label>
           <p class="own-small own-pref-note">Gemiedene Wegstücke zählen ${String(PREF_FACTOR).replace(".", ",")}-fach (swissTLM3D Wegart und Belag) – nie verboten, sonst gäbe es oft keine Route.</p>
         </div>
       </details>
@@ -274,6 +277,8 @@ export function mountOwnRoute(
     S.avoidAlpine = alp.checked;
     void recompute();
   });
+  const uns = view.querySelector<HTMLInputElement>(".own-pref-unsigned input")!;
+  uns.addEventListener("change", () => void setUseUnsigned(uns.checked));
   view.querySelectorAll<HTMLInputElement>("[data-pref]").forEach((inp) =>
     inp.addEventListener("change", () => {
       if (inp.dataset.pref === "avoidHard") S.avoidHard = inp.checked;
@@ -857,7 +862,7 @@ function chooseTarget(t: Target, row: number): void {
 
 async function snapAt(lon: number, lat: number, maxM = SNAP_MAX_M): Promise<SnapPoint | null> {
   try {
-    return await call({ type: "snap", lon, lat, maxM });
+    return await call({ type: "snap", lon, lat, maxM, signedOnly: !S.useUnsigned });
   } catch {
     showToast("Wegnetz konnte nicht geladen werden.");
     return null;
@@ -878,7 +883,9 @@ async function onMapPoint(
   const snap = await snapAt(lon, lat);
   if (my !== S.token) return;
   if (!snap) {
-    S.msg = `Hier ist im Umkreis von ${SNAP_MAX_M} m kein erfasster Weg (swissTLM3D, OpenStreetMap). Routen werden nur auf erfassten Wegen geplant – bitte näher an einem Weg wählen.`;
+    S.msg = S.useUnsigned
+      ? `Hier ist im Umkreis von ${SNAP_MAX_M} m kein erfasster Weg (swissTLM3D, OpenStreetMap). Routen werden nur auf erfassten Wegen geplant – bitte näher an einem Weg wählen.`
+      : `Hier ist im Umkreis von ${SNAP_MAX_M} m kein signalisierter Wanderweg. Nicht signalisierte Wege sind unter „Vorlieben“ ausgeschaltet.`;
     render();
     return;
   }
@@ -979,8 +986,34 @@ async function liftPopup(liftId: string, si: number | null, at: maplibregl.LngLa
 
 /* ------------------------------------------------------------------ computing */
 
-function routeOpts(): { avoidAlpine: boolean; avoidHard: boolean; avoidRoads: boolean } {
-  return { avoidAlpine: S.avoidAlpine, avoidHard: S.avoidHard, avoidRoads: S.avoidRoads };
+function routeOpts(): {
+  avoidAlpine: boolean;
+  avoidHard: boolean;
+  avoidRoads: boolean;
+  noUnsigned: boolean;
+} {
+  return {
+    avoidAlpine: S.avoidAlpine,
+    avoidHard: S.avoidHard,
+    avoidRoads: S.avoidRoads,
+    noUnsigned: !S.useUnsigned,
+  };
+}
+
+/** Switch "Nicht signalisierte Wege im Planer": off → points on unsigned ways move to the nearest signed way. */
+async function setUseUnsigned(on: boolean): Promise<void> {
+  S.useUnsigned = on;
+  if (!on && !S.stored) {
+    let plan = S.plan;
+    for (let i = 0; i < plan.points.length; i++) {
+      const p = plan.points[i];
+      if (!p?.snap || (p.snap.attr & CAT_MASK) !== CAT_UNSIGNED) continue;
+      const snap = await snapAt(p.lon, p.lat);
+      if (snap) plan = setPoint(plan, i, { ...p, lon: snap.lon, lat: snap.lat, z: snap.z, snap });
+    }
+    S.plan = plan;
+  }
+  await recompute();
 }
 
 const legCache = new Map<
@@ -994,7 +1027,7 @@ function walkLeg(
   b: SnapPoint,
 ): Promise<{ ok: true; leg: Leg } | { ok: false; message: string }> {
   const o = routeOpts();
-  const k = `${snapKey(a)}>${snapKey(b)}|${+o.avoidAlpine}${+o.avoidHard}${+o.avoidRoads}`;
+  const k = `${snapKey(a)}>${snapKey(b)}|${+o.avoidAlpine}${+o.avoidHard}${+o.avoidRoads}${+o.noUnsigned}`;
   let p = legCache.get(k);
   if (!p) {
     p = call({ type: "route", from: a, to: b, opts: o }).then((r) =>
@@ -1341,7 +1374,7 @@ async function pickOption(i: number): Promise<void> {
   // the way is known: keep it for the section start → Ziel
   if (target.snap)
     legCache.set(
-      `${snapKey(start.snap!)}>${snapKey(target.snap)}|${+S.avoidAlpine}${+S.avoidHard}${+S.avoidRoads}`,
+      `${snapKey(start.snap!)}>${snapKey(target.snap)}|${+S.avoidAlpine}${+S.avoidHard}${+S.avoidRoads}${+!S.useUnsigned}`,
       Promise.resolve({ ok: true as const, leg: o.leg }),
     );
   S.options = null;
@@ -1706,7 +1739,7 @@ function figuresHtml(
     ${
       unsignedKm > 0.005
         ? `<p class="own-net"><strong>Fusswege ${nf0.format(Math.min(99, Math.floor(signedShare * 100)))} % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>
-    <p class="own-warn own-unsigned" role="alert"><strong>${fmtKm(unsignedKm)} nicht signalisiert</strong> – Weg aus OpenStreetMap (© OpenStreetMap-Mitwirkende), keine Wegweiser und Markierungen, Zustand ungeprüft. Gehzeit mit Höhen aus dem Geländemodell (≈ 15 m) geschätzt. Auf der Karte grau mit weissen Lücken.</p>`
+    <p class="own-warn own-unsigned" role="alert"><strong>${fmtKm(unsignedKm)} nicht signalisiert</strong> – Weg aus OpenStreetMap (© OpenStreetMap-Mitwirkende) oder nur auf der Landeskarte (swissTLM3D), keine Wegweiser und Markierungen, Zustand ungeprüft. Gehzeit mit Höhen aus dem Geländemodell (≈ 15 m) bzw. swissTLM3D geschätzt. Auf der Karte grau mit weissen Lücken.</p>`
         : `<p class="own-net"><strong>Fusswege 100 % auf signalisiertem Wanderweg</strong> (swissTLM3D, © swisstopo)</p>`
     }
     <ul class="own-cats" aria-label="Wegkategorien">${cats}</ul>
@@ -1895,6 +1928,7 @@ function render(): void {
   viewEl.querySelector<HTMLInputElement>(".own-alpine input")!.checked = S.avoidAlpine;
   viewEl.querySelector<HTMLInputElement>('[data-pref="avoidHard"]')!.checked = S.avoidHard;
   viewEl.querySelector<HTMLInputElement>('[data-pref="avoidRoads"]')!.checked = S.avoidRoads;
+  viewEl.querySelector<HTMLInputElement>(".own-pref-unsigned input")!.checked = S.useUnsigned;
   renderPoints();
   let html = "";
   if (S.msg) html += `<p class="own-msg" role="alert">${esc(S.msg)}</p>`;

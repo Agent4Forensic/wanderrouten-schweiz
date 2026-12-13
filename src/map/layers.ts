@@ -34,6 +34,7 @@ import { stopHitAt } from "./stops";
 import { skiHitAt } from "./ski";
 import { addTacticalLegend, openTrailPopup, trailHitAt } from "./tactical";
 import { summitWayHitAt } from "./summitways";
+import { wayEngineHitAt } from "./wayengine";
 import { hourMarks } from "../logic/hikingtime";
 import { filterRoutes } from "../logic/filter";
 import { circleRing } from "../logic/geo";
@@ -1019,6 +1020,7 @@ function wireInteraction(map: MlMap): void {
       stopHitAt(e.point) ||
       hutHitAt(e.point) ||
       summitWayHitAt(e.point) ||
+      wayEngineHitAt(e.point, e.lngLat) ||
       peakHitAt(e.point) ||
       skiHitAt(e.point)
     )
