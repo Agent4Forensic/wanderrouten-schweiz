@@ -1,6 +1,6 @@
 [package]
 name = "wanderrouten-schweiz"
-version = "0.6.0"
+version = "0.7.0"
 description = "Wanderrouten Schweiz – lokale Desktop-App"
 edition = "2021"
 rust-version = "1.92"
