@@ -10,6 +10,36 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 2. **Fotorealistische Auflösung ohne sichtbares Nachladen beim Rein- und Rauszoomen.** Höhe fest (Nr. 89),
    Vorladen unsichtbar, Vegetation in 3D nach Luftbild und Jahreszeit.
 
+## Weg zum Abschluss (Plan 13.12., Jan: „dass man langsam zum Ende kommt“)
+
+Ziel: Version 1.0 mit allem, was eine Route ausmacht (wo sie ist, Höhen, Gehzeit, Weg, Anreise), sauber geprüft
+und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, je höchstens zwei Helfer gleichzeitig.
+
+- **Welle 1 (läuft)**
+  - [ ] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
+  - [ ] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
+- **Welle 2: Alle Informationen zur Route, Dokumentation**
+  - [ ] Routenansicht vollständig: Gratabschnitte im Höhenprofil; Band Wegart/Belag/Steigung unter dem
+        Höhenprofil (auch Planer); Pausen im Tagesplan; Simulator-Position im Höhenprofil; „Unterwegs“-Liste mit
+        denselben Kategorien wie die Karte; Parkplatz-Gebühr/-Kapazität nur aus OSM; echte Gipfelkreuze
+        (`summit:cross`) im Infofenster
+  - [ ] README DE/EN/FR (sachlich, rechtlich vorsichtig) und Hinweis im Seitenfuss; DECISIONS nachführen
+        (Kartenbedienung Nr. 58 usw.)
+- **Welle 3: Flüssig und ohne Kanten**
+  - [ ] Augenhöhe flüssiger (Simulator ≈ 30 % > 33 ms), 3D-Schwenk Grindelwald, harte Wechsel zwischen
+        Detailstufen überblenden, 3D unter Zoom 13; in WebKit messen; Speicher (RSS) nach einer Stunde
+  - [ ] Kleine Kartenfehler: Info-Fenster der Bahnen ragt aus der Karte; Klick auf verdeckte Kreuze; Gipfelklick
+        im Planer; Wege, die nur OSM kennt, auch auf der Karte
+- **Welle 4: Version 1.0**
+  - [ ] Volle Prüfung (Tests, Lint, Build, cargo), Screenshots erneuern, Version 1.0.0, Tag, Push
+  - [ ] Eine Prüfliste für Jan statt vieler einzelner „von Hand prüfen“: [docs/PRUEFLISTE-JAN.md](docs/PRUEFLISTE-JAN.md)
+- **Später (bewusst nach 1.0, nicht im Abschluss):** Langlauf/Schneeschuh-Ebenen, Wildruhezonen-Zeiten,
+  Pistenbericht, ÖV-Suche für alle Routen (RAPTOR), Filter „x min ab Zuhause“, Sperrungen ASTRA,
+  Vegetation ganze Schweiz, Lärchen/Fels-Materialien, Luftbild-Schätzung Stufe 2/3, Geologie, Hütten-
+  Bewartungszeiten, swissALTI3D-Felswände, Ufer-Kanten, Wasser mit Spiegelung, Wege mit Tiefeneffekt,
+  `routes.sqlite` (Phase 5), Gipfelbuch-Export als Bild, gelaufene Routen ins Gipfelbuch.
+  Die Einzelpunkte stehen weiter unten; sie werden erst nach 1.0 wieder aufgenommen.
+
 ## Als Nächstes
 
 - [x] **Filter „Gratwanderung“** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 99): Gratanteil je Route aus dem
