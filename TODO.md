@@ -338,6 +338,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Stufe 2: Luftbild-Erkennung als Pilot in einer Region, gegen bekannte Wege geprüft (Trefferquote, Fehlalarme),
         erst dann ausweiten
   - [ ] Stufe 3: Einstufung Untergrund/Steilheit/Schwierigkeit (Schätzung T1–T6) aus Bodenbedeckung, Geologie, Höhe
+- [ ] Schlussprüfung der Berechnungen (Jan, 13.12.): Gehzeit, Auf- und Abstieg, Distanz aller Routen gegen
+      offizielle Angaben und Stichproben prüfen, Ausreisser beheben; Anzeige für den Nutzer; GPX-Download (Katalog und
+      eigene Route) als gültiges GPX 1.1 mit Höhen und Wegpunkten, in gängigen Apps getestet
 - [ ] Gipfelbuch (Jan, 13.12.): eigene Seite, auf der erklommene Gipfel mit Datum eingetragen werden; schön
       aufbereitet mit Berglinie (Höhe je Gipfel) und Zeitachse, wann man wo war; Daten nur lokal, Export/Import
   - [ ] Später, noch nicht umsetzen: gelaufene Wanderrouten ins Gipfelbuch eintragen
