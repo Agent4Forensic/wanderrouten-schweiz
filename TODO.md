@@ -32,6 +32,11 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [ ] Wildruhezonen: Schutzzeiten per Klick (`api3.geo.admin.ch` identify, Desktop-Host nötig).
   - [ ] Im echten Desktop-Fenster durchklicken (Jan).
 
+- [ ] **Wanderwege mit leichtem Tiefeneffekt** (Wunsch Jan, 2026-12-13): beim Reinzoomen heben sich die Wege leicht
+      von der Karte ab (z. B. weicher Schatten/Kante), damit der Verlauf im Gelände klar erkennbar ist.
+- [ ] **Wasser realistischer** (Wunsch Jan, 2026-12-13): Flüsse und Seen mit leichter Spiegelung/Glanz; Nassflächen
+      (Moore, Feuchtgebiete, Sumpf) aus echten Daten erkennbar und per Klick erklärt.
+
 ## In Arbeit
 
 - [x] **Wanderwegnetz-Abgleich** (DECISIONS Nr. 64): Anteil je Route in der App, 73 Routen neu geführt
