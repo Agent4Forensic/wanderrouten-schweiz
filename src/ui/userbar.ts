@@ -4,6 +4,7 @@ import { getState, setFilters, setState, subscribe } from "../state/store";
 import { getHome, setHome } from "../state/home";
 import type { Filters } from "../types";
 import { ICON } from "./icons";
+import { openAbout } from "./about";
 import { openSettings } from "./settings";
 import { showToast } from "./toast";
 
@@ -29,7 +30,9 @@ export function mountUserbar(el: HTMLElement): void {
         <button type="button" role="menuitem" tabindex="-1" data-cmd="export">${ICON.download}Exportieren (JSON)</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="import">${ICON.upload}Importieren …</button>
         <button type="button" role="menuitem" tabindex="-1" data-cmd="settings">${ICON.settings}Einstellungen …</button>
+        <button type="button" role="menuitem" tabindex="-1" data-cmd="about">${ICON.signpost}Über diese App …</button>
         <p class="ub-menu-note">Bewertungen, Listen, Wanderjahr, Notizen und das Zuhause liegen nur in diesem Browser.</p>
+        <p class="ub-menu-note ub-made">Made in Switzerland · privates Projekt, ohne Gewähr</p>
       </div>
       <input type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" id="ub-file" />
     </div>`;
@@ -109,6 +112,9 @@ export function mountUserbar(el: HTMLElement): void {
         (err: unknown) =>
           showToast(`Export fehlgeschlagen${typeof err === "string" ? `: ${err}` : "."}`, 6000),
       );
+    } else if (cmd === "about") {
+      closeMenu(false);
+      openAbout(menuBtn);
     } else if (cmd === "settings") {
       closeMenu(false);
       openSettings(menuBtn);

@@ -1481,3 +1481,9 @@ select.f-select:has(option[value=""]:not(:checked)) {
   border-color: var(--mc);
   box-shadow: none;
 }
+
+.ub-made {
+  margin-top: 0;
+  font-weight: 600;
+  color: var(--c-accent);
+}

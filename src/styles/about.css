@@ -1,0 +1,88 @@
+/* "Über diese App" dialog (frame from the hike/settings dialog) */
+.ab-hero {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.ab-name {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+.ab-ver {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.ab-made {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-accent);
+}
+.ab-ridge {
+  width: 54px;
+  height: 13px;
+  flex: none;
+}
+.ab-warn {
+  padding: var(--sp-3);
+  background: var(--c-surface-2);
+  border-left: 3px solid var(--c-unverified);
+}
+.ab-data {
+  margin: 0 0 var(--sp-2);
+  padding-left: 1.1em;
+  font-size: var(--fs-sm);
+}
+.ab-data li + li {
+  margin-top: var(--sp-1);
+}
+.ab-det {
+  margin: var(--sp-2) 0;
+  border-top: 1px solid var(--c-border);
+}
+.ab-det summary {
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ab-count {
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.ab-list {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: var(--fs-xs);
+}
+.ab-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.ab-lic {
+  color: var(--c-text-muted);
+  text-align: right;
+}
+.ab-pre {
+  max-height: 360px;
+  margin: 0;
+  padding: var(--sp-2);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+}

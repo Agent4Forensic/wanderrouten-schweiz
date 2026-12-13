@@ -469,3 +469,17 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
      vollen Namen ergänzen, falls gewünscht. Kein Rechtsrat: bei Bedarf von einer Fachperson prüfen lassen.
 160. **Seilbahnkabel hinter Bergen (13.12.):** Verdeckte Kabelteile werden gar nicht mehr gezeichnet (vorher blass
      durchscheinend), weil Jan den Fels als massiv sehen will.
+161. **Über diese App (13.12.):** Neuer Menüpunkt „Meine Daten → Über diese App …“ mit Version, „Made in
+     Switzerland“, Eigentum, „privates, nicht kommerzielles Projekt“, Haftungsausschluss, Datenquellen und der Liste
+     aller mitgelieferten Programme (26 JavaScript-, 515 Rust-Pakete) samt vollständigen Lizenztexten
+     (`public/third-party-licenses.txt`, erzeugt mit `npm run credits`). Ein Test schlägt fehl, sobald ein Paket mit
+     unpassender Lizenz (z. B. GPL/AGPL ohne Alternative) dazukommt.
+162. **Lizenzprüfung (13.12.):** Keine Verletzung gefunden. Alle mitgelieferten Pakete stehen unter freizügigen
+     Lizenzen (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive-2.0). Fünf Rust-Pakete unter MPL-2.0
+     (cssparser, selectors, dtoa-short, option-ext, cssparser-macros) werden unverändert genutzt; Hinweis und Quelle
+     stehen in den Lizenztexten. r-efi (MIT/Apache/LGPL zur Wahl) wird unter MIT genutzt. Fehlende Pflicht bisher: die
+     Copyright-Hinweise der Bibliotheken wurden nicht mitgeliefert, das ist jetzt behoben. Daten: Quellenangaben
+     bleiben sichtbar; aus OSM abgeleitete Dateien unter `data/` bleiben ODbL (in LICENSE ausgenommen).
+163. **„Made in Switzerland“ (13.12.):** Nur als Schriftzug mit Berglinie, bewusst ohne Schweizerkreuz oder Wappen
+     (geschützte Zeichen). Die Angabe ist nur zulässig, wenn die App tatsächlich in der Schweiz entwickelt wird
+     (Swissness-Regeln). Bitte bestätigen; sonst ändere ich sie z. B. in „Für die Schweiz gemacht“.
