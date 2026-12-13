@@ -1863,6 +1863,21 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - Entfernt aus dem Fenster: Betreiber, Länge, Kapazität, Plätze, Links „Website“/„auf OpenStreetMap“, Quellenblock,
       Abfahrts-Knöpfe. Die OSM-Nennung bleibt in der Karten-Attribution (Lizenz ODbL).
 
+100. **Planer wählt die beste Variante selbst** (Wunsch Jan, 2026-12-13: „automatisch die beste Route heraussuchen –
+     Kombination mit Seilbahn, nicht zu krasse Steigung, Wegzeit, Bus- und Bahnanbindung“).
+     - **Entscheid:** Die Varianten (alles zu Fuss / hinauf / hinunter / beides mit Bahn, Nr. 93) bekommen einen
+       Aufwand in Minuten: Gehzeit + Zuschlag für steile Abschnitte (20 min je km ab 25 % Gefälle/Steigung über
+       50 m, 45 min je km ab 40 %) + Bahnfahrten (Fahrzeit, sonst 10 min, plus 10 min Warten) + Anbindung von Start
+       und Ziel (0 gut = Bahn/Schiff oder ≥ 3 Linien bis 600 m; 15 mittel = 2 Linien; 40 schwach = 1 Linie; 90 keine
+       Haltestelle). Seilbahnen zählen nicht als Anbindung. Die Variante mit dem kleinsten Aufwand heisst
+       „Empfohlen“, mit kurzer Begründung, und wird **automatisch übernommen**.
+     - Nicht automatisch: wenn Jan selbst eine Bahnstrecke gesetzt hat oder eine andere Variante übernimmt (dann
+       bleibt seine Wahl).
+     - Je Karte neu: steile Wegstrecken und Anbindung von Start und Ziel (Haltestelle, Linien).
+     - Grenzen: Takt ungeprüft (die lokalen Fahrplandaten kennen Linien, nicht deren Häufigkeit); Varianten gibt es
+       nur, wo eine Bahn nahe Start/Ziel liegt – die Wegwahl zwischen zwei Punkten macht weiter der Router.
+     - Code: `src/ownroute/best.ts` (rein, Tests `tests/best.test.ts`), Einbau in `src/ownroute/ui.ts`.
+
 97. **Laubbäume statt Pilze, Wald bis zum Horizont, Fels und Geröll, keine Bäume im Wasser** (Rückmeldung Jan,
     2026-12-13: „Die Laubbäume sehen aus wie Pilze … im Winter gerüstartig … beim Reinzoomen wird nur teilweise
     gebaut … Gebirge, grobe Felsen besser modellieren“; Zusatz: „Keine Bäume im Wasser und keine in/auf Gebäuden“;

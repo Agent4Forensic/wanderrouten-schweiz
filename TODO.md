@@ -12,6 +12,10 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
+- [x] **Planer wählt die beste Variante selbst** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 100): Gehzeit, Steilheit,
+      Bahn, Bus-/Bahnanbindung.
+  - [ ] Auch die Wegwahl zwischen zwei Punkten nach Steilheit gewichten (Router), nicht nur zwischen Varianten.
+  - [ ] Takt der Linien an Start/Ziel (Abfahrten pro Tag) statt nur Zahl der Linien.
 - [ ] **Gipfelkreuz an jedem Gipfel, hinstellen und umschauen** (Wunsch Jan, 2026-12-13): kleines animiertes 3D-Gipfelkreuz
       auf jedem benannten Gipfelpunkt (dezent, nur nah sichtbar, ruhig für die Leistung); Klick → Kamera steht auf dem
       Gipfel in Augenhöhe, Rundblick (vorhandenes `src/map/lookaround.ts`, bisher nur über die ausgeblendeten Fotos

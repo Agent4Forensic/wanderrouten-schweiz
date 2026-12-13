@@ -107,7 +107,21 @@ import {
   type RideNet,
 } from "./rides";
 import { LIFT_KIND_LABEL } from "../logic/lifts";
-import { loadLifts } from "../data/load";
+import { loadLifts, loadStops } from "../data/load";
+import {
+  ACCESS_LABEL as CONN_LABEL,
+  ACCESS_M,
+  accessLevel,
+  addSteepness,
+  bestIndex,
+  bestReasons,
+  scoreVariant,
+  steepness,
+  type Access,
+  type Score,
+  type Steepness,
+} from "./best";
+import { indexStops, MAJOR_MODES, stopLines, stopsNear, type StopIndex } from "../logic/stops";
 import { liftAtPoint } from "../map/lifts";
 import { mountDay, type DayContext } from "./dayui";
 import {
@@ -159,6 +173,10 @@ interface VariantView {
   fig: WalkFigures | null;
   rides: Ride[];
   error: string | null;
+  steep: Steepness | null;
+  start: Access;
+  end: Access;
+  score: Score | null;
 }
 
 const S = {
@@ -172,6 +190,13 @@ const S = {
   hl: null as number | null,
   variants: null as VariantView[] | null,
   variantsBusy: false,
+  /** index of the recommended variant in `variants` (-1: none) and why */
+  bestVariant: -1,
+  bestWhy: [] as string[],
+  /** take the best variant automatically (off once Jan picks another one himself) */
+  autoBest: true,
+  /** variants to show again after taking one (no second computation for the same hike) */
+  keepVariants: null as { list: VariantView[]; best: number; why: string[] } | null,
   avoidAlpine: true,
   avoidHard: false,
   avoidRoads: false,
@@ -381,6 +406,10 @@ function reset(): void {
     hl: null,
     variants: null,
     variantsBusy: false,
+    bestVariant: -1,
+    bestWhy: [],
+    autoBest: true,
+    keepVariants: null,
     msg: null,
     busy: false,
     savedId: null,
@@ -1103,6 +1132,15 @@ async function recompute(fit = false): Promise<void> {
   render();
   const w = currentWalk();
   if (fit && w) fitTo([...w.coords.map(lonlat), ...w.rideLines.flat()], 40);
+  const kept = S.keepVariants;
+  S.keepVariants = null;
+  if (kept && !S.results.some((r) => r.kind === "error")) {
+    S.variants = kept.list;
+    S.bestVariant = kept.best;
+    S.bestWhy = kept.why;
+    render();
+    return;
+  }
   void computeVariants(my);
 }
 
@@ -1358,6 +1396,32 @@ const planSig = (p: Plan): string =>
     )
     .join("|") + `|${p.end}`;
 
+let stopIx: Promise<StopIndex | null> | null = null;
+
+/** Bus and train connection at a point, from the local timetable stops (lifts do not count). */
+async function accessAt(q: { lon: number; lat: number }): Promise<Access> {
+  stopIx ??= loadStops()
+    .then((d) => (d ? indexStops(d) : null))
+    .catch(() => null);
+  const ix = await stopIx;
+  if (!ix) return { level: "unknown", lines: 0, rail: false, nearestM: null, stop: null };
+  const near = stopsNear(ix, q.lon, q.lat, ACCESS_M)
+    .map(({ i, distM }) => {
+      const row = ix.data.stops[i];
+      const lines = stopLines(ix.data, row).filter(
+        (l) => !l.endsHere && l.mode !== "aerial" && l.mode !== "funicular",
+      );
+      return {
+        distM,
+        name: row[0],
+        lines: lines.map((l) => String(l.index)),
+        rail: lines.some((l) => MAJOR_MODES.has(l.mode)),
+      };
+    })
+    .filter((x) => x.lines.length > 0);
+  return accessLevel(near);
+}
+
 async function computeVariants(my: number): Promise<void> {
   const n = await rides();
   const p = S.plan;
@@ -1404,21 +1468,59 @@ async function computeVariants(my: number): Promise<void> {
       const res = await computeSections(v.plan, n);
       if (my !== S.token) return;
       const err = res.find((r) => r.kind === "error");
-      const figs = res
-        .filter((r): r is Extract<SecResult, { kind: "walk" }> => r.kind === "walk")
-        .map((r) => r.fig);
+      const walks = res.filter((r): r is Extract<SecResult, { kind: "walk" }> => r.kind === "walk");
+      const figs = walks.map((r) => r.fig);
+      const rideList = res
+        .filter((r): r is Extract<SecResult, { kind: "ride" }> => r.kind === "ride")
+        .map((r) => r.ride);
+      const steep = err ? null : addSteepness(walks.map((r) => steepness(r.prof)));
+      const vs = sections(v.plan);
+      const start = await accessAt(vs[0].a);
+      const end = await accessAt(vs[vs.length - 1].b);
+      const fig = err ? null : sumFigures(figs);
       views.push({
+        steep,
+        start,
+        end,
+        score:
+          fig && steep
+            ? scoreVariant({
+                walkMin: fig.minutes,
+                steep,
+                rides: rideList.map((r) => r.minutes),
+                start,
+                end,
+              })
+            : null,
         key: v.key,
         plan: v.plan,
         sig: planSig(v.plan),
-        fig: err ? null : sumFigures(figs),
-        rides: res
-          .filter((r): r is Extract<SecResult, { kind: "ride" }> => r.kind === "ride")
-          .map((r) => r.ride),
+        fig,
+        rides: rideList,
         error: err && err.kind === "error" ? err.message : null,
       });
     }
     S.variants = views;
+    const scores = views.map((v) => v.score);
+    const bi = bestIndex(scores);
+    S.bestVariant = bi;
+    S.bestWhy =
+      bi >= 0
+        ? bestReasons(
+            scores[bi]!,
+            scores.filter((x, i): x is Score => !!x && i !== bi),
+            (m) => fmtDuration(m / 60),
+          )
+        : [];
+    // take the best one at once, unless Jan chose a variant himself
+    // (a ride Jan set himself – "von dieser Station bis dieser" – is never replaced)
+    if (bi >= 0 && S.autoBest && !hasRide(S.plan) && views[bi].sig !== planSig(S.plan)) {
+      S.variantsBusy = false;
+      S.keepVariants = { list: views, best: bi, why: S.bestWhy };
+      S.plan = views[bi].plan;
+      void recompute();
+      return;
+    }
   } catch (e) {
     console.error(e);
     S.variants = [];
@@ -1440,14 +1542,29 @@ function variantsHtml(): string {
       const rideTxt = v.rides.length
         ? v.rides.map((r) => `${esc(r.name)}: ${esc(r.from.name)} → ${esc(r.to.name)}`).join("<br>")
         : "keine Bahn";
-      return `<li class="own-var${on ? " is-on" : ""}">
-        <h4 class="own-var-h">${VARIANT_LABEL[v.key]}</h4>
+      const best = k === S.bestVariant;
+      const st = v.steep;
+      const steepTxt =
+        st == null
+          ? ""
+          : st.steepKm < 0.05
+            ? "keine steilen Abschnitte"
+            : `${fmtKm(st.steepKm)} steil (ab 25 %)${st.veryKm >= 0.05 ? `, davon ${fmtKm(st.veryKm)} sehr steil (ab 40 %)` : ""}`;
+      const acc = (a: Access) =>
+        a.level === "none" || a.level === "unknown"
+          ? CONN_LABEL[a.level]
+          : `${CONN_LABEL[a.level]} (${esc(a.stop ?? "")}, ${a.rail ? "Bahn/Schiff, " : ""}${a.lines} ${a.lines === 1 ? "Linie" : "Linien"})`;
+      return `<li class="own-var${on ? " is-on" : ""}${best ? " is-best" : ""}">
+        <h4 class="own-var-h">${VARIANT_LABEL[v.key]}${best ? ` <span class="own-var-best">Empfohlen</span>` : ""}</h4>
+        ${best && S.bestWhy.length ? `<p class="own-var-why">${esc(S.bestWhy.join(", "))}</p>` : ""}
         ${
           f
             ? `<dl class="own-var-figs"><div><dt>Gehzeit</dt><dd>${fmtDuration(f.minutes / 60)}</dd></div><div><dt>Aufstieg</dt><dd>${fmtM(f.up)}</dd></div><div><dt>Abstieg</dt><dd>${fmtM(f.down)}</dd></div><div><dt>Distanz</dt><dd>${fmtKm(f.km)}</dd></div></dl>`
             : `<p class="own-small">${esc(v.error ?? "nicht berechenbar")}</p>`
         }
         <p class="own-var-rides">${rideTxt}</p>
+        ${steepTxt ? `<p class="own-small">Wege: ${steepTxt}</p>` : ""}
+        <p class="own-small">Anbindung Start: ${acc(v.start)}${endsAtStart(v.plan) ? "" : `<br>Anbindung Ziel: ${acc(v.end)}`}</p>
         ${on ? `<span class="own-var-cur">gewählt</span>` : `<button type="button" class="btn own-var-take" data-variant="${k}"${f ? "" : " disabled"}>Übernehmen</button>`}
       </li>`;
     })
@@ -1456,6 +1573,7 @@ function variantsHtml(): string {
     <h3 class="own-h" id="own-var-title">Varianten mit Bahn</h3>
     <ul class="own-var-list">${cards}</ul>
     <p class="own-small">Bahnen aus OpenStreetMap, Stationen höchstens ${fmtKm(VARIANT_NEAR_M / 1000)} vom Start bzw. Ziel; nur angeboten, wenn sie mindestens 20 min Gehzeit sparen. Bahnfahrten zählen nicht zu Gehzeit, Auf- und Abstieg. Betrieb und Fahrplan: siehe «Ganzer Tag».</p>
+    <p class="own-small">«Empfohlen» wird automatisch gewählt: geringster Aufwand aus Gehzeit, steilen Abschnitten (Zuschlag), Bahnfahrten (Fahrzeit und Warten) und Bus-/Bahnanbindung von Start und Ziel (Linien an Haltestellen bis ${ACCESS_M} m; Takt ungeprüft). Wählst du selbst eine andere Variante, bleibt sie.</p>
   </section>`;
 }
 
@@ -1957,15 +2075,11 @@ function onContentClick(e: MouseEvent): void {
   if (v && S.variants) {
     const view = S.variants[Number(v.dataset.variant)];
     if (view) {
-      const keep = S.variants;
+      // the list of variants stays as it was (same hike); a pick of his own ends the automatic choice
+      S.autoBest = Number(v.dataset.variant) === S.bestVariant;
+      S.keepVariants = { list: S.variants, best: S.bestVariant, why: S.bestWhy };
       S.plan = view.plan;
-      void recompute().then(() => {
-        // the list of variants stays as it was (same hike)
-        if (!S.variants?.length) {
-          S.variants = keep;
-          render();
-        }
-      });
+      void recompute();
     }
     return;
   }

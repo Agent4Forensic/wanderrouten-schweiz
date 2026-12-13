@@ -721,6 +721,32 @@
 .own-var-take {
   align-self: flex-start;
 }
+/* recommended variant (ownroute/best.ts) */
+.own-var-best {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e3efe1;
+  color: #2f5a2a;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.own-var-why {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: #2f5a2a;
+}
+@media (prefers-color-scheme: dark) {
+  .own-var-best {
+    background: #23361f;
+    color: #bfe0b8;
+  }
+  .own-var-why {
+    color: #bfe0b8;
+  }
+}
 /* lifts near the route */
 .own-near summary,
 .own-prefs-box summary,

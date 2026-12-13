@@ -404,3 +404,11 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 
 145. **Bäume/Fels (Nr. 97):** **Ende des Waldes bei 10–14 km Abstand.** Dahinter nur Bodenfarbe (Wald als Fläche aus Nr. 84). Alternative
    weiter (mehr Kacheln, mehr Speicher). Folge: am Horizont kein 3D-Wald, im Dunst kaum sichtbar.
+
+146. **Beste Variante (Nr. 100):** Gewichte des Aufwands: steil 20 min/km (ab 25 %), sehr steil 45 min/km (ab
+    40 %), Bahn 10 min Warten, Anbindung 0/15/40/90 min. Alternative: andere Gewichte oder ein Regler „lieber
+    weniger steil / lieber kürzer“. Folge: bei knappen Fällen kann die Empfehlung kippen.
+147. **Beste Variante (Nr. 100):** Die Empfehlung wird automatisch übernommen (ausser bei selbst gesetzter Bahn
+    oder eigener Wahl). Alternative: nur markieren, nicht übernehmen.
+148. **Beste Variante (Nr. 100):** Anbindung nach Zahl der Linien bis 600 m, nicht nach Takt (unbekannt).
+    Alternative: Fahrplan-Abfrage je Haltestelle (online, langsamer).
