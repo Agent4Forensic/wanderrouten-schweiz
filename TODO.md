@@ -12,6 +12,10 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 
 ## Als Nächstes
 
+- [ ] **Gipfelkreuz an jedem Gipfel, hinstellen und umschauen** (Wunsch Jan, 2026-12-13): kleines animiertes 3D-Gipfelkreuz
+      auf jedem benannten Gipfelpunkt (dezent, nur nah sichtbar, ruhig für die Leistung); Klick → Kamera steht auf dem
+      Gipfel in Augenhöhe, Rundblick (vorhandenes `src/map/lookaround.ts`, bisher nur über die ausgeblendeten Fotos
+      erreichbar); frei umsehen mit Maus, Esc/Klick zurück. Gipfelname und Höhe dazu.
 - [ ] **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13): die grau gestrichelten
       Wege der Grundkarte (nicht im signalisierten Wanderwegnetz, z. B. bei „Schafsnase“, „GG“) deutlich
       hervorheben; je Gipfel prüfen, ob ein Weg/Pfad/Wegspur hinaufführt (swisstopo, OSM `sac_scale`/`trail_visibility`),
