@@ -4682,7 +4682,7 @@ dependencies = [
 
 [[package]]
 name = "wanderrouten-schweiz"
-version = "0.7.0"
+version = "1.0.0"
 dependencies = [
  "flate2",
  "percent-encoding",
@@ -5292,7 +5292,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wr-net"
-version = "0.7.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "futures",
@@ -5312,7 +5312,7 @@ dependencies = [
 
 [[package]]
 name = "wr-store"
-version = "0.7.0"
+version = "1.0.0"
 dependencies = [
  "rusqlite",
  "rusqlite_migration",

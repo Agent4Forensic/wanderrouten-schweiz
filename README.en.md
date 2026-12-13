@@ -199,14 +199,14 @@ excluded; [LICENSE.md](LICENSE.md), section 4, applies.
 
 ## Status
 
-Version 0.7.0, work in progress. Open items and known limitations are in [TODO.md](TODO.md), decisions and
+Version 1.0.0. Open items and known limitations are in [TODO.md](TODO.md), decisions and
 assumptions in [DECISIONS.md](DECISIONS.md) (both in German).
 
 ## Development
 
 Vite and TypeScript without a framework, MapLibre GL JS for the map, Tauri 2 with a Rust core (own SQLite
 databases, network module with cache-first) for the desktop app, and a Python pipeline that produces the data in
-`data/`. Checks run locally with `npx tsc --noEmit`, `npm test` (Vitest, 744 tests), `npm run lint` (ESLint and
+`data/`. Checks run locally with `npx tsc --noEmit`, `npm test` (Vitest, 749 tests), `npm run lint` (ESLint and
 Prettier), `.venv/bin/pytest` (283 tests), `cargo test` and `cargo clippy`.
 
 Structure, commands and pipeline (in German): [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).

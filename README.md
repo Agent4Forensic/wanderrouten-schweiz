@@ -197,14 +197,14 @@ jede Haftung ausgeschlossen; massgebend ist [LICENSE.md](LICENSE.md), Abschnitt 
 
 ## Stand
 
-Version 0.7.0, in Arbeit. Offene Punkte und bekannte Grenzen stehen in [TODO.md](TODO.md), Entscheidungen und
+Version 1.0.0. Offene Punkte und bekannte Grenzen stehen in [TODO.md](TODO.md), Entscheidungen und
 Annahmen in [DECISIONS.md](DECISIONS.md).
 
 ## Entwicklung
 
 Vite und TypeScript ohne Framework, MapLibre GL JS für die Karte, Tauri 2 mit einem Rust-Kern (eigene
 SQLite-Datenbanken, Netzmodul mit Cache-First) für die Desktop-App und eine Python-Pipeline, die die Daten unter
-`data/` erzeugt. Geprüft wird lokal mit `npx tsc --noEmit`, `npm test` (Vitest, 744 Tests), `npm run lint`
+`data/` erzeugt. Geprüft wird lokal mit `npx tsc --noEmit`, `npm test` (Vitest, 749 Tests), `npm run lint`
 (ESLint und Prettier), `.venv/bin/pytest` (283 Tests) sowie `cargo test` und `cargo clippy`.
 
 Aufbau, Befehle und Pipeline: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).

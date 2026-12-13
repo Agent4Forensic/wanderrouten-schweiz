@@ -44,7 +44,7 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
       - Lösung prüfen: Linien in Augenhöhe schmaler, oder feinere Struktur zu Füssen.
     - [ ] Namen hinter Bergen im Simulator auch beim Stehen neu rechnen, wenn Kacheln nachkommen. Heute wird nur
           einmal je Standpunkt gerechnet.
-- **Welle 2: Alle Informationen zur Route, Dokumentation**
+- **Welle 2: Alle Informationen zur Route, Dokumentation (fertig)**
   - [x] Routenansicht vollständig (Nr. 111): Gratabschnitte im Höhenprofil; Bänder Weg (Wegart/Belag, Fels/Gletscher
         als Schätzung) und Steigung unter dem Profil (Katalog und Planer); Pausen im Tagesplan der eigenen Route
         (Schätzung, abschaltbar); Mini-Höhenprofil im Simulator; „Unterwegs“ mit den Kategorien der Karte;
@@ -59,7 +59,7 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
         (Kartenbedienung Nr. 58 usw.) (Nr. 112)
     - [ ] Im App-Fenster ansehen: Hinweis unten rechts ruhig genug? Wortlaut README/„Über diese App“ – Jan
     - [ ] README-Zahlen (Tests, Version) bei Version 1.0 nachführen (Welle 4)
-- **Welle 3: Flüssig und ohne Kanten**
+- **Welle 3: Flüssig und ohne Kanten (fertig)**
   - [x] Augenhöhe flüssiger (Nr. 113): Bilder > 33 ms im Simulator 27 % → 0 % (Chromium) bzw. 19 % → 0,7 %
         (WebKit), Rundblick 360° 20 % → 2,5–4 %. Ursache: Arbeit bei jedem Bild (Vorladen planen, Wege-Engine), nicht
         die Sichtweite. Fehler im Ruckel-Log (doppelte Bild-Schleife) behoben
@@ -75,8 +75,9 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
         im Planer; Wege nur OSM sind auf der Karte (seit Nr. 108); Massstab nicht mehr verdeckt
     - [ ] Nahe am Gelände (Neigung 80°, Zermatt) heller, verschmierter Streifen am unteren Kartenrand – Helfer „Flüssig“
     - [ ] Planer: Klick aufs 3D-Gipfelkreuz soll das Gipfelfenster öffnen (`crossAt` exportieren)
-- **Welle 4: Version 1.0**
-  - [ ] Volle Prüfung (Tests, Lint, Build, cargo), Screenshots erneuern, Version 1.0.0, Tag, Push
+- **Welle 4: Version 1.0 (fertig, 13.12.)**
+  - [x] Volle Prüfung (749 Vitest, 283 pytest, cargo test/clippy, tsc, ESLint, Prettier, Vite-Build), Screenshots
+        (Nr. 112), Version 1.0.0, Push; Tag v1.0.0 nur lokal (keine GitHub Actions auslösen)
   - [ ] Eine Prüfliste für Jan statt vieler einzelner „von Hand prüfen“: [docs/PRUEFLISTE-JAN.md](docs/PRUEFLISTE-JAN.md)
 - **Später (bewusst nach 1.0, nicht im Abschluss):** Langlauf/Schneeschuh-Ebenen, Wildruhezonen-Zeiten,
   Pistenbericht, ÖV-Suche für alle Routen (RAPTOR), Filter „x min ab Zuhause“, Sperrungen ASTRA,
