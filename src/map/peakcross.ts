@@ -3,8 +3,10 @@ import type { MapMouseEvent } from "maplibre-gl";
 import { NAMES_SRC } from "./detail";
 import { hiddenByRelief } from "./occlusion";
 import { prefersReducedMotion } from "./createMap";
-import { isLookingAround, lookingAt, type LookTarget } from "./lookaround";
+import { isLookingAround, type LookTarget } from "./lookaround";
 import { ownMode } from "../ownroute/mode";
+import { groundAt, groundRange, groundRevision } from "./ground";
+import { circlePoints, footDepthM, footRadiusM } from "../logic/ground";
 import { hasSummitCross } from "../data/summitcross";
 import { CROSS_TEXT } from "../logic/summitcross";
 import {
@@ -35,8 +37,10 @@ type MlMap = maplibregl.Map;
  * DECISIONS Nr. 102). Summits: the swisstopo base map's `mountain_peak` points (the same points
  * that carry the peak names), read from the loaded vector tiles. One WebGL custom layer, one
  * instanced draw call for all crosses; positions, sizes and animation are set on the CPU per frame
- * (at most {@link CROSS_MAX}, nearest first). Standing on the terrain as drawn
- * (`queryTerrainElevation`), hidden behind mountains by the depth buffer.
+ * (at most {@link CROSS_MAX}, nearest first). Standing on the terrain exactly as drawn (the
+ * triangle of MapLibre's terrain mesh, map/ground.ts, Nr. 110), asked again in the same frame in which
+ * MapLibre draws other relief tiles; the stone plinth reaches down to the lowest ground under it,
+ * so no side hangs in the air on a ridge or a slope. Hidden behind mountains by the depth buffer.
  *
  * - From zoom {@link CROSS_MIN_ZOOM} and up to {@link crossReachM} from the camera; same size on
  *   screen near the camera, never smaller than a real cross; shrinking out towards the edge of the
@@ -50,12 +54,12 @@ export const CROSS_LAYER = "summit-crosses";
 const PEAK_LAYERS = ["ov-peak", "ov-peak-label"];
 /** summits read again from the tiles at most this often while tiles arrive, ms */
 const REFRESH_MS = 400;
-/** ground heights asked again at most this often while terrain tiles arrive, ms */
-const GROUND_MS = 300;
 /** summits kept in memory (the furthest from the view are dropped) */
 const KEEP = 3000;
 /** hover pulse, ms */
 const PULSE_MS = 1600;
+/** floats per cross in the instance buffer: offset (3), size, phase, hover, plinth depth */
+const STRIDE = 7;
 
 interface Cross {
   s: Summit;
@@ -63,8 +67,12 @@ interface Cross {
   my: number;
   /** ground under the cross as drawn, m; null = not asked yet */
   ground: number | null;
-  /** ground asked while the terrain tile was still missing */
+  /** ground not from the drawn mesh (tile not drawn or not loaded yet) */
   groundGuess: boolean;
+  /** drawn tiles the ground was asked with (map/ground.ts `groundRevision`) */
+  rev: object | null;
+  /** lowest drawn ground under the plinth, by sample radius (m), for `rev` */
+  low: Map<number, number>;
   /** time it was first drawn (ms) */
   shown: number;
   phase: number;
@@ -75,7 +83,7 @@ precision highp float;
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_nrm;
 layout(location = 2) in vec4 a_inst;  // offset from the origin (mercator), size (mercator)
-layout(location = 3) in vec2 a_extra; // phase, hover
+layout(location = 3) in vec3 a_extra; // phase, hover, plinth depth below the ground (mercator)
 uniform mat4 u_matrix;
 uniform vec2 u_right;
 uniform vec2 u_fwd;
@@ -92,6 +100,8 @@ void main() {
   // bar across the view, local y towards the viewer
   vec2 h = u_right * p.x - u_fwd * p.y;
   vec3 w = a_inst.xyz + vec3(h, p.z) * a_inst.w;
+  // the foot of the plinth reaches down to the lowest ground under it (slope, ridge)
+  if (a_pos.z < 0.001) w.z -= a_extra.z;
   v_n = vec3(u_right * n.x - u_fwd * n.y, n.z);
   v_z = a_pos.z;
   v_phase = a_extra.x;
@@ -113,7 +123,8 @@ void main() {
   float lam = max(dot(normalize(v_n), l), 0.0);
   vec3 wood = vec3(0.30, 0.22, 0.15);
   vec3 gold = vec3(0.96, 0.76, 0.32);
-  vec3 base = mix(wood, gold, v_hover);
+  vec3 stone = vec3(0.50, 0.48, 0.45);
+  vec3 base = mix(v_z < 0.071 ? stone : wood, gold, v_hover);
   vec3 col = base * (0.55 + 0.65 * lam);
   // a faint light running up the post now and then
   float run = fract(u_time * 0.08 + v_phase) * 3.0 - 1.0;
@@ -125,13 +136,11 @@ void main() {
 let mapRef: MlMap | null = null;
 const crosses = new Map<string, Cross>();
 /** drawn last frame, for picking */
-let onScreen: (CrossOnScreen & { c: Cross })[] = [];
+let onScreen: (CrossOnScreen & { c: Cross; size: number; depth: number })[] = [];
 let hovered: Cross | null = null;
 let hoverAt = 0;
 let tip: HTMLElement | null = null;
 let popup: maplibregl.Popup | null = null;
-let groundDirty = true;
-let groundAt = 0;
 let onPick: (t: LookTarget) => void = () => undefined;
 
 /** Frame statistics for checks in the browser (dev). */
@@ -155,6 +164,8 @@ function refreshSummits(map: MlMap): void {
       my,
       ground: null,
       groundGuess: true,
+      rev: null,
+      low: new Map(),
       shown: 0,
       phase: rand(s.key),
     });
@@ -179,21 +190,36 @@ function rand(key: string): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
-function groundOf(map: MlMap, c: Cross): void {
+/** Ground under the cross as drawn for the tiles drawn now (`rev`). */
+function groundOf(map: MlMap, c: Cross, rev: object | null): void {
+  c.rev = rev;
+  c.low.clear();
   if (!terrainOn(map)) {
     c.ground = 0;
     c.groundGuess = false;
     return;
   }
-  const e = map.queryTerrainElevation([c.s.lon, c.s.lat]);
-  // a missing terrain tile answers 0 or null: stand on the summit height meanwhile
-  if (e == null || (c.s.ele != null && e < c.s.ele * 0.5)) {
-    c.ground = c.s.ele ?? 0;
-    c.groundGuess = true;
-  } else {
-    c.ground = e;
-    c.groundGuess = false;
+  // a missing terrain tile: stand on the summit height (with exaggeration) meanwhile
+  const g = groundAt(map, c.s.lon, c.s.lat, c.s.ele);
+  c.ground = g?.h ?? 0;
+  c.groundGuess = !g?.exact;
+}
+
+/** How far the plinth of a cross `sizeM` high reaches below the ground at its point (mercator m). */
+function footDepth(map: MlMap, c: Cross, sizeM: number): number {
+  if (c.ground == null || !terrainOn(map)) return 0;
+  const r = footRadiusM(sizeM);
+  let low = c.low.get(r);
+  if (low === undefined) {
+    // the plinth's corners and edges: 8 points on its circle and 8 halfway
+    const pts = [
+      ...circlePoints(c.s.lon, c.s.lat, r, 8),
+      ...circlePoints(c.s.lon, c.s.lat, r / 2, 8),
+    ];
+    low = Math.min(c.ground, groundRange(map, pts)?.lo ?? c.ground);
+    c.low.set(r, low);
   }
+  return footDepthM(c.ground, low, sizeM);
 }
 
 /** a × b for column-major 4×4 matrices (float64) */
@@ -217,7 +243,7 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
   let instBuf: WebGLBuffer | null = null;
   let count = 0;
   let u: Record<string, WebGLUniformLocation | null> = {};
-  const inst = new Float32Array(CROSS_MAX * 6);
+  const inst = new Float32Array(CROSS_MAX * STRIDE);
 
   const compile = (g: WebGL2RenderingContext, type: number, src: string) => {
     const s = g.createShader(type)!;
@@ -265,10 +291,10 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
       g.bindBuffer(g.ARRAY_BUFFER, instBuf);
       g.bufferData(g.ARRAY_BUFFER, inst.byteLength, g.DYNAMIC_DRAW);
       g.enableVertexAttribArray(2);
-      g.vertexAttribPointer(2, 4, g.FLOAT, false, 24, 0);
+      g.vertexAttribPointer(2, 4, g.FLOAT, false, STRIDE * 4, 0);
       g.vertexAttribDivisor(2, 1);
       g.enableVertexAttribArray(3);
-      g.vertexAttribPointer(3, 2, g.FLOAT, false, 24, 16);
+      g.vertexAttribPointer(3, 3, g.FLOAT, false, STRIDE * 4, 16);
       g.vertexAttribDivisor(3, 1);
       g.bindVertexArray(null);
     },
@@ -309,25 +335,18 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
       const cam = cameraOf(c.lng, c.lat, elev, focal / ppm, pitch, bearing);
       const reach = crossReachM(Math.max(0, cam.alt - elev), looking);
       const reachMerc = reach / mpm;
-      const stand = looking ? lookingAt() : null;
       const now = performance.now();
       const reduced = prefersReducedMotion();
-
-      // ground heights: anew while terrain tiles arrive (throttled)
-      const askGround = groundDirty && now - groundAt > GROUND_MS;
-      if (askGround) {
-        groundDirty = false;
-        groundAt = now;
-      }
+      // the tiles MapLibre draws in this frame: a cross asked with other tiles asks again now, so
+      // it follows a finer relief in the same frame (no floating, no sinking, no late jump)
+      const rev = groundRevision(map);
 
       const near: { c: Cross; d: number }[] = [];
       for (const x of crosses.values()) {
         const dx = x.mx - cam.x;
         const dy = x.my - cam.y;
         if (Math.abs(dx) > reachMerc || Math.abs(dy) > reachMerc) continue;
-        if (stand && Math.hypot(x.s.lon - stand.lon, (x.s.lat - stand.lat) * 1.45) < 0.0008)
-          continue;
-        if (x.ground == null) groundOf(map, x);
+        if (x.ground == null || x.rev !== rev) groundOf(map, x, rev);
         const dz = cam.alt - (x.ground ?? 0);
         const d = Math.hypot(dx * mpm, dy * mpm, dz);
         if (d < reach) near.push({ c: x, d });
@@ -335,7 +354,6 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
       near.sort((a, b) => a.d - b.d);
       if (near.length > CROSS_MAX) near.length = CROSS_MAX;
       if (!near.length) return;
-      if (askGround) for (const x of near) groundOf(map, x.c);
 
       const [ox, oy] = mercOf(c.lng, c.lat);
       const b = (bearing * Math.PI) / 180;
@@ -347,7 +365,7 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
       const mat = mul(main, model);
       let animating = false;
       let n = 0;
-      const shown: (CrossOnScreen & { c: Cross })[] = [];
+      const shown: (CrossOnScreen & { c: Cross; size: number; depth: number })[] = [];
       for (const { c: x, d } of near) {
         let size = crossSizeM(d, focal, reach);
         if (size <= 0) continue;
@@ -367,13 +385,15 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
         }
         const sm = size / mpm;
         const zm = (x.ground ?? 0) / mpm;
-        const k = n * 6;
+        const depth = footDepth(map, x, size);
+        const k = n * STRIDE;
         inst[k] = x.mx - ox;
         inst[k + 1] = x.my - oy;
         inst[k + 2] = zm;
         inst[k + 3] = sm;
         inst[k + 4] = x.phase;
         inst[k + 5] = hover;
+        inst[k + 6] = depth / mpm;
         n++;
         // screen post for picking (CSS px)
         const base = project(main, x.mx, x.my, zm, w, h);
@@ -386,7 +406,17 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
           h,
         );
         if (base && top)
-          shown.push({ i: n - 1, bx: base[0], by: base[1], tx: top[0], ty: top[1], dist: d, c: x });
+          shown.push({
+            i: n - 1,
+            bx: base[0],
+            by: base[1],
+            tx: top[0],
+            ty: top[1],
+            dist: d,
+            c: x,
+            size,
+            depth,
+          });
       }
       onScreen = shown;
       crossStats.drawn = n;
@@ -399,7 +429,7 @@ function layer(map: MlMap): maplibregl.CustomLayerInterface {
       g.uniform1f(u.u_tilt, tilt);
       g.uniform1f(u.u_time, reduced ? 0 : (now % 1e6) / 1000);
       g.bindBuffer(g.ARRAY_BUFFER, instBuf);
-      g.bufferSubData(g.ARRAY_BUFFER, 0, inst, 0, n * 6);
+      g.bufferSubData(g.ARRAY_BUFFER, 0, inst, 0, n * STRIDE);
       g.bindVertexArray(vao);
       g.enable(g.DEPTH_TEST);
       g.depthFunc(g.LEQUAL);
@@ -438,8 +468,26 @@ export function crossesOnScreen(): {
   by: number;
   tx: number;
   ty: number;
+  lon: number;
+  lat: number;
+  ground: number | null;
+  groundGuess: boolean;
+  size: number;
+  depth: number;
 }[] {
-  return onScreen.map((o) => ({ name: o.c.s.name, bx: o.bx, by: o.by, tx: o.tx, ty: o.ty }));
+  return onScreen.map((o) => ({
+    name: o.c.s.name,
+    bx: o.bx,
+    by: o.by,
+    tx: o.tx,
+    ty: o.ty,
+    lon: o.c.s.lon,
+    lat: o.c.s.lat,
+    ground: o.c.ground,
+    groundGuess: o.c.groundGuess,
+    size: o.size,
+    depth: o.depth,
+  }));
 }
 
 function crossAt(pt: { x: number; y: number }): Cross | null {
@@ -616,14 +664,8 @@ export function attachSummitCrosses(
   map.on("moveend", later);
   map.on("sourcedata", (e) => {
     if (e.sourceId === NAMES_SRC && e.tile) later();
-    const terrain = map.getTerrain()?.source;
-    if (terrain && e.sourceId === terrain && e.tile) {
-      groundDirty = true;
-      map.triggerRepaint();
-    }
   });
   map.on("terrain", () => {
-    groundDirty = true;
     for (const c of crosses.values()) c.ground = null;
   });
   const canvas = map.getCanvas();

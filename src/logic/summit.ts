@@ -153,15 +153,17 @@ export function growIn(t: number): number {
 }
 
 /**
- * Cross mesh, height 1, standing on (0, 0, 0): post and cross bar as boxes, plus a small
- * plinth. x = along the bar, y = depth, z = up. Interleaved position (3) + normal (3).
+ * Cross mesh, height 1, standing on (0, 0, 0): post and cross bar as boxes, plus a stone
+ * plinth (below z 0.071, half diagonal 0.17 = `FOOT_SHARE` of logic/ground.ts). x = along the bar,
+ * y = depth, z = up. Interleaved position (3) + normal (3).
  */
 export function crossMesh(): { verts: Float32Array; index: Uint16Array } {
   const boxes: [number, number, number, number, number, number][] = [
     // x0, x1, y0, y1, z0, z1
     [-0.045, 0.045, -0.04, 0.04, 0, 1],
     [-0.27, 0.27, -0.04, 0.04, 0.64, 0.73],
-    [-0.11, 0.11, -0.1, 0.1, 0, 0.06],
+    // stone plinth; its foot (z = 0) is lowered to the lowest ground under it (peakcross.ts)
+    [-0.12, 0.12, -0.12, 0.12, 0, 0.07],
   ];
   const v: number[] = [];
   const idx: number[] = [];

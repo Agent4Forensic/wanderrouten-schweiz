@@ -2706,6 +2706,67 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
       „Hireleni (2'357 m)“, die Route wird berechnet, „Hinstellen und umschauen“ startet. Nicht geprüft:
       Desktop-App (Tauri), Handy-Breite.
 
+110. **Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber** (Wunsch Jan, 2026-12-13: „Stelle sicher, dass
+     auch die Kreuze, also die Gipfelkreuze wirklich mit dem Boden verbunden sind … dass auch dann alles korrekt,
+     perfekt gerendert wird.“)
+     - **Boden so, wie MapLibre ihn zeichnet** (`logic/ground.ts`, `map/ground.ts`):
+       - `queryTerrainElevation` liefert die bilineare DEM-Höhe. Gezeichnet wird aber ein Dreiecksnetz mit
+         128×128 Zellen je Kachel (Diagonale oben links nach unten rechts). Auf Gipfeln liegt das Netz bis zu
+         einigen Metern tiefer.
+       - `drawnHeightAt` rechnet deshalb die Höhe im gezeichneten Dreieck der feinsten gezeichneten Kachel
+         (`terrain.getCoverageIndex()`).
+       - Ist die Kachel noch ohne Daten, gilt `queryTerrainElevation`, sonst die swisstopo-Höhe mal Überhöhung.
+       - Der Coverage-Index ist bei jedem Kachel- oder DEM-Wechsel ein neues Objekt. Er dient als Revision:
+         Das Kreuz liest den Boden im selben Frame neu, in dem eine feinere Kachel erscheint. Es gibt keinen
+         Zeit-Takt mehr und kein Springen.
+     - **Sockel bis zum tiefsten Boden** (`map/peakcross.ts`, `logic/summit.ts`):
+       - Steinsockel 0.24 × 0.24 × 0.07 der Kreuzgrösse.
+       - Der Boden wird im Fussradius (2er-Potenz ≥ 0.17 × Grösse) an 16 Punkten auf zwei Kreisen abgetastet.
+       - Die Sockel-Unterkante reicht bis zum tiefsten Punkt plus 0.3 m plus 2 % der Grösse.
+       - Umsetzung: eine eigene Tiefe je Instanz (`a_extra.z`) im Shader.
+       - Das Kreuz, auf dem man steht, wird jetzt auch gezeichnet.
+     - **Stehplatz und Augenhöhe** (`map/lookaround.ts`):
+       - Gestanden wird 4 m neben dem Kreuz, auf der höchsten von 8 Seiten. Der Blick geht so, dass das Kreuz
+         30° rechts der Mitte steht.
+       - Ausnahme: Liegt die gezeichnete Kuppe im Umkreis von 40 m mehr als 1 m höher, steht man auf ihr und
+         schaut in Richtung Kreuz. Grund: Die Mapzen-Kuppe liegt oft 30–40 m neben dem swisstopo-Punkt (Niesen,
+         Tomlishorn, Schafnase). Am Hang daneben füllte der Boden sonst das Bild.
+       - Augenhöhe: 1.7 m über dem höchsten gezeichneten Boden im Umkreis von 1 m. Vorher war es max(Gipfelhöhe,
+         Ring 120 m) + 1.7, das lag 51–99 m über dem gezeichneten Boden.
+       - Bei einer feineren Kachel folgt das Auge weich (τ 0.25 s). Kommt es dem Boden näher als 0.8 m, springt
+         es sofort nach oben.
+       - Simulator-Figur: dieselbe Untergrenze (`eyeGround` + 0.8 m).
+     - **Nahebene** (MapLibre-Interna, `nearFarZOverride`):
+       - MapLibre legt die Nahebene auf Canvas-Höhe/50 px in der Bildmitte. Bei 8 km Blickmitte sind das ≈ 150 m.
+         Alles näher wurde weggeschnitten: Boden zu Füssen, Kreuz daneben, naher Hang.
+       - Neu liegt sie knapp vor dem nächsten sichtbaren Boden: 9 Strahlen an den Bildrändern werden über den
+         gezeichneten Boden verfolgt, dazu das Kreuz als Kugel. Wert: 0.6 × Abstand, mindestens 0.5 m, höchstens
+         MapLibres eigener Wert. Die Fernebene bleibt.
+       - Fehlen die Interna, bleibt alles wie bisher.
+       - Grund für „so weit wie möglich“: MapLibre blendet Namen hinter Bergen mit einer festen Tiefenmarge aus
+         (0.0001 in der Tiefe). Je näher die Nahebene, desto tiefer reicht diese Marge in die Ferne.
+     - **Namen hinter Bergen**:
+       - Mit naher Nahebene schienen ferne Gipfelnamen durch die Berge.
+       - Neu: Die Sichtlinie vom Auge zu jedem Gipfelnamen wird über den gezeichneten Boden verfolgt
+         (`sightBlocked`, Toleranz 3 m). Die Rechnung läuft mit 6 ms je Frame, die Ergebnisse werden je Auge
+         und Boden-Revision zwischengespeichert.
+       - Verdeckte Namen fallen per Filter aus `ov-peak` und `ov-peak-label`. Nach jedem „idle“ werden die
+         Gipfel neu geladener Kacheln nachgerechnet.
+       - Im Simulator gilt das beim Stehen (≥ 0.8 s).
+     - **Kreise in Bildschirmgrösse**: Masten, Stationen und Haltestellen (`circle-pitch-scale: viewport`) gelten
+       jetzt auch im Umschauen, nicht nur im Simulator. Mit der nahen Nahebene füllte ein Mast in wenigen Metern
+       sonst das halbe Bild (Napf).
+     - **Feines Relief zu Füssen**: `centerDrop` ist auf 1'400 m begrenzt (`LOOK_DROP_MAX_M`). Beim Blick nach
+       unten (Neigung 40) lag die Ebene der Bildmitte sonst 6 km unter dem Auge, und MapLibre lud unter den
+       Füssen z12/z13 statt z15.
+     - **Vorladen rundum**:
+       - Im Stand lädt `sphereAlong` die Blicke in 8 Richtungen (±45°, ±90°, ±135°, 180°) mit der aktuellen
+         Neigung und dem Bildwinkel. Das geschieht bei der Ankunft und nach jedem „idle“.
+       - Solange diese Liste läuft, überschreibt der eigene Idle-Plan der Kugel sie nicht.
+       - Simulator: ebenso nach 0.8 s Stillstand.
+     - Masse in Metern wie MapLibre (40'075'016.686 m / 360 je Grad). Vorher waren es 111'195 m/°, das gab
+       ≈ 9 m Fehler auf 8 km.
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

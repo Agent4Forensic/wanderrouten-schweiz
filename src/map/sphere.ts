@@ -255,8 +255,8 @@ let alongHook: ((cams: AheadCam[] | null) => void) | null = null;
 /**
  * Walking simulator (DECISIONS Nr. 107): the camera follows a known track, so the views a few
  * seconds ahead are known. Their tiles are loaded first, before the camera gets there, and the
- * usual plan by the motion of the camera pauses meanwhile. `null`: back to normal. Returns false
- * when the sphere does not run.
+ * usual plan by the motion of the camera pauses meanwhile (also at rest). Look-around (Nr. 110):
+ * the views all around the eye. `null`: back to normal. Returns false when the sphere does not run.
  */
 export function sphereAlong(cams: AheadCam[] | null): boolean {
   if (!alongHook) return false;
@@ -549,6 +549,8 @@ export function startSphere(map: MlMap): boolean {
     ].join("|");
   };
   map.on("idle", () => {
+    // standing at eye height (look-around, simulator): the views given by sphereAlong come first
+    if (along) return;
     const sig = signature();
     if (sig === planned) return;
     planned = sig;

@@ -609,3 +609,22 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 245. **Kartenfehler (Nr. 114):** Verdeckte Kreuze: Nur 4 Stichproben aus 2 Blickwinkeln. Bei einem zweiten sichtbaren Kreuz (Wisse Schijen) löste
    mein Testklick nichts aus. Wahrscheinlich traf der Klick knapp daneben (Klickpunkt aus Messdaten), das ist aber
    nicht geprüft.
+246. **Gipfelkreuz am Boden (Nr. 110):** **Stehplatz auf der gezeichneten Kuppe statt direkt am Kreuz**:
+   - Wo das Mapzen-Relief seinen höchsten Punkt neben dem swisstopo-Gipfel hat, steht man auf der Kuppe.
+     Gemessen am Niesen 37.6 m, am Tomlishorn, an der Schafnase und am Säntis je ≈ 39 m entfernt.
+   - Der Blick geht zum Kreuz hin. Das Kreuz selbst liegt dann tiefer, bis 42 m am Tomlishorn, und ist oft erst
+     beim Blick nach unten zu sehen.
+   - Alternative wäre, direkt am Kreuz zu stehen. Dort füllt der Hang aber das Bild.
+   - Ursache ist das Relief, nicht die Darstellung. Ein feineres DEM (swissALTI3D) würde beides zusammenbringen.
+247. **Gipfelkreuz am Boden (Nr. 110):** **Sockel im Hang**: Auf steilen Gipfeln steckt der Steinsockel bergseitig sichtbar im Hang, bis 4.9 px am
+   Tomlishorn in Nahsicht. Bewusst gewählt: Talseitig schwebt nichts mehr.
+248. **Gipfelkreuz am Boden (Nr. 110):** **Nahes Relief in Augenhöhe**:
+   - Auflösung zu Füssen höchstens z15 (Mapzen, Struktur ≈ 1.6 m je Pixel).
+   - An steilen Flanken in wenigen Metern (Schafnase, Blick 90°) wirkt die Oberfläche deshalb verschwommen und
+     gestreckt.
+   - Löcher, Risse oder Kachelkanten wurden in keinem der 5 × 6 Bilder gefunden.
+249. **Gipfelkreuz am Boden (Nr. 110):** Die Nahebene wird über MapLibre-Interna gesetzt (`_camera.applyStateChange`, `nearFarZOverride`). Fehlen sie
+   nach einem MapLibre-Update, fällt es still auf die alte Darstellung zurück. Das sollte beim nächsten
+   Update geprüft werden.
+250. **Gipfelkreuz am Boden (Nr. 110):** Nicht geprüft: Dunkelmodus (die App hat keinen eigenen Kartendunkelmodus) und Überhöhung ≠ 1. Die Logik
+   rechnet mit der Überhöhung, ein Bildtest dazu fehlt.

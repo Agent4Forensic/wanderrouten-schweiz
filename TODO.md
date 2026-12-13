@@ -27,9 +27,23 @@ Zeitplan (Schätzung 13.12., 17:50; fertig ≈ 21–22 Uhr, ohne grössere Probl
 
 Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Ergebnis festhalten und Rest nach 1.0.
 
-- **Welle 1 (läuft)**
+- **Welle 1 (fertig)**
   - [x] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
-  - [ ] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
+  - [x] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
+    - [ ] Rucklerprüfung Umschauen:
+      - Seit Nr. 110 gibt es beim 360°-Drehen mehr Frames über 33 ms (vorher 6–29, jetzt 10–46 von ≈ 220).
+      - Vermutete Ursachen: Strahlen für die Nahebene in jedem Frame (≈ 9 × 40 Bodenabfragen), feinere Kacheln zu
+        Füssen.
+      - Erst messen (Performance-Profil), dann die Strahlen z. B. nur bei Blickänderung > 2° neu rechnen.
+    - [ ] Vorladen rundum lädt die Basiskarte vor (swissbase beim Drehen 49–68 → 3–31 Ladevorgänge), aber noch
+          nicht Relief- und Hillshade-Kacheln (terrain ≈ 60–99, hillshade ≈ 130–210 je Drehung).
+          `sphereAlong`-Quellen prüfen.
+    - [ ] Überlagerte Linien in Augenhöhe:
+      - Eine Skitour- oder Routenlinie direkt unter dem Standort wird zum 5–8 m breiten Band (Niesen, violett).
+        Grund: Die Linie wird in die z15-Reliefstruktur gezeichnet, ≈ 1.6 m je Pixel.
+      - Lösung prüfen: Linien in Augenhöhe schmaler, oder feinere Struktur zu Füssen.
+    - [ ] Namen hinter Bergen im Simulator auch beim Stehen neu rechnen, wenn Kacheln nachkommen. Heute wird nur
+          einmal je Standpunkt gerechnet.
 - **Welle 2: Alle Informationen zur Route, Dokumentation**
   - [x] Routenansicht vollständig (Nr. 111): Gratabschnitte im Höhenprofil; Bänder Weg (Wegart/Belag, Fels/Gletscher
         als Schätzung) und Steigung unter dem Profil (Katalog und Planer); Pausen im Tagesplan der eigenen Route
@@ -80,9 +94,8 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
       Gipfel, frei umsehen (Ziehen, Mausrad, Pfeiltasten), Esc/„Zurück“ exakt zur Ansicht davor; Name und Höhe.
   - [ ] Im App-Fenster ansehen (Grösse/Farbe der Kreuze, Schimmer, Rundblick) – Jan
   - [x] Echte Gipfelkreuze (OSM `summit:cross=yes`) im Infofenster als „Gipfelkreuz (OpenStreetMap)“ (Nr. 111)
-  - [ ] Kreuz-Klick prüft noch nicht, ob das Kreuz hinter einem Berg liegt (Klick auf verdeckte Kreuze möglich)
-  - [ ] Kreuz fest am Boden in allen Zooms und beim Nachladen; beim Hingehen/Umschauen alles korrekt gerendert
-        (Relief nah scharf, Kamera nie im Gelände, kein Nachladen sichtbar) (Jan, 13.12.)
+  - [x] Klick auf verdeckte Kreuze löst nichts aus (Nr. 110, geprüft in Nr. 114)
+  - [x] Kreuz fest am Boden in allen Zooms und beim Nachladen; Umschauen korrekt gerendert (Nr. 110)
 - [x] **Alle Wege sichtbar und planbar, besonders zu Gipfeln** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 101):
       nicht signalisierte Wege der Grundkarte nach Art abgestuft (auch über Fels/Geröll, vorher unsichtbar),
       Klick-Info mit SAC-Skala/Sichtbarkeit (OSM), im Planer nutzbar mit Warnung „nicht signalisiert“,

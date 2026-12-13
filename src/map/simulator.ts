@@ -1,8 +1,13 @@
 import type * as maplibregl from "maplibre-gl";
 import { prefersReducedMotion, setTerrainOn } from "./createMap";
+import { groundAt as drawnGround } from "./ground";
 import {
   cameraNow,
   enterEyeLevel,
+  eyeGround,
+  preloadAround,
+  circlesScreenSized,
+  hidePeaksBehind,
   restoreView,
   saveView,
   showPeakNames,
@@ -11,6 +16,7 @@ import {
 } from "./lookaround";
 import { sphereAlong } from "./sphere";
 import {
+  EYE_MIN_M,
   LOOK_CENTER_M,
   LOOK_EYE_M,
   LOOK_FOV,
@@ -160,21 +166,11 @@ function hideLayers(map: MlMap): () => void {
     was.push([id, v]);
     map.setLayoutProperty(id, "visibility", "none");
   }
-  // circles (stations, stops) keep their size on screen instead of growing metres wide near the eye
-  const scaled: [string, unknown][] = [];
-  for (const l of map.getStyle()?.layers ?? []) {
-    if (l.type !== "circle") continue;
-    const v = map.getPaintProperty(l.id, "circle-pitch-scale");
-    if (v === "viewport") continue;
-    scaled.push([l.id, v]);
-    map.setPaintProperty(l.id, "circle-pitch-scale", "viewport");
-  }
+  const circles = circlesScreenSized(map);
   return () => {
     for (const [id, v] of was)
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v as "visible" | "none");
-    for (const [id, v] of scaled)
-      if (map.getLayer(id))
-        map.setPaintProperty(id, "circle-pitch-scale", v as "map" | "viewport" | undefined);
+    circles();
   };
 }
 
@@ -184,10 +180,12 @@ export const stopSimulation = (): void => current?.stop();
 /** dev measurements: frame intervals while the camera is at eye height (window.__sim) */
 const devStats = { frames: [] as number[] };
 
-/** ground height drawn at (lon, lat), m, as MapLibre shows it (with its exaggeration), or null */
+/**
+ * ground height drawn at (lon, lat), m, as MapLibre shows it (with its exaggeration): the triangle
+ * of the drawn terrain mesh (map/ground.ts, Nr. 110), or null
+ */
 function groundAt(map: MlMap, lon: number, lat: number): number | null {
-  const e = map.queryTerrainElevation([lon, lat]);
-  return e == null || !Number.isFinite(e) ? null : e;
+  return drawnGround(map, lon, lat)?.h ?? null;
 }
 
 const exaggeration = (map: MlMap): number => {
@@ -359,6 +357,7 @@ function session(
     document.removeEventListener("wr:terrain", onTerrain);
     container.classList.remove("look-active", "look-drag", "sim-active");
     sphereAlong(null);
+    hidePeaksBehind(map, null);
     hideNames();
     showLayers();
     release();
@@ -379,6 +378,11 @@ function session(
     // finer relief tiles change the ground a little: follow smoothly, but never below the ground
     alt = snap ? want : smoothValue(alt, want, dt, 0.18);
     if (alt < ground + 1) alt = ground + 1;
+    // the slope right around the eye (steep ground, finer relief): the camera stays above it
+    if (g != null) {
+      const clear = eyeGround(map, eye.lon, eye.lat, null);
+      if (alt < clear + EYE_MIN_M) alt = clear + EYE_MIN_M;
+    }
     snap = false;
     const v: LookView = { bearing: eye.bearing, pitch: eye.pitch, fov };
     standAt(map, eye.lon, eye.lat, alt, v);
@@ -618,6 +622,8 @@ export function standFigure(
   };
   const onBlur = () => keys.clear();
   window.addEventListener("blur", onBlur);
+  let rest = 0;
+  let aroundKey = "";
 
   const base = session(map, "walk", { ...st, pitch }, hooks, {
     frame(dt) {
@@ -632,6 +638,24 @@ export function standFigure(
       st = r.state;
       steep = r.steep;
       speedMs = r.speed;
+      // standing still: the views all around into memory (Nr. 110); walking: the sphere's own plan
+      rest = r.speed > 0 ? 0 : rest + dt;
+      const key = `${st.lon.toFixed(5)},${st.lat.toFixed(5)},${Math.round(pitch / 10)}`;
+      if (rest > 0.8 && key !== aroundKey) {
+        aroundKey = key;
+        const eyeAlt = heightAt(st.lon, st.lat);
+        if (eyeAlt != null)
+          hidePeaksBehind(map, { lon: st.lon, lat: st.lat, alt: eyeAlt * exag() + LOOK_EYE_M });
+        preloadAround(map, st.lon, st.lat, {
+          bearing: st.bearing,
+          pitch,
+          fov: map.getVerticalFieldOfView(),
+        });
+      } else if (r.speed > 0 && aroundKey) {
+        aroundKey = "";
+        preloadAround(map, 0, 0, null);
+        hidePeaksBehind(map, null);
+      }
       return { ...st, pitch };
     },
     key(e, down) {
