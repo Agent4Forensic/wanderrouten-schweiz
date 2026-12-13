@@ -9,6 +9,7 @@ import { addPlanLayers, styleOverlays } from "./overlays";
 import { addTacticalImages } from "./tactical";
 import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
+import { calmResize } from "./resize";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -137,7 +138,10 @@ export function createMap(container: HTMLElement): MlMap {
     doubleClickZoom: true,
     // smoother wheel zoom on trackpads and mice
     renderWorldCopies: false,
+    // resizing is handled by calmResize (no flicker while dragging the window edge)
+    trackResize: false,
   });
+  calmResize(map, container);
   map.scrollZoom.setWheelZoomRate(1 / 300);
   // relief height and tilt limit follow the zoom (one update per frame)
   let raf = 0;
