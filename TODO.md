@@ -15,6 +15,18 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
 Ziel: Version 1.0 mit allem, was eine Route ausmacht (wo sie ist, Höhen, Gehzeit, Weg, Anreise), sauber geprüft
 und dokumentiert. Alles andere ist bewusst „Später“. Umsetzung in Wellen, je höchstens zwei Helfer gleichzeitig.
 
+Zeitplan (Schätzung 13.12., 17:50; fertig ≈ 21–22 Uhr, ohne grössere Probleme):
+
+| Schritt | Dauer | Ende ca. |
+| --- | --- | --- |
+| Welle 1: Gipfelkreuz fest am Boden | 30–60 min | 18:45 |
+| Welle 2: README DE/EN/FR, Hinweis im Seitenfuss | 45 min | 18:45 |
+| Welle 3: Augenhöhe flüssiger, kleine Kartenfehler (zwei Helfer) | 1–1,5 h | 20:15 |
+| Welle 4: volle Prüfung, Screenshots, Version 1.0, Push | 45 min | 21:00–22:00 |
+| Danach Jan: Prüfliste (≈ 30 min), offene Entscheide | – | – |
+
+Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Ergebnis festhalten und Rest nach 1.0.
+
 - **Welle 1 (läuft)**
   - [x] Schlussprüfung Gehzeit, Auf-/Abstieg, Distanz, GPX (Nr. 109)
   - [ ] Gipfelkreuz fest am Boden, Umschauen in Augenhöhe sauber (Nr. 110)
