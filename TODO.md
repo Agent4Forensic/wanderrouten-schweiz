@@ -321,6 +321,9 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
   - [ ] Fussweg Parkplatz ↔ Haltestelle (Auto + ÖV) mit echtem Weg statt der Pufferzeit; Fussweg zu/von
         Zwischenhaltestellen bei Seilbahn-Anreisen
 - [x] Öffnungszeiten von Hütten und Restaurants aus OSM (Nr. 79): 3'565 von 7'982 POIs, 93 % auswertbar
+- [ ] Gipfelbuch (Jan, 13.12.): eigene Seite, auf der erklommene Gipfel mit Datum eingetragen werden; schön
+      aufbereitet mit Berglinie (Höhe je Gipfel) und Zeitachse, wann man wo war; Daten nur lokal, Export/Import
+  - [ ] Später, noch nicht umsetzen: gelaufene Wanderrouten ins Gipfelbuch eintragen
 - [ ] Hütte, Restaurant oder Haus eindeutig erkennen (Jan, 13.12.): eigenes Zeichen für „Übernachten + Essen“
       (bewartete Hütte, Berggasthaus, Hotel), „nur Essen“ (Restaurant, Alpbeizli), „unbewartet“ (Biwak, Schutzhütte,
       kein Essen); normale Häuser ohne Zeichen; Gebäude der Hütte in 3D hervorgehoben; Klick zeigt Übernachtung,
