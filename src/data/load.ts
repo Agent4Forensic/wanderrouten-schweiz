@@ -1,7 +1,7 @@
 import type { Place, Route, TrackFeature } from "../types";
 import { isLiftsData, type LiftsData } from "../logic/lifts";
 import { isStopsData, type StopsData } from "../logic/stops";
-import { indexPhotos, isPhotosData, type PhotoIndex } from "../logic/photos";
+import { indexPhotos, isPhotosData, PHOTOS_SHOWN, type PhotoIndex } from "../logic/photos";
 import { fromLegacy, isOverviewData, type OverviewData } from "../map/overview";
 
 // Relative URLs: work in dev (served from project root), in the static build and inside the Tauri app.
@@ -83,6 +83,7 @@ let photosP: Promise<PhotoIndex | null> | null = null;
  * on first use (detail gallery, peak click); null if missing or in an unknown format.
  */
 export function loadPhotos(): Promise<PhotoIndex | null> {
+  if (!PHOTOS_SHOWN) return Promise.resolve(null);
   photosP ??= getJson<unknown>("photos.json")
     .then((d) => (isPhotosData(d) ? indexPhotos(d) : null))
     .catch(() => null);

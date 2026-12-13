@@ -184,6 +184,8 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] **Fotos zu Routen und Gipfeln, Hinspringen und umschauen** (Nr. 88): Wikidata-Bild und Commons-Geosuche,
       nur offene Lizenzen, Urheber sichtbar; 489 von 998 Routen mit Foto
   - [x] Commons-Geosuche für die restlichen 857 Orte nachgeholt (13.12.2026): 564 von 998 Routen mit Foto
+  - **Fotoansicht ausgeblendet (Jan, 13.12.2026):** ein getestetes Foto passte nicht zum Ort. Schalter
+    `PHOTOS_SHOWN` in `src/logic/photos.ts`; vor dem Wiedereinschalten Zuordnung Foto ↔ Ort prüfen.
   - **Fotosuche zurückgestellt (Jan, 13.12.2026):** keine weiteren Läufe von `pipeline.photos`, kein Ausbau der Fotos;
     der jetzige Stand (564 Routen mit Foto) bleibt in der App. Frage Kontaktangabe im User-Agent damit hinfällig.
   - [ ] Zurückgestellt: Echtes Panorama: Gipfel-Sichtbarkeit aus Höhenmodell und swissNAMES3D statt MapLibre-Beschriftung

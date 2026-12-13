@@ -4,6 +4,12 @@
  * Commons file taken ≤ 300 m from it whose title/category names the place. Pure functions.
  */
 
+/**
+ * Photos are hidden for now (Jan, 2026-12-13: a tested photo did not fit the place). Data and code stay;
+ * set to true to show the gallery, the photo in POI pop-ups and the peak click with look-around again.
+ */
+export const PHOTOS_SHOWN = false;
+
 export type PhotoSource = "wikidata-p18" | "commons-geo";
 export type PhotoKind = "peak" | "hut" | "viewpoint" | "waterfall" | "lake";
 
