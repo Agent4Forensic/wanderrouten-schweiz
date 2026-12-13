@@ -42,7 +42,8 @@ transport.opendata.ch – Details in [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Ohne Gewähr – Nutzung auf eigene Gefahr
 
-Wanderrouten Schweiz ist ein privates Projekt. Es hilft, mögliche Wanderrouten zu sehen, zu finden und zu
+Wanderrouten Schweiz ist ein privates, nicht kommerzielles Projekt: ohne Bezahlfunktionen, ohne Werbung, ohne
+Verkauf von Daten. Es hilft, mögliche Wanderrouten zu sehen, zu finden und zu
 planen – mehr nicht. Für nichts davon gibt es eine Garantie: Routen, Wege, Schwierigkeit, Gehzeit, Höhen,
 Fahrplan, Öffnungszeiten, Wetter und alle anderen Angaben können falsch, unvollständig oder veraltet sein.
 
