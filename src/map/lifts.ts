@@ -573,12 +573,8 @@ class CableLayer implements maplibregl.CustomLayerInterface {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const dpr = window.devicePixelRatio || 1;
     const hl = new Set(hlIds);
-    // parts hidden behind the relief: faint, so a cable stays readable as one line
-    gl.depthFunc(gl.ALWAYS);
+    // the relief is solid: parts behind a mountain are not drawn at all (Jan, 13.12.)
     gl.depthMask(false);
-    gl.uniform1f(u("u_width"), 2 * dpr);
-    gl.uniform4f(u("u_color"), 0.184 * 0.3, 0.231 * 0.3, 0.282 * 0.3, 0.3);
-    gl.drawArrays(gl.TRIANGLES, 0, this.count);
     gl.depthFunc(gl.LEQUAL);
     // white halo, then the cable itself (highlighted lifts on top, in the highlight colour)
     gl.uniform1f(u("u_width"), 4.6 * dpr);
