@@ -40,6 +40,22 @@ steht als Schätzung da, und jede Angabe zeigt ihre Quelle.
 Daten: © swisstopo · © OpenStreetMap-Mitwirkende (ODbL) · Wetter: Open-Meteo · Fahrplan:
 transport.opendata.ch – Details in [DATA_SOURCES.md](DATA_SOURCES.md).
 
+## Ohne Gewähr – Nutzung auf eigene Gefahr
+
+Wanderrouten Schweiz ist ein privates Projekt. Es hilft, mögliche Wanderrouten zu sehen, zu finden und zu
+planen – mehr nicht. Für nichts davon gibt es eine Garantie: Routen, Wege, Schwierigkeit, Gehzeit, Höhen,
+Fahrplan, Öffnungszeiten, Wetter und alle anderen Angaben können falsch, unvollständig oder veraltet sein.
+
+Wer damit eine Tour plant oder unterwegs ist, tut das auf eigene Gefahr und in eigener Verantwortung. Vor
+jeder Tour selbst prüfen: Wegzustand, Wetter, Lawinenlage (SLF), Fahrplan und die eigenen Fähigkeiten. Im
+Gelände gilt, was vor Ort signalisiert ist, nicht die Karte.
+
+## Rechte
+
+© 2026 Jan (GitHub: Agent4Forensic). Alle Rechte vorbehalten. Das Projekt gehört Jan; ansehen und die App
+privat nutzen ist erlaubt, alles Weitere nur mit seiner Zustimmung. Karten- und Geodaten sowie verwendete
+Bibliotheken behalten ihre eigenen Lizenzen. Die vollständigen Bedingungen stehen in [LICENSE](LICENSE).
+
 ---
 
 <sub>Für Entwicklerinnen und Entwickler: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) · Entscheidungen:

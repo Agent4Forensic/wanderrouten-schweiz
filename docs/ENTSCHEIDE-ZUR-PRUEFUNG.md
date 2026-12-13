@@ -462,3 +462,10 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
      - RSS 3D: bis 5,0 GB statt bis 2,9 GB.
      - Der Speichervergleich ist unsicher (Vergleichsstand von früher am Tag, Bäume inzwischen geändert).
    - **Alternative:** den Cache der Detailquellen begrenzen. Dann würde beim Zurückzoomen öfter neu geparst.
+159. **Rechte und Haftung (13.12.):** Die MIT-Lizenz in Cargo.toml passte nicht zu „das Projekt gehört mir“. Neu
+     gilt eine eigene LICENSE: Alle Rechte bei Jan, Ansehen und private Nutzung der App erlaubt, alles Weitere nur
+     mit Zustimmung; fremde Daten (swisstopo, OSM/ODbL) und Bibliotheken behalten ihre Lizenzen. Dazu kommen
+     „Ohne Gewähr, eigene Gefahr“ in LICENSE und README. Als Name steht „Jan (GitHub: Agent4Forensic)“; bitte
+     vollen Namen ergänzen, falls gewünscht. Kein Rechtsrat: bei Bedarf von einer Fachperson prüfen lassen.
+160. **Seilbahnkabel hinter Bergen (13.12.):** Verdeckte Kabelteile werden gar nicht mehr gezeichnet (vorher blass
+     durchscheinend), weil Jan den Fels als massiv sehen will.

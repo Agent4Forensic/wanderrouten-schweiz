@@ -4,7 +4,7 @@ description = "Local SQLite databases of Wanderrouten Schweiz: API cache, map ti
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license-file.workspace = true
 publish = false
 
 [dependencies]

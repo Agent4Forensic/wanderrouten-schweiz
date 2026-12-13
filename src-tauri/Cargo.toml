@@ -4,7 +4,7 @@ version = "0.7.0"
 description = "Wanderrouten Schweiz – lokale Desktop-App"
 edition = "2021"
 rust-version = "1.92"
-license = "MIT"
+license-file = "../LICENSE"
 
 [lib]
 name = "wanderrouten_schweiz_lib"

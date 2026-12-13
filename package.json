@@ -2,6 +2,8 @@
   "name": "wanderrouten-schweiz",
   "private": true,
   "version": "0.7.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Jan (GitHub: Agent4Forensic)",
   "type": "module",
   "scripts": {
     "dev": "vite",
