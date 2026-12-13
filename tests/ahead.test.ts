@@ -36,6 +36,23 @@ describe("loading ahead around the view", () => {
     expect(tileZoom(10.7, 512)).toBe(10);
     expect(tileZoom(10.4, 256)).toBe(11);
     expect(tileZoom(10.6, 256)).toBe(12);
+    // Nr. 96: finer levels (detail vector sources floor, relief shading 128 rounded)
+    expect(tileZoom(10.7, 128, true)).toBe(12);
+    expect(tileZoom(10.4, 128)).toBe(12);
+    expect(tileZoom(10.6, 128)).toBe(13);
+    expect(tileZoom(11.9, 256, true)).toBe(12);
+  });
+
+  it("plans the detail levels two levels finer than the map zoom (Nr. 96)", () => {
+    const fine: AheadLayer = { ...VT, tileSize: 128, vector: true };
+    const urls = aheadUrls(view({ zoom: 10.3 }), [fine], CH);
+    // the view itself is level 12 (stored), zooming in needs 13 and 14
+    expect(levels(urls, "v/")).toEqual([12, 13, 14]);
+    expect(parse(urls[0])[0]).toBe(13);
+    // from map zoom 12 on level 14 in and around the view; 13 only for zooming out to 11
+    const at12 = aheadUrls(view({ zoom: 12.4 }), [fine], CH);
+    expect(levels(at12, "v/")).toEqual([13, 14]);
+    expect(parse(at12[0])[0]).toBe(14);
   });
 
   it("goes down to the finest level, next level first", () => {

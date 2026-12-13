@@ -434,3 +434,31 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
    (Schätzung).
    Alternative: ein lokales swissALTI3D (grosser Download).
    Folge: Ein späterer Lauf ohne Geometrieänderung braucht kein Netz.
+154. **Zoomen ohne Stufenwechsel (Nr. 96):** Die Karte nimmt intern feinere Kacheln, als MapLibre wählen würde (2 Stufen in 2D, 1 Stufe in 3D).
+   - **Alternative:** Vektorkacheln selbst zusammenführen (z14 → z12 ohne Vereinfachung umbauen). Das wäre sauber,
+     aber viel Rechenzeit und Speicher je Kachel.
+   - **Alternative:** `roundZoom` verschöbe den Wechsel nur um eine halbe Stufe.
+   - **Folge:**
+     - Nach jedem MapLibre-Update müssen die internen Namen geprüft werden (Test `tests/detail.test.ts`).
+     - Bei Zoom 11–12 lädt der erste Besuch einer Gegend mehr z13/z14-Kacheln von swisstopo. Das läuft gedrosselt
+       über `wr-net` (Nr. 43), nicht als Massendownload.
+155. **Zoomen ohne Stufenwechsel (Nr. 96):** 3D nur eine Stufe feiner.
+   - **Alternative:** zwei Stufen wie in 2D.
+   - **Folge:**
+     - In 3D wechselt unter Zoom 13 weiter etwas: kleinere Sprünge als vorher, aber neu auch beim Rauszoomen.
+     - Ab 13 ist es ruhig.
+     - Mit zwei Stufen war es gemessen nicht besser, bei 2–2,5× so vielen Kacheln.
+156. **Zoomen ohne Stufenwechsel (Nr. 96):** Höhen bis z13 für die ganze Schweiz ins Basispaket.
+   - **Alternative:** nur bis z12; z13 beim ersten Zoomen nachladen.
+   - **Folge:** Download ca. 450 MB (Schätzung: 3977 Kacheln × ca. 113 kB). Bei Jan fehlen ca. 2989 Kacheln
+     ≈ 340 MB, bei 4/s ca. 12,5 min einmalig von AWS (Terrain-Tiles, keine swisstopo-Last).
+157. **Zoomen ohne Stufenwechsel (Nr. 96):** Beschriftungen bleiben zoomgefiltert (eigene Quelle mit normaler Stufe).
+   - **Alternative:** auch Beschriftungen aus z14. Dann käme in der Übersicht viel zu viel Schrift.
+   - **Folge:** Namen erscheinen beim Reinzoomen weiter stufenweise, mit MapLibres Einblendung.
+158. **Zoomen ohne Stufenwechsel (Nr. 96):** Mehr Rechenzeit und Speicher werden hingenommen.
+   - **Folge (Software-Grafik im Test):**
+     - Zeichenzeit 2D bei Zoom 10–12: 4,0–4,6 ms statt 1,5–2,1 ms.
+     - RSS 2D: bis 3,8 GB statt bis 2,4 GB.
+     - RSS 3D: bis 5,0 GB statt bis 2,9 GB.
+     - Der Speichervergleich ist unsicher (Vergleichsstand von früher am Tag, Bäume inzwischen geändert).
+   - **Alternative:** den Cache der Detailquellen begrenzen. Dann würde beim Zurückzoomen öfter neu geparst.

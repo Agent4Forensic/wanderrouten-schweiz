@@ -90,7 +90,17 @@ Stand: 2026-12-13. Erledigtes steht in DECISIONS.md und in der Git-Historie.
   - [ ] Im echten Desktop-Fenster prüfen (Jan): in neuem Gebiet kurz warten, dann schnell rein- und rauszoomen
   - [x] 3D-Vordergrund (geneigter Blick) im Vorladen: MapLibres Kachelwahl nachgebildet, Netzkacheln beim Zoomen
         in 3D 33/18 → 1/2 (Nr. 94)
-  - [ ] Offen: Höhen z13 ganze Schweiz ins Basispaket? (Rest beim ersten Zoomen ohne Warten)
+  - [x] **Stufenwechsel beim Zoomen** (Rückmeldung Jan, 2026-12-13, DECISIONS Nr. 96): Karte und Relief zeichnen
+        ab Zoom 12 (2D) immer die z14-Kacheln; kein sichtbarer Wechsel mehr von 12 bis 16. Schattierung ab 11,5 aus
+        z14. Beschriftungen bleiben zoomgefiltert.
+  - [x] Offen „Höhen z13 ganze Schweiz ins Basispaket?“ → ja (Nr. 96), 3977 Kacheln, ca. 450 MB (Schätzung).
+  - [ ] Im Desktop-Fenster prüfen (Jan): Zoom 10 → 16 → 10 in 2D und 3D. Wechsel nur noch bei 11/12 (2D) bzw. unter
+        13 (3D).
+  - [ ] Offen: 3D unter Zoom 13. Beim Rauszoomen 1–3,6 % Wechsel je Schritt (Gelände, Schattierung ohne
+        Überblendung unter Gelände, feinere Vektorkacheln im Mittelgrund). Prüfen: Gelände-Stufe und Schattierung in
+        3D verschieben, Überblendung nachbauen, Leistung messen.
+  - [ ] Offen: Speicher. Der Kachel-Cache von MapLibre wächst mit der kleineren Kachelgrösse mit. Bei Bedarf
+        `maxTileCacheSize` für die Detailquellen begrenzen (messen in WebKitGTK).
 - [x] Vegetation als 2D-Textur ausprobiert und verworfen (DECISIONS Nr. 67)
 - [x] **Eigene Route planen** mit Gipfelklick und allen sinnvollen Wegen hinauf (DECISIONS Nr. 70)
 - [x] **Saison neu** (Wunsch Jan, 2026-12-12): Start mit aktuellem Monat plus 2, mehrere Monate wählbar

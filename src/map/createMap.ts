@@ -10,6 +10,7 @@ import { addTacticalImages } from "./tactical";
 import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 import { calmResize } from "./resize";
+import { preferDetail } from "./detail";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -127,6 +128,11 @@ export function createMap(container: HTMLElement): MlMap {
     trackResize: false,
   });
   calmResize(map, container);
+  // fills and lines of the swisstopo map from finer tiles than the map zoom (DECISIONS Nr. 96):
+  // set up before the first tiles are chosen
+  map.once("styledata", () => {
+    if (!preferDetail(map)) map.once("load", () => preferDetail(map));
+  });
   map.scrollZoom.setWheelZoomRate(1 / 300);
   // tilt limit follows the zoom (one update per frame); the relief height does not
   let raf = 0;

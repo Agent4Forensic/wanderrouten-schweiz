@@ -3,6 +3,7 @@ import { aheadUrls, type AheadLayer } from "../logic/ahead";
 import { lonLatToTile } from "../logic/tiles";
 import { isTauri, tileSchemeUrl } from "../platform/native";
 import { packBase, packMapBusy, tilesMissing } from "../platform/settings";
+import { detailTileSize, HILLSHADE_TILE, VT_MAXZOOM } from "./detail";
 
 type MlMap = maplibregl.Map;
 
@@ -205,13 +206,22 @@ function pump(): void {
   }
 }
 
-/** sources the map draws from swisstopo and AWS, with their finest level (tiles.json: 14) */
-const AHEAD_LAYERS: AheadLayer[] = [
-  { template: BASE_VT_URL, tileSize: 512, maxzoom: 14 },
-  { template: RELIEF_VT_URL, tileSize: 512, maxzoom: 14 },
-  // relief shading (z14) and 3D terrain (z12) read the same height tiles
-  { template: DEM_URL, tileSize: 256, maxzoom: 14 },
-];
+/**
+ * Sources the map draws from swisstopo and AWS, with their finest level (tiles.json: 14), at the
+ * levels MapLibre picks for them (DECISIONS Nr. 96): fills and lines of both vector sources finer
+ * than the map zoom ({@link detailTileSize}), names and point marks at the map zoom, relief shading
+ * two levels finer (tile size 128; the 3D terrain reads the same height tiles up to 12, all stored).
+ */
+export function aheadLayers(terrain: boolean): AheadLayer[] {
+  const detail = detailTileSize(terrain);
+  return [
+    { template: BASE_VT_URL, tileSize: detail, vector: true, maxzoom: VT_MAXZOOM },
+    { template: RELIEF_VT_URL, tileSize: detail, vector: true, maxzoom: VT_MAXZOOM },
+    { template: DEM_URL, tileSize: HILLSHADE_TILE, vector: false, maxzoom: 14 },
+    // names: the same base tiles at the normal level (mostly already in the list above)
+    { template: BASE_VT_URL, tileSize: 512, vector: true, maxzoom: VT_MAXZOOM },
+  ];
+}
 
 let aheadRun = 0;
 /** New stop of the map: load ahead what this view needs next (replaces the previous plan). */
@@ -231,7 +241,7 @@ async function planAhead(map: MlMap, focus: maplibregl.LngLat | null): Promise<v
       bearing: map.getBearing(),
       terrain: !!map.getTerrain(),
     },
-    AHEAD_LAYERS,
+    aheadLayers(!!map.getTerrain()),
     CH_BBOX,
   ).filter((u) => !warmed.has(cacheKey(u)));
   // desktop: ask the Rust store once which are missing (stored tiles are not read at all)
@@ -255,7 +265,8 @@ function wirePackBusy(map: MlMap): void {
 
 /**
  * Start loading ahead for this map:
- * - at once (in the background): relief, map and relief shading of all Switzerland up to zoom 12
+ * - at once (in the background): map and relief shading of all Switzerland up to zoom 12, heights
+ *   up to 13
  * - at every stop of the map: the finer levels where you are about to zoom in (around the mouse
  *   pointer and the centre) and the surroundings of the view (src/logic/ahead.ts)
  */
@@ -267,8 +278,9 @@ export function startPrefetch(map: MlMap): void {
     wirePackBusy(map);
     void packBase().catch(() => undefined);
   } else {
-    // all of Switzerland once into the local store (a few thousand tiles, then never again)
-    prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 12), 2);
+    // all of Switzerland once into the local store (a few thousand tiles, then never again);
+    // heights to 13: the relief shading draws them from zoom 10.5 (Nr. 96)
+    prefetch(tileUrls(DEM_URL, CH_BBOX, 5, 13), 2);
     prefetch(tileUrls(BASE_VT_URL, CH_BBOX, 5, 12), 2);
     prefetch(tileUrls(RELIEF_VT_URL, CH_BBOX, 5, 12), 2);
   }

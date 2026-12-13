@@ -1963,6 +1963,60 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
       neben der Gratkante oder ist der Grat asymmetrisch (eine Flanke flach), zählt er nicht als Grat (Beispiel:
       „Gratweg Riederalp–Bettmerhorn“ 0 %, Albisgrat 7 %). Nur der Name reicht also nicht.
 
+96. **Volle Detailstufe beim Zoomen: ab Zoom 12 immer die feinsten Kacheln, kein Stufenwechsel mehr bis 18,5**
+    (Rückmeldung Jan, 2026-12-13: „Die Daten sollen möglichst akkurat sein … wie wenn unter der Legende 50 m steht –
+    genauso abgebildet, wenn man rauszoomt; nicht nachladen, sondern sofort da.“ Um 12:45 ergänzt: „Wenn ich
+    reinzoome, egal wo, wird praktisch pro Zoom-Stufe nachgeladen.“; ergänzt Nr. 91 und 94).
+    - **Befund:** Jan sieht beim Zoomen keine Netzkacheln (das löste Nr. 91), sondern den **Wechsel der
+      Generalisierungsstufe**. swisstopo vereinfacht seine Vektorkacheln je Stufe sehr stark. Gemessen an der
+      Fläche einer z12-Kachel bei Thun, Stützpunkte z12 → z13 → z14:
+      - Höhenlinien 21 804 → 28 291 → 119 155
+      - Schraffur 10 944 → 34 583 → 154 095
+      - Relief-Schattierung 34 608 → 59 342 → 202 292
+      - Gewässer 397 → 4 164 → 19 245
+
+      MapLibre nimmt bei Vektorkacheln die ganze Zoomzahl als Stufe. Bei jedem ganzen Zoom (11, 12, 13, 14) wurde die
+      Karte deshalb gegen eine anders vereinfachte ausgetauscht; gemessen wechselten dabei 11–16 % der Bildpunkte.
+    - **Vorschlag „Vektorquellen tileSize 128“ geht nicht:** MapLibre 6.22 wirft bei Vektorquellen
+      „vector tile sources must have a tileSize of 512“. Ausserdem rechnet MapLibre Linienbreiten und Symbole mit
+      der Kachelgrösse; mit 128 wären sie um das 4-fache falsch.
+    - **Lösung:** `src/map/detail.ts` greift nur dort ein, wo MapLibre die Stufe wählt.
+      - Während `update` (bis `_updateRetainedTiles`) meldet die Quelle eine kleinere Kachelgrösse: 128 in 2D
+        (2 Stufen feiner), 256 in 3D (1 Stufe feiner). Gebaut, gezeichnet und geparst wird weiter mit 512.
+      - `reparseOverscaled = false`: dieselbe z14-Kachel dient von Zoom 12 bis 18,5. Das Überzoomen ab 14,5 ist für
+        diese Quellen in diesem Moment ausgesetzt.
+      - Gilt nur für die Flächen und Linien von `swissbase` und `swissrelief`.
+      - Beschriftungen und Punktsymbole laufen auf der neuen Quelle `swissbase-names` (dieselben Kacheln) mit
+        normaler Stufe. Ihre Dichte folgt dem Zoom wie bisher, die Übersicht bleibt lesbar (Bildschirmfotos).
+      - Schichten mit `maxzoom ≤ 14` auf diesen Quellen würde der Worker bei feineren Kacheln verwerfen. Sie bekommen
+        stattdessen eine Deckkraft 0 ab diesem Zoom (`detailSafe`).
+      - Die Höhenlinien des Plan-Stils (ab 13) blenden über 12,5–13 ein. Die eigenen taktischen Höhenlinien blenden
+        gleichzeitig aus (Überblendung statt Sprung).
+      - Schattierung (`hillshade`, raster-dem): `tileSize: 128`. Die feinsten Höhen (z14) gelten ab Zoom 11,5.
+      - Vorladen (`ahead.ts`, `tilecache.ts`) plant dieselben Stufen, auch in 3D.
+      - Basispaket: Höhen ganz Schweiz bis z13 (vorher 12), Karte und Relief bleiben bei 12 (Nutzungsbedingungen
+        swisstopo, Nr. 43). z14 nur wie bisher um Routen und Blick.
+    - **3D bleibt bei einer Stufe:** Mit zwei Stufen gemessen (Grindelwald, Neigung 60°, erster Besuch):
+      - 2,0–2,5× so viele Vektorkacheln (49 statt 20 bei Zoom 10)
+      - Kachel-Ereignisse je Zoomfahrt 1372 statt 1009
+      - sichtbar wechselnde Schritte 17 statt 15, Summe 45,0 % statt 43,1 %
+
+      Das bringt keinen sichtbaren Gewinn. Bäume (`trees.ts`) wählen ihre Stufe nach dem Abstand zur Kamera,
+      nicht nach Zoom, und bleiben unverändert.
+    - **Messung** (Zoomfahrt 10 → 16 → 10, siehe Abschnitt (e)):
+      - 2D: Sichtbare Sprünge 2 statt 4. Von Zoom 12,25 bis 16 und zurück wechselt nichts mehr sichtbar. Übrig sind
+        die Sprünge beim Reinzoomen über 11 und 12 (z12 → z13 → z14) im Überblick.
+      - 3D (zweiter Besuch): Ab Zoom 13 wechselt nichts mehr; vorher gab es 10,6 % bei 13,25 und 4 % bei 14,25. Unter
+        13 sind die Sprünge kleiner (höchstens 4,5 % statt 10,6 %), dafür häufiger. Beim Rauszoomen treten neu
+        kleine Wechsel von 1–3,6 % auf. **3D ist damit nur teilweise gelöst.**
+    - **Grenzen:**
+      - Unter Zoom 12 (2D) bzw. 13 (3D) wechselt die Stufe weiter. z14 schon ab Zoom 10 hiesse 16× so viele Kacheln
+        mit je bis zu 200 000 Stützpunkten; das wurde verworfen.
+      - In 3D wechselt zusätzlich das Gelände (`terrain`) bis Zoom ca. 12,75 die Stufe; diese Quelle ist hier
+        unverändert.
+      - Interne MapLibre-Namen (`tileManagers`, `_updateRetainedTiles`, `_zoomLevelsToOverscale`) werden geprüft.
+        Fehlen sie nach einem MapLibre-Update, bleibt die Karte beim alten Verhalten (Test vorhanden).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden

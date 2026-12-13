@@ -1,8 +1,13 @@
-import type { RasterDEMSourceSpecification, StyleSpecification } from "maplibre-gl";
+import type {
+  LayerSpecification,
+  RasterDEMSourceSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
 import { buildingLayer, maskLayers, maskSourceData, PAPER_COLOR } from "./mask";
 import { overlayLayers, SWISS_GLYPHS, SWISSBASE_TILES } from "./overlays";
 import { realLayers, RELIEF_TILES } from "./landscape";
 import { RELIEF_SRC } from "./tactical";
+import { detailSafe, HILLSHADE_TILE, NAMES_SRC } from "./detail";
 
 /** swisstopo WMTS in Web-Mercator (EPSG:3857). Free use under OGD terms, attribution required. */
 const WMTS = "https://wmts.geo.admin.ch/1.0.0";
@@ -18,14 +23,27 @@ export const SWISS_BOUNDS: [number, number, number, number] = [5.7, 45.7, 10.7, 
 const TERRAIN_ATTR =
   'Relief: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>';
 
-const dem = (maxzoom: number): RasterDEMSourceSpecification => ({
+const dem = (maxzoom: number, tileSize = 256): RasterDEMSourceSpecification => ({
   type: "raster-dem",
   tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
   encoding: "terrarium",
-  tileSize: 256,
+  tileSize,
   maxzoom,
   attribution: TERRAIN_ATTR,
 });
+
+/**
+ * Layers for the detail sources (DECISIONS Nr. 96): names and point marks of the base map move to
+ * the source at the normal level, `maxzoom` of fills and lines becomes an opacity (detail.ts).
+ */
+export function forDetail(layers: LayerSpecification[]): LayerSpecification[] {
+  return layers.map((l) => {
+    const src = (l as { source?: string }).source;
+    if (src === "swissbase" && (l.type === "symbol" || l.type === "circle"))
+      return { ...l, source: NAMES_SRC } as LayerSpecification;
+    return detailSafe(l);
+  });
+}
 
 /** `month`: season of the realistic terrain colours (DECISIONS Nr. 84), default this month */
 export function createStyle(month = new Date().getMonth() + 1): StyleSpecification {
@@ -57,20 +75,26 @@ export function createStyle(month = new Date().getMonth() + 1): StyleSpecificati
       // heights stay the same from z12 inwards: finer levels used to make peaks jump while zooming
       // (Jan, 2026-12-13). The fine shading keeps z14.
       terrain: dem(12),
-      // separate source for the hillshade layers (MapLibre advises against sharing it with terrain)
-      hillshade: dem(14),
-      // selected vector content (water, rail, roads, names), styled in overlays.ts
+      // separate source for the hillshade layers (MapLibre advises against sharing it with terrain);
+      // tile size 128: two levels finer than the map zoom, the finest heights (z14) from map zoom
+      // 11.5 on, so the shading no longer changes when zooming in further (DECISIONS Nr. 96)
+      hillshade: dem(14, HILLSHADE_TILE),
+      // selected vector content (water, rail, roads, names), styled in overlays.ts; fills and lines
+      // drawn from finer tiles than the map zoom (detail.ts, DECISIONS Nr. 96)
       swissbase: {
         type: "vector",
         url: SWISSBASE_TILES,
         attribution: SWISSTOPO_ATTR,
       },
+      // the same tiles at the normal level for names and point marks (their density and size
+      // follow the map zoom)
+      [NAMES_SRC]: { type: "vector", url: SWISSBASE_TILES, attribution: SWISSTOPO_ATTR },
       // swisstopo relief masks (rock, scree) and hachures; the light base map reuses this source
       [RELIEF_SRC]: { type: "vector", url: RELIEF_TILES, attribution: SWISSTOPO_ATTR },
       // grey wash abroad, paper outside the map sheet, Swiss border (swissBOUNDARIES3D)
       mask: { type: "geojson", data: maskSourceData(), attribution: SWISSTOPO_ATTR },
     },
-    layers: [
+    layers: forDetail([
       { id: "bg", type: "background", paint: { "background-color": PAPER_COLOR } },
       // realistic terrain: ground colour by height and season, materials (DECISIONS Nr. 84)
       ...realLayers(month),
@@ -108,7 +132,7 @@ export function createStyle(month = new Date().getMonth() + 1): StyleSpecificati
       ...maskLayers(),
       ...overlayLayers(),
       buildingLayer(),
-    ],
+    ]),
     // alpine sky: deep blue zenith, pale hazy horizon, aerial perspective on distant ranges
     sky: {
       "sky-color": "#5f97cf",

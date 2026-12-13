@@ -19,11 +19,18 @@ export type Bbox = [number, number, number, number];
 export interface AheadLayer {
   /** tile URL with {z}/{x}/{y} */
   template: string;
-  /** 512 for vector tiles (one tile per map zoom level), 256 for the relief/terrain images */
-  tileSize: 256 | 512;
+  /**
+   * Tile size MapLibre chooses the level with: 512 = the map zoom, each halving one level finer
+   * (relief images 256 or 128; the detail vector sources 128, DECISIONS Nr. 96)
+   */
+  tileSize: number;
+  /** vector tiles: level = whole zoom (floor); images: rounded. Default: vector when 512 */
+  vector?: boolean;
   /** finest level the server has; closer, the map stretches this level */
   maxzoom: number;
 }
+
+const isVector = (l: { tileSize: number; vector?: boolean }) => l.vector ?? l.tileSize === 512;
 
 export interface AheadView {
   /** map centre and the point the zoom will keep in place (mouse pointer), [lon, lat] */
@@ -64,9 +71,13 @@ export const AHEAD_LEVELS = 4;
 /** the whole country is stored up to this tile level (Nr. 83): zooming out below it needs nothing */
 export const STORED_UP_TO = 12;
 
-/** Tile zoom MapLibre uses for a layer at map zoom `zoom` (vector: floor, images: rounded, +1 for 256 px). */
-export function tileZoom(zoom: number, tileSize: 256 | 512): number {
-  return tileSize === 512 ? Math.floor(zoom) : Math.round(zoom + 1);
+/**
+ * Tile zoom MapLibre uses for a layer at map zoom `zoom`: zoom + log2(512 / tileSize), whole
+ * (vector, default for 512) or rounded (images).
+ */
+export function tileZoom(zoom: number, tileSize: number, vector = tileSize === 512): number {
+  const z = zoom + Math.log2(512 / tileSize);
+  return vector ? Math.floor(z) : Math.round(z);
 }
 
 /** Web-Mercator position in world units 0…1 */
@@ -238,7 +249,7 @@ function boxInView(
  */
 export function tiltedTiles(
   c: TiltedCamera,
-  layer: { tileSize: 256 | 512; maxzoom: number },
+  layer: { tileSize: number; vector?: boolean; maxzoom: number },
   opts: {
     minzoom?: number;
     grow?: number;
@@ -252,7 +263,7 @@ export function tiltedTiles(
   const cam = cameraOf(c);
   const planes = viewPlanes(c, opts.grow ?? 1);
   const centerZoom = c.zoom + Math.log2(512 / layer.tileSize);
-  const round = layer.tileSize === 256;
+  const round = !isVector(layer);
   const slack = opts.slack ?? 0;
   const minz = opts.minzoom ?? 0;
   const z0 = -(opts.low ?? 0);
@@ -399,7 +410,7 @@ export function aheadUrls(
       hh: (hh * near) / 2 ** k,
     }));
     for (const l of layers) {
-      const z = tileZoom(view.zoom + k, l.tileSize);
+      const z = tileZoom(view.zoom + k, l.tileSize, isVector(l));
       // past the finest level the map stretches tiles it already has; coarse levels are stored;
       // beyond the levels of the flat plan only the tilted view
       if (z <= l.maxzoom && k <= AHEAD_LEVELS && !(k < 0 && z <= stored))

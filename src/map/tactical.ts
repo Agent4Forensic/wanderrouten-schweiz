@@ -128,7 +128,8 @@ export function tacticalAreaLayers(): Layer[] {
       filter: ["match", ["get", "class"], ["ice", "glacier"], true, false],
       paint: { "line-color": "#8dbbd8", "line-width": 0.7, "line-opacity": 0.8 },
     }),
-    // 100 m contours further out (the light base map draws its own from z13)
+    // 100 m contours further out (the light base map draws its own from z13; they cross-fade over
+    // 12.5–13, DECISIONS Nr. 96)
     L({
       id: "tk-contour",
       type: "line",
@@ -140,7 +141,7 @@ export function tacticalAreaLayers(): Layer[] {
       paint: {
         "line-color": ["match", ["get", "class"], "ice", "#6fa6cc", "#a58a5c"],
         "line-width": 0.6,
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.25, 12.5, 0.4],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.25, 12.5, 0.4, 13, 0],
       },
     }),
   ];

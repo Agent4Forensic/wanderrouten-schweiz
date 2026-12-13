@@ -117,7 +117,10 @@ function estimateTable(e: PackEstimate): string {
 function statusHtml(s: PackStatus): string {
   const pct = packPercent(s);
   const active = s.phase === "running" || s.phase === "planning" || s.phase === "paused";
-  const what = s.kind === "base" ? "Übersicht (automatisch, bis Zoom 12)" : "Gewähltes Paket";
+  const what =
+    s.kind === "base"
+      ? "Übersicht (automatisch, Karte bis Zoom 12, Höhen bis 13)"
+      : "Gewähltes Paket";
   const numbers =
     s.total > 0
       ? `${fmtCount(s.local + s.downloaded + s.failed)} von ${fmtCount(s.total)} Kacheln (${fmtCount(s.downloaded)} geladen, ${fmtBytes(s.bytes)}${s.failed ? `, ${fmtCount(s.failed)} fehlgeschlagen` : ""})`

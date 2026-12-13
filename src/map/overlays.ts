@@ -1,5 +1,6 @@
 import { cachedJson, DAY } from "../data/apicache";
 import type * as maplibregl from "maplibre-gl";
+import { detailSafe } from "./detail";
 import {
   HUT_LAYERS,
   PASS_LAYERS,
@@ -514,11 +515,14 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
         !(sprite && PATTERN_LAYERS.test(l.id))
       )
         continue;
-      const layer = {
-        ...l,
-        id: `plan-${l.id}`,
-        source: rename((l as { source: string }).source),
-      } as Layer;
+      // drawn from finer tiles (DECISIONS Nr. 96): `maxzoom` as opacity, contours fade in
+      const layer = detailSafe(
+        contourFadeIn({
+          ...l,
+          id: `plan-${l.id}`,
+          source: rename((l as { source: string }).source),
+        } as Layer),
+      );
       map.addLayer(layer, beforeId);
       if (layer.type === "line" && /public_transport|aerialway/.test(l.id)) {
         // railways: grey instead of signal red, routes stay the strongest colour
@@ -547,4 +551,33 @@ export async function addPlanLayers(map: MlMap, beforeId: string): Promise<boole
   } catch {
     return false;
   }
+}
+
+/** contours of the light base map fade in from 12.5 (with the 100 m lines of `tk-contour` fading out) */
+export const CONTOUR_FADE: [number, number] = [12.5, 13];
+
+/**
+ * The light base map's contour lines start at zoom 13 at full strength: they now fade in over
+ * {@link CONTOUR_FADE} while the own 100 m lines fade out, so nothing jumps at 13 (Nr. 96).
+ */
+export function contourFadeIn(layer: Layer): Layer {
+  const l = layer as Layer & { minzoom?: number; paint?: Record<string, unknown> };
+  if (l.type !== "line" || !/^plan-contour_line/.test(l.id) || l.minzoom !== CONTOUR_FADE[1])
+    return layer;
+  const op = l.paint?.["line-opacity"];
+  const [from, to] = CONTOUR_FADE;
+  let curve: unknown;
+  if (op === undefined || typeof op === "number")
+    curve = ["interpolate", ["linear"], ["zoom"], from, 0, to, op ?? 1];
+  else if (
+    Array.isArray(op) &&
+    op[0] === "interpolate" &&
+    Array.isArray(op[2]) &&
+    op[2][0] === "zoom" &&
+    op[3] === to
+  )
+    curve = ["interpolate", op[1], ["zoom"], from, 0, ...op.slice(3)];
+  // any other curve: left as it is (a zoom curve cannot be nested)
+  else return layer;
+  return { ...l, minzoom: from, paint: { ...l.paint, "line-opacity": curve } } as Layer;
 }

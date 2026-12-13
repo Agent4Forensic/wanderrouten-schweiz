@@ -24,16 +24,18 @@ pub const META_PACK_USER_DONE: &str = "pack_user_done_at";
 /// the automatic overview pack: when it was last complete (ms)
 pub const META_PACK_BASE_DONE: &str = "pack_base_done_at";
 
-/// The overview of the whole country (DECISIONS Nr. 67, 91): relief/terrain, map and relief shading
-/// up to 12 – everything the map draws up to zoom 12 is on this computer (relief shading was 11
-/// before, so zooming to 12 loaded it visibly).
+/// The overview of the whole country (DECISIONS Nr. 67, 91, 96): map and relief shading up to 12,
+/// heights up to 13. The map takes its tiles two levels finer than the map zoom (Nr. 96): up to map
+/// zoom 11 everything it draws is on this computer (shading to 11.5). Heights come from AWS (no
+/// swisstopo limit); swisstopo vector tiles stay at 12 for the whole country (Nr. 83: finer only
+/// around the view, along routes or on request).
 pub fn base_options() -> PackOptions {
     PackOptions {
-        z_all: 12,
-        z_routes: 12,
+        z_all: 13,
+        z_routes: 13,
         route_cells: Vec::new(),
         route_cell_z: 13,
-        layer_z_max: BTreeMap::new(),
+        layer_z_max: BTreeMap::from([("base".to_string(), 12u8), ("relief".to_string(), 12u8)]),
     }
 }
 
@@ -261,7 +263,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn base_pack_up_to_12() {
+    fn base_pack_heights_to_13_map_to_12() {
         let o = base_options();
         let p = wr_net::pack::plan(&default_layers(), &PackArea::switzerland(), &o);
         let max = |id: &str| {
@@ -270,9 +272,16 @@ mod tests {
                 .map(|l| l.z)
                 .max()
         };
-        assert_eq!(max("dem"), Some(12));
+        assert_eq!(max("dem"), Some(13));
         assert_eq!(max("base"), Some(12));
         assert_eq!(max("relief"), Some(12));
         assert!(p.iter().all(|l| l.all));
+        let dem13 = p
+            .iter()
+            .find(|l| default_layers()[l.layer].id == "dem" && l.z == 13)
+            .map(|l| l.tiles.len())
+            .unwrap_or(0);
+        println!("Höhen z13 ganze Schweiz: {dem13} Kacheln");
+        assert!(dem13 > 3000 && dem13 < 7560, "{dem13}");
     }
 }
