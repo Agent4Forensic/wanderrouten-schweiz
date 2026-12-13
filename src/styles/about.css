@@ -86,3 +86,45 @@
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
 }
+
+/* notice at the foot of the map: same quiet look as the attribution line below it */
+.ab-foot {
+  max-width: min(100%, 40rem);
+  padding: 2px 8px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--c-text);
+  background: rgb(255 255 255 / 0.8);
+  border-radius: var(--radius-sm);
+}
+.ab-foot-more {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--c-link);
+  text-decoration: underline;
+  background: none;
+  cursor: pointer;
+}
+.ab-foot-more:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+@media (prefers-color-scheme: dark) {
+  .ab-foot {
+    background: rgb(27 30 27 / 0.9);
+  }
+}
+/* narrow screens: only the essentials, the link carries the rest */
+@media (max-width: 640px) {
+  .ab-foot-text {
+    display: none;
+  }
+  .ab-foot-more::before {
+    content: "Ohne Gewähr · ";
+    color: var(--c-text-muted);
+    text-decoration: none;
+    display: inline-block;
+    margin-right: 0.25em;
+  }
+}

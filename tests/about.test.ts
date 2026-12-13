@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import credits from "../src/data/credits.json";
-import { creditRow, licenseSummary, type CreditEntry } from "../src/ui/about";
+import {
+  aboutHtml,
+  creditRow,
+  DISCLAIMER_SHORT,
+  footerNoteHtml,
+  INDEPENDENT,
+  licenseSummary,
+  type CreditEntry,
+} from "../src/ui/about";
 
 /** Licenses that allow shipping inside a closed, privately owned app (with notices). */
 const OK = new Set([
@@ -63,5 +71,55 @@ describe("Über diese App", () => {
   it("summarises the most frequent licenses", () => {
     const list = [c, { ...c, license: "ISC" }, { ...c }];
     expect(licenseSummary(list)).toBe("MIT (2), ISC (1)");
+  });
+});
+
+describe("Hinweis ohne Gewähr (Seitenfuss und Über diese App)", () => {
+  it("the notice at the foot of the map is short and links to the details", () => {
+    expect(DISCLAIMER_SHORT).toBe(
+      "Planungshilfe ohne Gewähr – vor Ort gelten Signalisation und Behördenangaben.",
+    );
+    const html = footerNoteHtml();
+    expect(html).toContain(DISCLAIMER_SHORT);
+    expect(html).toMatch(/<button type="button" class="ab-foot-more"[^>]*>Hinweise<\/button>/);
+  });
+  const about = aboutHtml();
+  it("the details section exists under the id the notice jumps to", () => {
+    expect(about).toContain('id="ab-risk"');
+    expect(about).toContain("Ohne Gewähr – Nutzung auf eigene Gefahr");
+    for (const s of [
+      "Planungshilfe",
+      "geschätzt",
+      "Fremddaten",
+      "Signalisation",
+      "SLF",
+      "MeteoSchweiz",
+    ])
+      expect(about).toContain(s);
+  });
+  it("states that the project is not connected to the sources it names", () => {
+    expect(about).toContain(INDEPENDENT);
+    for (const s of ["swisstopo", "SchweizMobil", "SAC", "SBB", "SLF", "MeteoSchweiz"])
+      expect(INDEPENDENT).toContain(s);
+    expect(INDEPENDENT).toContain("nicht verbunden");
+  });
+  it("has a privacy section and keeps the attributions", () => {
+    expect(about).toContain("Datenschutz");
+    expect(about).toContain("kein Tracking");
+    for (const s of [
+      "© <a",
+      "OpenStreetMap-Mitwirkende",
+      "ODbL 1.0",
+      "Mapzen Terrain Tiles",
+      "opentransportdata.swiss",
+      "Open-Meteo.com",
+      "WSL-Institut für Schnee- und Lawinenforschung",
+      "DATA_SOURCES.md",
+    ])
+      expect(about).toContain(s);
+  });
+  it("makes no promises of accuracy or official status", () => {
+    const text = about.replace(/<[^>]+>/g, " ");
+    expect(text).not.toMatch(/\b(garantiert|offiziell|amtlich geprüft)\b/i);
   });
 });

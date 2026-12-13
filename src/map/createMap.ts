@@ -13,6 +13,7 @@ import { calmResize } from "./resize";
 import { preferDetail } from "./detail";
 import { startSphere, TERRAIN_LOD } from "./sphere";
 import { solidReliefQueries } from "./occlusion";
+import { footerNote } from "../ui/about";
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -163,6 +164,15 @@ export function createMap(container: HTMLElement): MlMap {
   map.addControl(new CompassControl(), "top-right");
   map.addControl(new HomeControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  // "Planungshilfe ohne Gewähr …" above the attribution, link to the details in "Über diese App" (Nr. 112)
+  let note: HTMLElement | null = null;
+  map.addControl(
+    {
+      onAdd: () => (note = footerNote()),
+      onRemove: () => note?.remove(),
+    },
+    "bottom-right",
+  );
   return map;
 }
 

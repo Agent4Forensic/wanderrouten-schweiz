@@ -41,8 +41,10 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
           signalisierte Kanten über 900 m ein
     - [ ] Simulator: Position auch im grossen Höhenprofil der Seitenleiste mitlaufen lassen (Desktop, wenn offen)
     - [ ] Planer: Grat-Anteil für eigene Routen (pipeline/ridge.py-Regel im Browser, braucht Höhen quer zum Weg)
-  - [ ] README DE/EN/FR (sachlich, rechtlich vorsichtig) und Hinweis im Seitenfuss; DECISIONS nachführen
-        (Kartenbedienung Nr. 58 usw.)
+  - [x] README DE/EN/FR (sachlich, rechtlich vorsichtig) und Hinweis im Seitenfuss; DECISIONS nachführen
+        (Kartenbedienung Nr. 58 usw.) (Nr. 112)
+    - [ ] Im App-Fenster ansehen: Hinweis unten rechts ruhig genug? Wortlaut README/„Über diese App“ – Jan
+    - [ ] README-Zahlen (Tests, Version) bei Version 1.0 nachführen (Welle 4)
 - **Welle 3: Flüssig und ohne Kanten**
   - [ ] Augenhöhe flüssiger (Simulator ≈ 30 % > 33 ms), 3D-Schwenk Grindelwald, harte Wechsel zwischen
         Detailstufen überblenden, 3D unter Zoom 13; in WebKit messen; Speicher (RSS) nach einer Stunde
@@ -349,8 +351,8 @@ Satellitenbilder**, und zeigt alles taktisch Wichtige klar und ohne Überladung.
 - [x] Tests, Lint, Build komplett grün (457 Vitest, 184 pytest, cargo test/clippy); Tauri-App läuft – durchklicken Jan
 - [x] Screenshots für das README (`docs/screenshots/uebersicht.png`, `route.png`)
 - [x] Version 0.6.0 in package.json, tauri.conf.json, Cargo.toml/Cargo.lock
-- [ ] DECISIONS: Kartenbedienung (Nr. 58 aktualisieren), Zoom-Relief, Seitenleiste, Kachel-Speicher, Planer,
-      ÖV-Radius, Saison, Highlights, Vegetation
+- [x] DECISIONS: Kartenbedienung (Nr. 58 aktualisieren), Zoom-Relief, Seitenleiste, Kachel-Speicher, Planer,
+      ÖV-Radius, Saison, Highlights, Vegetation (Nachträge in Nr. 39, 51, 55, 58, 61, 66, 67, 70; Nr. 112)
 - [x] Push auf github.com/Agent4Forensic/wanderrouten-schweiz, Tag v0.6.0, Release-Bau für macOS, Windows,
       Linux beobachten (13.12.2026: CI grün, Release v0.6.0 veröffentlicht)
 - [ ] Nutzungsbedingungen FOSSGIS-Routing (Autoroute) vollständig lesen (Jan):

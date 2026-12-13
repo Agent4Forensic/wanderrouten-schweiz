@@ -5,9 +5,9 @@ echte Routenverläufe, Höhenprofil, Gehzeit, Hütten und Restaurants am Weg, Fi
 eigene Bewertungen und eine Liste „erledigt / will ich noch“. Alle Kennzahlen stammen aus nachvollziehbaren
 Quellen oder sind daraus berechnet. Jede Route zeigt ihre Quellen und ihren Prüfstatus.
 
-- Datenquellen und Lizenzen: [`DATA_SOURCES.md`](DATA_SOURCES.md)
-- Entscheidungen und Annahmen: [`DECISIONS.md`](DECISIONS.md)
-- Datenqualität je Route: [`pipeline/report.md`](pipeline/report.md)
+- Datenquellen und Lizenzen: [`DATA_SOURCES.md`](../DATA_SOURCES.md)
+- Entscheidungen und Annahmen: [`DECISIONS.md`](../DECISIONS.md)
+- Datenqualität je Route: [`pipeline/report.md`](../pipeline/report.md)
 
 Persönliche Daten (Bewertung, Merkliste, Erledigt, Notizen) bleiben auf dem Gerät: im Browser in `localStorage`,
 in der Desktop-App in der SQLite-Datei `user.db`. Sie lassen sich als JSON exportieren und importieren.
@@ -44,16 +44,16 @@ Geländemodell), Wetter, Fahrplan und Autoroute, immer zuerst aus dem lokalen Sp
 
 Installationsdateien liegen unter **Releases** des GitHub-Repositorys:
 
-| System | Datei | Hinweis |
-|---|---|---|
-| macOS 11+ (Apple Silicon und Intel) | `Wanderrouten Schweiz_<version>_universal.dmg` | App in „Programme“ ziehen |
-| Windows 10/11 (x64) | `…_x64-setup.exe` (NSIS) oder `…_x64_en-US.msi` | Die WebView2-Laufzeit wird bei Bedarf nachinstalliert |
+| System                              | Datei                                           | Hinweis                                               |
+| ----------------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| macOS 11+ (Apple Silicon und Intel) | `Wanderrouten Schweiz_<version>_universal.dmg`  | App in „Programme“ ziehen                             |
+| Windows 10/11 (x64)                 | `…_x64-setup.exe` (NSIS) oder `…_x64_en-US.msi` | Die WebView2-Laufzeit wird bei Bedarf nachinstalliert |
 
 Die Apps sind **nicht signiert**:
 
-- **macOS:** Beim ersten Start Rechtsklick auf die App → *Öffnen* → *Öffnen*. Oder *Systemeinstellungen →
-  Datenschutz & Sicherheit → Trotzdem öffnen*.
-- **Windows:** Bei der SmartScreen-Meldung *Weitere Informationen* → *Trotzdem ausführen*.
+- **macOS:** Beim ersten Start Rechtsklick auf die App → _Öffnen_ → _Öffnen_. Oder _Systemeinstellungen →
+  Datenschutz & Sicherheit → Trotzdem öffnen_.
+- **Windows:** Bei der SmartScreen-Meldung _Weitere Informationen_ → _Trotzdem ausführen_.
 
 Eine Internetverbindung ist für die Kartenkacheln nötig. Routendaten, Profile und POIs sind in der App enthalten.
 
@@ -73,12 +73,12 @@ npm run app:build   # Installer unter src-tauri/target/release/bundle/
 Der Workspace liegt im Projektordner (`Cargo.toml`), die Build-Ausgabe weiter in `src-tauri/target`
 (`.cargo/config.toml`). Plan und Stand: [`docs/PLAN-desktop-rust.md`](PLAN-desktop-rust.md), DECISIONS Nr. 69.
 
-| Teil | Inhalt |
-|---|---|
-| `crates/wr-store` | SQLite (rusqlite, WAL, Migrationen): `cache.db` (API-Antworten, `net_log`), `tiles.mbtiles`, `user.db` mit Sicherungen |
-| `crates/wr-net` | einziger Weg nach aussen: Cache-First, bedingte Anfragen, Drosselung je Server, Freigabeliste, Offline-Schalter |
-| `src-tauri` | Tauri-Befehle (`api_cached_json`, `user_boot`, `user_set`, `settings_set`, `user_export`, `user_import`, `tiles_stats`, `tiles_clear`, `tiles_set_cap`, `net_status`, `net_set_offline`) und Schema `wrtile://` für Kacheln |
-| `src/platform/` | Frontend-Weiche: in Tauri Rust-Befehle, im Browser IndexedDB / Cache Storage / localStorage wie bisher |
+| Teil              | Inhalt                                                                                                                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/wr-store` | SQLite (rusqlite, WAL, Migrationen): `cache.db` (API-Antworten, `net_log`), `tiles.mbtiles`, `user.db` mit Sicherungen                                                                                                      |
+| `crates/wr-net`   | einziger Weg nach aussen: Cache-First, bedingte Anfragen, Drosselung je Server, Freigabeliste, Offline-Schalter                                                                                                             |
+| `src-tauri`       | Tauri-Befehle (`api_cached_json`, `user_boot`, `user_set`, `settings_set`, `user_export`, `user_import`, `tiles_stats`, `tiles_clear`, `tiles_set_cap`, `net_status`, `net_set_offline`) und Schema `wrtile://` für Kacheln |
+| `src/platform/`   | Frontend-Weiche: in Tauri Rust-Befehle, im Browser IndexedDB / Cache Storage / localStorage wie bisher                                                                                                                      |
 
 ```bash
 cargo test -p wr-store -p wr-net      # Datenbank- und Netztests (Mock-Server, ohne Internet)

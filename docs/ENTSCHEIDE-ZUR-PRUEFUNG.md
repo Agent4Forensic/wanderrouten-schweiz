@@ -577,3 +577,20 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 231. **Routenansicht (Nr. 111):** **Gipfelkreuz**: Ohne OSM-Eintrag steht nichts (nicht „kein Kreuz“). Nur 222 Kreuze in OSM Schweiz erfasst.
 232. **Routenansicht (Nr. 111):** **Mini-Profil im Simulator** unter den Knöpfen (40 px). Alternative wäre das grosse Profil-Dock halb
   durchsichtig einzublenden – verworfen, verdeckt zu viel von der Augenhöhen-Sicht.
+233. **README und Hinweis (Nr. 112):** **Hinweis-Zeile auf der Karte:** unten rechts über den Quellenangaben, immer sichtbar (auch im Umschauen und im
+   Simulator). Alternative wäre ein Hinweis nur beim ersten Start (Toast) – bewusst nicht gewählt, weil er dann
+   später fehlt.
+234. **README und Hinweis (Nr. 112):** **Wortlaut Unabhängigkeit** nennt ausdrücklich swisstopo, SchweizMobil, Schweizer Wanderwege, SAC, SBB, SLF,
+   MeteoSchweiz, OpenStreetMap. Annahme: lieber zu viele als zu wenige Namen.
+235. **README und Hinweis (Nr. 112):** **Haftungsausschluss** ist keine Rechtsberatung; die Formulierungen folgen LICENSE.md Abschnitt 4 und ändern
+   die Lizenz nicht. Eine Prüfung durch eine Fachperson wäre vor einer breiten Veröffentlichung sinnvoll.
+236. **README und Hinweis (Nr. 112):** **Englisch/Französisch:** Die App bleibt deutsch; EN/FR-README sagen das und erklären die deutschen
+   Menünamen in Klammern. Französische Fachbegriffe: „Suisse Rando“ für Schweizer Wanderwege, „CAS“ für SAC,
+   „OFEV/IFN“, „OFT“, „MNT25“ – bitte bei Gelegenheit gegenlesen lassen.
+237. **README und Hinweis (Nr. 112):** **Releases:** v0.7.0 hat nur macOS-Pakete. Das README verspricht keine Pakete je System, sondern verweist auf
+   frühere Versionen oder Selbstbau. Bei 1.0 wieder alle Systeme bauen (ohne GitHub Actions nur lokal möglich,
+   Mac-Build nur auf einem Mac).
+238. **README und Hinweis (Nr. 112):** **Screenshots** zeigen den Stand vom 13.12. inkl. Hinweiszeile; Route jetzt Hardergrat. Welle 4 erneuert sie
+   ohnehin.
+239. **README und Hinweis (Nr. 112):** Rega/112 als Notfallnummern bewusst **nicht** ins README aufgenommen (wäre eine zusätzliche Tatsachenaussage);
+   könnte man ergänzen.

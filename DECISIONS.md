@@ -179,6 +179,10 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     Die App beschriftet beides überall mit „Schätzung“ oder „geschätzt“, auch im Quellenpanel mit Verweis auf
     die Regel. Sie prüft **automatisch gegen das heutige Datum** („jetzt Saison“ bzw. „Dez: ausserhalb“) und
     erinnert an die Schneelage vor Ort. Der Monats- und der Familienfilter wirken jetzt.
+    - **Nachtrag (Stand 13.12.2026, Nr. 112):** Der Saisonfilter ist ein Monatsraster (J–D, mehrere wählbar; eine
+      Route passt, wenn einer der gewählten Monate in ihrer geschätzten Saison liegt) mit „Jetzt“ (aktueller Monat
+      und die zwei folgenden, auch die Vorgabe beim ersten Start, `currentSeason`) und „Alle Monate“. Derselbe
+      Monat steuert die Jahreszeit der Landschaft (`landscapeMonth`, Nr. 84) und die Winter-Ebenen (Nr. 95).
 40. **„Will ich“ und „Gelaufen“ direkt auf jeder Routenkarte** (Wunsch Jan, 2026-12-12). „Gelaufen“ speichert
     das heutige Datum und entfernt „will ich“; das Datum lässt sich in der Detailansicht ändern. Alles liegt
     lokal (`localStorage`) und lässt sich über „Meine Daten“ als JSON exportieren.
@@ -266,6 +270,10 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Länge als Bereich (ab / bis) im Hauptbereich der Filter, nicht mehr unter „Weitere Filter“; Aufstieg
       ebenfalls dort.
     - Umkreis „Start ab“: freie Zahl 1–150 km plus Schieberegler (Marken 5–100 km), Luftlinie zum Routenstart.
+    - **Nachtrag „Mit Bus und Bahn in …“ (Stand 13.12.2026, Nr. 112):** Knöpfe 30 min, 1 h, 1½ h, 2 h, 3 h setzen
+      nur den Umkreis nach einer Faustregel (10 min Anlauf, danach ≈ 40 km/h Luftlinie inkl. Umsteigen;
+      `src/logic/transit.ts`) – kein Fahrplan, so beschriftet („Luftlinie zum Startpunkt der Route“). Die echte
+      Verbindung zeigt der Tagesplaner je Route (Nr. 63), die typische Reisezeit ab Zuhause Nr. 74.
 52. **Höhe als Filter und Sortierung** (Wunsch Jan, 2026-12-12).
     - „Höhe“ bedeutet hier der **höchste Punkt der Route** (m ü. M., aus dem Höhenprofil von swisstopo).
       Er bestimmt Aussicht, Saison und Anspruch am stärksten.
@@ -304,6 +312,10 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
     - Kennzahlen der Routenkarten in einem Feld; Detailansicht mit klarer Rangordnung;
     - Handy ohne seitliches Scrollen;
     - Barrierefreiheit (Lighthouse) weiter 100.
+    - **Nachtrag (Stand 13.12.2026, Nr. 112):** Ein Knopf am linken Kartenrand blendet die Seitenleiste aus und
+      ein (mehr Platz für die Karte; gespeichert in `wr.panel.v1`, `src/ui/paneltoggle.ts`). Wird eine Route
+      gewählt, kommt die Seitenleiste zurück, weil dort ihre Details stehen. Oben in der Leiste: „Eigene Route
+      planen“ (Nr. 93) und „Mein Zuhause“ (Nr. 74), danach „Start ab“ und die Filter.
 56. **Parkplätze an Start und Ziel** (Wunsch Jan, 2026-12-12).
     - Aus OSM: `amenity=parking` ohne private oder eingeschränkte Zufahrt (`access` ≠ private, no, customers,
       permit …), höchstens die zwei nächsten je Routenende innerhalb von 400 m.
@@ -323,6 +335,15 @@ Format: Datum · Entscheidung · Begründung. Offene Annahmen sind als **Annahme
 58. **Karte bewegen** (Wunsch Jan, 2026-12-12): Umschalter „Schieben / Drehen“ für die linke Maustaste,
     Shift + Ziehen macht das jeweils andere, Dreh- und Neige-Knöpfe unter dem Kompass (gedrückt halten =
     weiterdrehen). Der Zoom-Rahmen per Shift + Ziehen fällt dafür weg.
+    - **Nachtrag (Stand 13.12.2026, Nr. 112) – ersetzt den Umschalter:** „Schieben / Drehen“ und die Dreh- und
+      Neige-Knöpfe gibt es nicht mehr. Heute gilt der MapLibre-Standard: linke Maustaste schiebt, rechte Maustaste
+      oder Ctrl + Ziehen dreht und neigt (Hinweis beim ersten Einschalten von 3D); Mausrad (ruhigere Rate 1/300),
+      Doppelklick, Tasten +/− und Pfeile zoomen bzw. schieben. Rechts oben Kompass (Nr. 53), „Ganze Schweiz zeigen“
+      und die Figur für den Wandersimulator (Nr. 107), unten links der Massstab, unten rechts der Hinweis „ohne
+      Gewähr“ über den Quellenangaben (Nr. 112). Zoom 6,3–18,5. Die steilste Neigung folgt dem Zoom (50° unter
+      Zoom 7,5, bis 85° ab Zoom 9, `maxPitchFor`), damit weit draussen weder Horizont noch Blattrand erscheinen.
+      Relief massstabsgetreu, Überhöhung fest 1 (Nr. 89; ersetzt die zoomabhängigen Werte aus Nr. 47, 49 und 84);
+      Detailstufen beim Zoomen Nr. 96. Code: `src/map/createMap.ts`.
 59. **Gezeichnete Karte statt Luftbild als Standard** (Wunsch Jan, 2026-12-12).
     - „Karte“ = swisstopo Basiskarte leicht mit Relief, wirkt wie gezeichnet; Luftbild bleibt als dritte Wahl.
     - Ausland grau überdeckt (weniger Detail), Schweizer Grenze aus swissBOUNDARIES3D (vereinfacht 40 m,
@@ -359,6 +380,10 @@ Die Abstände sind Schätzungen aus Randpunkten (Fehler ≤ halbe Abtastweite). 
 und Gletschernamen stehen zusätzlich im Detailtext „Highlights“. Quelle je Route:
 `detail.sources[field=scenery]`. Die Auswahl der Top-1000 (Score) bleibt unverändert; `scenery`
 fliesst nicht in den Score ein.
+
+**Nachtrag (Stand 13.12.2026, Nr. 112):** Filter „Highlights“ mit fünf Knöpfen (Panorama, See, Gletschersicht,
+Wasserfall, Gipfel); mehrere gewählt heisst, die Route muss **alle** haben (`src/logic/filter.ts`). Die
+Bezeichnungen und Erklärungen stehen in `SCENERY_LABEL`/`SCENERY_HINT` (`src/types.ts`).
 
 62. **Anzeige-Geometrie: jedes Wegstück nur einmal gezeichnet**
 
@@ -582,6 +607,11 @@ Ergebnis im Auszug vom 2026-12-12: 49 von 998 Tracks bereinigt (Punkte dieser Tr
     - **Tests:** pytest `test_trailgraph.py` (Knoten, Brücken, T-Teilung, Ketten, Gehzeit, Vereinfachung, Kacheln,
       Grösse); Vitest `ownroute.test.ts` (Kachelformat, Snapping, A*, nicht verbunden → keine Linie, hin und
       zurück einmal gezeichnet, Wege-Auswahl mit Vielfalt und Wertung, Suche, echte Daten First–Faulhorn).
+    - **Nachtrag Planer (Stand 13.12.2026, Nr. 112):** weiterentwickelt in Nr. 73 (Desktop), Nr. 82 (Vorlieben
+      Wegart/Belag/Steigung), Nr. 93 (eine Punkteliste, Abschnitte zu Fuss oder mit Bahn, ganzer Tag), Nr. 100
+      (beste Variante nach Gehzeit, Steilheit, Bahn und Anbindung), Nr. 101 und 108 (nicht signalisierte Wege mit
+      Warnung „nicht signalisiert“) und Nr. 111 (Weg- und Steigungsband, Pausen). Die Einschränkung „nur auf dem
+      signalisierten Wegnetz“ im Titel gilt seit Nr. 101 nicht mehr streng.
 
 71. **Clevere Anreise bei Streckenwanderungen** (Wunsch Jan, 2026-12-12). Der Tagesplaner bietet bei
     Streckenwanderungen „Richtung“ und – mit dem Auto – „Auto parken: am Start / am Ziel, mit ÖV zum Start“, mit
@@ -2585,6 +2615,63 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
       `logic/travel.ts`, `ui/trip.ts`, `ownroute/{graph,worker,protocol,day,dayui,plan,ui}.ts`, `ui/hikelog.ts`,
       `ui/simulator.ts` (10 Zeilen), `map/peakcross.ts` (Infofenster, 10 Zeilen), `pipeline/targets.py`.
 
+112. **README in drei Sprachen, Hinweis „ohne Gewähr“ im Seitenfuss, DECISIONS nachgeführt** (TODO „Weg zum
+     Abschluss“, Welle 2: „README DE/EN/FR (sachlich, rechtlich vorsichtig) und Hinweis im Seitenfuss; DECISIONS
+     nachführen“).
+    - **README neu gefasst:** `README.md` (Deutsch, Schweizer „ss“), `README.en.md`, `README.fr.md`, oben
+      gegenseitig verlinkt. Gleicher Aufbau: was die App ist, Funktionen (Karte, Routen finden, Route und Tag
+      planen, eigene Route, Simulator/Gipfelkreuz/Gipfelbuch, lokal und offline), Installation (Releases mit Tabelle
+      Installieren/Entfernen, selbst bauen, Web-Version lokal), Datenschutz, Datenquellen mit Namensnennung als
+      Tabelle, Unabhängigkeit, Haftungsausschluss, Stand, Entwicklung, Lizenz. EN und FR sagen, dass die App deutsch
+      ist und bei Abweichungen die deutsche Fassung und LICENSE.md gelten.
+    - **Rechtlich vorsichtig:** keine Zusicherungen (Wörter „sicher“, „genau“, „offiziell“, „garantiert“ nicht
+      verwendet; das alte README sprach von „offiziellen und offenen Daten“ und „echten“ Verbindungen). Kasten
+      „Planungshilfe ohne Gewähr“ gleich unter dem ersten Bild, ausführlicher Abschnitt „Haftungsausschluss“:
+      berechnet/geschätzt (Gehzeit, Auf-/Abstieg, Schwierigkeit, Saison, Familie, Grat, Untergrund, Pausen,
+      Reisezeiten, 3D), Fremddaten (Wege, Hütten, Bahnen, Fahrplan, Öffnungszeiten, Wetter, Lawinenbulletin,
+      Fotos), vor Ort gelten Signalisation, Behörden, Wildruhezonen-Regeln und die Originalquellen (SLF,
+      MeteoSchweiz, Transportunternehmen); eigene Gefahr, Haftung soweit zulässig ausgeschlossen mit Verweis auf
+      LICENSE.md Abschnitt 4. **Unabhängigkeit:** „nicht verbunden mit swisstopo, SchweizMobil, Schweizer
+      Wanderwege, dem SAC, der SBB, dem SLF, MeteoSchweiz, OpenStreetMap …; weder geprüft noch empfohlen; Namen nur
+      als Quellenangabe“. Keine fremden Logos (nur das eigene Logo), keine E-Mail-Adressen, LICENSE.md unverändert;
+      der Lizenzabschnitt fasst nur zusammen und verweist auf LICENSE.md als allein massgebend.
+    - **Namensnennung:** Tabelle mit swisstopo (OGD), swisstopo/SAC (Skitouren, Opendata BY), OpenStreetMap
+      (ODbL, abgeleitete Daten in `data/`), Mapzen Terrain Tiles, LFI (BAFU/WSL), Kantone/BAFU (Wildruhezonen),
+      opentransportdata.swiss, BAV, transport.opendata.ch, Open-Meteo (MeteoSchweiz-Modelle, CC BY 4.0), SLF
+      (CC BY 4.0), OSRM/FOSSGIS, Wikimedia Commons/Wikidata; Wanderzeit-Formel mit Herkunft der Koeffizienten.
+      Vollständige Liste weiter in DATA_SOURCES.md.
+    - **Zahlen aus dem Stand vom 13.12.2026:** 998 Routen mit Verlauf (`routes.json` 1'000 Einträge, 2 ohne Track),
+      3'452 Ski-/Schneeschuhrouten (`ski-tours.json`), Vitest 744 Tests (62 Dateien, inkl. der Tests des
+      parallelen Helfers), pytest 283 Tests (gesammelt). Version 0.7.0.
+    - **Releases:** v0.7.0 enthält nur macOS-Pakete, v0.6.0 alle Systeme. Das README sagt deshalb ohne
+      Versionsnummer: „Nicht jede Version enthält Pakete für alle Systeme; fehlt eines, liegt es bei einer früheren
+      Version, oder die App lässt sich selbst bauen.“
+    - **Hinweis im Seitenfuss der Karte (Web und Desktop, gleicher Code):** kleine Zeile unten rechts direkt über
+      den Quellenangaben, gleicher ruhiger Stil: „Planungshilfe ohne Gewähr – vor Ort gelten Signalisation und
+      Behördenangaben. Hinweise“. „Hinweise“ öffnet „Über diese App“ und springt zum Abschnitt „Ohne Gewähr –
+      Nutzung auf eigene Gefahr“ (`openAbout(from, "ab-risk")`). Unter 640 px Breite nur „Ohne Gewähr · Hinweise“.
+      Die Quellenangaben der Karte bleiben unverändert sichtbar (eigenes MapLibre-Control, unten rechts über der
+      Attribution). Bleibt auch im Umschauen/Simulator sichtbar (wie die Attribution).
+    - **„Über diese App“ erweitert** (keine neue Seite): Absatz Unabhängigkeit unter „Privates Projekt“;
+      „Ohne Gewähr“ ausführlicher (gleiche drei Punkte wie im README); neuer Abschnitt „Datenschutz“; „Daten“ um
+      Mapzen Terrain Tiles, LFI, opentransportdata.swiss, BAV, SLF, OSRM/FOSSGIS, Wildruhezonen, Wikimedia Commons
+      ergänzt (Open-Meteo mit dem verlangten Wortlaut „Weather data by Open-Meteo.com“).
+    - **Code:** `src/ui/about.ts` (`DISCLAIMER_SHORT`, `INDEPENDENT`, `aboutHtml()`, `footerNoteHtml()`,
+      `footerNote()`, `openAbout(from, section?)`), `src/map/createMap.ts` (Control unten rechts),
+      `src/styles/about.css` (`.ab-foot`). Tests `tests/about.test.ts` (+5: Wortlaut und Link des Hinweises,
+      Sprungziel `ab-risk`, Unabhängigkeit, Datenschutz und Namensnennungen, keine Zusicherungswörter).
+    - **DECISIONS nachgeführt** (Nachträge in den bestehenden Nummern, nichts umnummeriert): Nr. 39 (Saisonfilter
+      als Monatsraster, „Jetzt“/„Alle Monate“, Kopplung an Landschaft und Winter), Nr. 51 („Mit Bus und Bahn in …“
+      als Faustregel-Umkreis), Nr. 55 (Seitenleiste ausblenden), Nr. 58 (Kartenbedienung heute, Neigung nach Zoom,
+      Zoom-Relief fest 1), Nr. 61 (Highlights-Filter, alle gewählten müssen zutreffen), Nr. 66 (Kachel-Speicher
+      Browser/Desktop mit Verweisen), Nr. 67 (Vegetation: Stand mit Verweisen auf 84/90/94/97), Nr. 70 (Planer:
+      Verweise auf 73/82/93/100/101/108/111).
+    - **Screenshots erneuert:** `docs/screenshots/uebersicht.png` (Berner Oberland 3D, gleiche Kamera wie bisher)
+      und `docs/screenshots/route.png` (jetzt Hardergrat statt Schynige Platte–First), Chromium mit GPU, 1440 × 900;
+      beide zeigen den neuen Hinweis.
+    - **Nebenbei:** `docs/ENTWICKLUNG.md` – kaputte relative Links (`DATA_SOURCES.md`, `DECISIONS.md`,
+      `pipeline/report.md` aus `docs/` heraus) auf `../…` korrigiert und mit Prettier formatiert (nur Tabelle).
+
 67. **Flüssiges Nachladen und Vegetation** (Wunsch Jan, 2026-12-12).
     - Die zoomabhängige Relief-Überhöhung rief bei jedem Zoomschritt `setTerrain` auf; MapLibre baut dabei Gelände
       und alle gerenderten Kacheltexturen neu – das sichtbare Nachladen. Jetzt wird nur der Wert am laufenden
@@ -2596,6 +2683,10 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
       Besuch kommt die sichtbare Ansicht vollständig lokal, externe Anfragen nur noch fürs restliche Hintergrund-Laden.
     - Vegetation als 2D-Textur (Baumkronen auf Waldflächen) ausprobiert und wieder entfernt (Jan: wirkt beim Zoomen
       unruhig, nicht fotorealistisch). Keine gezeichnete Vegetation; echte 3D-Bäume nur mit 3D-Daten (offen, TODO).
+    - **Nachtrag Vegetation (Stand 13.12.2026, Nr. 112):** inzwischen gebaut als Option „Bäume in 3D (ab Zoom
+      14)“, Standard aus (Nr. 84): Bäume aus Landesforstinventar und Luftbild (Nr. 90), Vegetationspaket aller
+      Routen als Release-Datei ausserhalb von Repo und App (Nr. 94; im Browser nur das Beispiel Grindelwald in
+      `data/veg`), Laubbäume, Winterbild und keine Bäume in Wasser und Gebäuden (Nr. 97).
 
 66. **Externe Dienste nur über die lokale Datenbank, Cache-First** (Wunsch Jan, 2026-12-12). Alle Abfragen an
     Wetter (Open-Meteo), Fahrplan und Haltestellensuche (transport.opendata.ch), Autoroute (OSRM/FOSSGIS) und die
@@ -2607,6 +2698,10 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
     suche nach Position auf ~100 m gerundet, damit Nachbarpositionen eine Antwort teilen. Kartenkacheln folgen dem
     gleichen Prinzip im Kachel-Speicher (Cache Storage „wr-tiles-v1“). Geprüft: zweiter Besuch derselben Route ohne
     eine einzige externe Anfrage.
+    - **Nachtrag Kachel-Speicher (Stand 13.12.2026, Nr. 112):** Browser: Cache Storage `wr-tiles-v1`
+      (`src/map/tilecache.ts`). Desktop: `tiles.mbtiles` über das Schema `wrtile://` und `crates/wr-net`, mit
+      einstellbarer Obergrenze 1–32 GB, Offline-Karte Schweiz und Offline-Modus (Nr. 69, 83). Vorladen Nr. 67, 83,
+      91 und 94; die Detailstufen beim Zoomen Nr. 96.
 
 63. **Tagesplaner statt nur Wetter und ÖV** (Wunsch Jan, 2026-12-12). „Tag planen: Wetter, Anreise, Zeitplan“
     zeigt für den gewählten Wettertag den ganzen Tag: losfahren → am Start → wandern mit Pausen → Ziel → zurück.
