@@ -22,6 +22,10 @@ pub struct AppState {
     pub pack: Arc<Pack>,
     /// vegetation pack of the 3D trees (`veg.mbtiles`, DECISIONS Nr. 94)
     pub veg: Arc<crate::veg::VegState>,
+    /// baked relief shading (`shade.mbtiles`, DECISIONS Nr. 115)
+    pub shade: Arc<crate::tilefile::TileFile>,
+    /// own static data as vector tiles (`overlay.mbtiles`, docs/fluessig-C.md)
+    pub overlay: Arc<crate::tilefile::TileFile>,
     pub backup_dir: PathBuf,
     /// day of the last backup check (YYYY-MM-DD)
     pub backup_day: Mutex<String>,
@@ -60,6 +64,8 @@ impl AppState {
             user,
             pack,
             veg: Arc::new(crate::veg::VegState::open(dir)),
+            shade: Arc::new(crate::shade::open(dir)),
+            overlay: Arc::new(crate::overlay::open(dir)),
             backup_dir: dir.join("backups"),
             backup_day: Mutex::new(String::new()),
         };

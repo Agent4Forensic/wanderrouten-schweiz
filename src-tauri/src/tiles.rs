@@ -64,6 +64,22 @@ pub async fn handle(app: &AppHandle, req: Request<Vec<u8>>) -> Response<Vec<u8>>
             b"Adresse fehlt".to_vec(),
         );
     };
+    // baked relief shading: only from the local file
+    if let Some((status, ct, body)) = crate::shade::serve(&state, &url) {
+        return reply(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::NOT_FOUND),
+            ct,
+            body,
+        );
+    }
+    // own static data as vector tiles: only from the local file
+    if let Some((status, ct, body)) = crate::overlay::serve(&state, &url) {
+        return reply(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::NOT_FOUND),
+            ct,
+            body,
+        );
+    }
     // vegetation blocks of the 3D trees: only from the local pack, never from the network
     if let Some((status, ct, body)) = crate::veg::serve(&state, &url) {
         return reply(

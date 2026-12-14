@@ -6,8 +6,11 @@
 //! - map tiles via the `wrtile://` scheme, JSON answers and user data via commands
 
 mod commands;
+mod overlay;
 mod pack;
+mod shade;
 mod state;
+mod tilefile;
 mod tiles;
 mod veg;
 
@@ -91,6 +94,8 @@ pub fn run() {
             pack::pack_status,
             pack::pack_map_busy,
             pack::data_status,
+            overlay::overlay_status,
+            shade::shade_status,
             veg::veg_status,
             veg::veg_download,
             veg::veg_cancel,

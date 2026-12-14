@@ -2894,3 +2894,44 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
 - **Integration (2026-12-12):** Die Profildistanz wird jetzt entlang des Originaltracks gemessen. Die API-Distanz
   und die Sehnen der 10-m-Stützpunkte waren 2–3 % kürzer als `distance_km`. Gehzeiten steigen dadurch um
   ca. 1–2 %.
+
+115. **Relief vorgebacken statt im Webview gerechnet** (Frage Jan, 2026-12-14: „Warum ruckelt es, Layer laden nach und
+    nach? … orientiere dich an der Gaming-Industrie“; Plan und Stand: `docs/PLAN-fluessig.md`)
+    - **Befund:** Nichts war verknüpft oder vorgebacken. `tiles.mbtiles` ist ein Zwischenspeicher fremder Kacheln.
+      Die Hangschattierung rechnete MapLibre bei jedem Start aus 30-m-Terrarium-Höhen auf dem Hauptthread des
+      Webviews (Ruckeln, Nr. 105).
+    - **Umsetzung (Paket B):** `pipeline/shade_tiles.py` rechnet die Schattierung aus swissALTI3D (2 m), mehrere Lichter
+      aus Nordwest, dazu Krümmung (Grate hell, Rinnen dunkel) und Steilheit (Wände), als RGBA-Kacheln mit 512 px
+      (Zoom 15 = 1,6 m/Pixel), verlustfreies WebP mit 24 Alphastufen (kein Banding, ⅓ der Grösse von verlustbehaftet).
+      Stufen 12–15 je Block (Zoom-12-Kachel) aus den Höhen mit Rand, Stufen 5–11 aus den gespeicherten Höhen je Block.
+      Rust (`src-tauri/src/shade.rs`) liefert aus `shade.mbtiles` über `wrtile://…/shade/z/x/y.webp`; `src/map/shade.ts`
+      ersetzt dann den `hillshade`-Layer durch einen Rasterlayer. Ohne Datei bleibt alles wie vorher.
+    - **Höhenlinien, Fels, Geröll, Wege** bleiben die swisstopo-Vektorebenen (nicht nachgebaut, Wunsch Jan: deutlich).
+    - **Preis:** Das Licht ist fest (Nordwest). Der Sonnenstand nach Monat im realistischen 3D-Modus wirkt nicht mehr auf die
+      Schattierung. Grösse etwa 4–5 GB, davon 80 % Zoom 15.
+    - **Server geschont (Wunsch Jan):** höchstens 2 Anfragen/s über alle Fäden, STAC 1/s, Rückzug bei 429/5xx,
+      Abbruch nach 6 Fehlern; Blöcke ausserhalb der Schweiz werden vorher lokal aussortiert (1097 statt 1890).
+    - **Nicht gemessen:** der Einfluss auf das Ruckeln (erst mit fertiger Datei in der App).
+
+116. **Atomarer Ansichtswechsel** (Paket E, `docs/PLAN-fluessig.md`; Ursache: Ebenen erschienen nacheinander, weil jede Quelle
+    einzeln lädt)
+    - Programmatische Sprünge (`flyTo`, `easeTo`, `jumpTo`, `fitBounds`; Ziel mehr als 1,2 Bildschirmbreiten entfernt oder
+      Zoomsprung über 2,5 Stufen; Suche, Routenwahl, Home) laufen als Schnitt: Ein Standbild der alten Ansicht liegt über der
+      Karte, die Kamera springt ohne Flug, das Bild geht erst weg, wenn `areTilesLoaded()` und alle Quellen (auch GeoJSON)
+      fertig sind (frühestens 120 ms und 2 Bilder, spätestens 1,5 s), dann 250 ms Überblenden.
+    - Schwenken, Zoomen, Drehen von Hand und kleine Bewegungen bleiben unberührt. Bei jedem Fehler läuft der Aufruf wie vorher.
+      Aus: `localStorage wr.atomic = "0"`. Log: `Messung: Ansichtswechsel nach N ms (loaded|timeout)`.
+    - Code: `src/logic/atomic.ts`, `src/map/atomic.ts`, `tests/atomic.test.ts` (10 Tests). Einzelheiten `docs/fluessig-E.md`.
+    - **Preis:** gedeckte Sprünge fliegen nicht mehr. Nicht in der App gesehen.
+
+117. **Eigene Daten als vorgebauter Vektorsatz, Rust-Auslieferung für mehrere Dateien** (Paket C und D)
+    - `pipeline/overlay_tiles.py` baut `data/world/overlay.mbtiles` (MVT, Zoom 0–14, 26 MB, 23'138 Kacheln, reines Python mit
+      shapely und mapbox-vector-tile, ≈ 30 s): Routen, Lifts, Hütten, Haltestellen, Pisten, Skigebiete, Skitouren, Gipfelwege.
+      Linien werden je Zoom nur vereinfacht, nie entfernt. Höhenlinien, Fels, Geröll bleiben swisstopo.
+    - Dynamisches (gewählte Route, Hover, eigene Route, Wetter, Rundblick, Hüttentageszustand) bleibt GeoJSON.
+    - Rust: `src-tauri/src/tilefile.rs` (eine Datei lesen, gemeinsam für `shade.mbtiles` und `overlay.mbtiles`), `overlay.rs`
+      (`overlay/z/x/y.pbf`, gzip wird in Rust entpackt, leere Kachel = 404), Befehle `shade_status`, `overlay_status`.
+    - Client: `src/map/overlay.ts` nutzt den Satz nur, wenn die Datei da ist. **Umgestellt sind bisher nur Pisten, Skigebiete und
+      Skitouren** (`ski.ts`, mit GeoJSON-Rückfall). Hütten, Haltestellen, Lifts, Gipfelwege und Routen-Übersicht folgen nach
+      Sichtprüfung (Weg je Quelle in `docs/fluessig-C.md`).
+    - **Nicht gemessen:** Wirkung auf das Ruckeln; nicht in der App gesehen.

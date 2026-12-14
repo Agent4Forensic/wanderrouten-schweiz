@@ -52,3 +52,5 @@ pipeline/cache/alti/
 pipeline/cache/aerialpaths/
 # lifts check: swissTLM3D aerial lifts and BAV stops (pipeline/lifts_ref.py, DECISIONS Nr. 106)
 pipeline/cache/lifts/
+pipeline/cache/alti-world/
+data/world/

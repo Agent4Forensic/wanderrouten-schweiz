@@ -86,6 +86,29 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
   `routes.sqlite` (Phase 5), Gipfelbuch-Export als Bild, gelaufene Routen ins Gipfelbuch.
   Die Einzelpunkte stehen weiter unten; sie werden erst nach 1.0 wieder aufgenommen.
 
+## Karte „wie ein Spiel“: gebacken, gebündelt, ohne Nachladen (Plan Jan, 2026-12-14)
+
+Ursache des Ruckelns (DECISIONS Nr. 105): Im WebKit-Webview übernimmt der Hauptthread jede Kachel (Dekodieren,
+Hochladen, Schattieren). Chromium mit derselben GPU läuft flüssig. Wirkt es nicht, kommt Paket H.
+
+- [x] **A Werkzeug** (rasterio, shapely im venv); [ ] Ruckel-Log je Quelle (Paket G)
+- [ ] **B Relief vorbacken** (≈ 220k): `pipeline/shade_tiles.py` → `shade.mbtiles` (swissALTI3D 2 m, Zoom 12–15, danach
+      `--coarse 5` für 5–11); Rust `shade.rs`, `src/map/shade.ts`. Vollauf läuft; Prüfung in der App offen
+- [~] **C Eigene Daten zu einem Kachelsatz** (Pipeline und Ski erledigt, Rest nach Sichtprüfung; Nr. 117) (≈ 250k): Wege, Hütten, Bahnen, Haltestellen, Ski, Routen in `overlay`
+      (tippecanoe), GeoJSON-Quellen ersetzen; Wege, Höhenlinien, Fels und Geröll bleiben deutlich
+- [~] **D Rust-Auslieferung** (Rust erledigt; Download, Prüfsumme, Version offen) (≈ 70k): Download, Prüfsumme, Version, Tests
+- [x] **E Atomarer Wechsel** (Nr. 116; Sichtprüfung offen) (≈ 80k): alte Ansicht bleibt, bis alle Quellen der neuen fertig sind, dann überblenden
+- [ ] **F Horizont-Culling, LOD** (≈ 90k): ferne Kacheln gröber, verdeckte weglassen, Bäume/Labels ausdünnen
+- [ ] **G Messung, Doku** (≈ 60k): Vorher/Nachher mit dem Ruckel-Log
+- [ ] **H Engine oder Chromium** (≈ 300–500k, nur wenn A–G nicht reichen): zwei Wege, vorher Messung und Entscheid
+  - H1 Webview wechseln: Chromium (CEF oder Electron) statt WebKitGTK/WKWebView. Gemessen ≤ 1 % Bilder > 33 ms.
+    Aufwand: Rust-Kern (`wr-net`, `wr-store`) bleibt, Tauri-Befehle werden Brücke; Paketgrösse +100–150 MB
+  - H2 Eigene Karte in Rust (wgpu): Höhenfeld mit Detailstufen (Clipmaps), vorgebackene Texturen, Vektor-Overlay.
+    Der Weg der Spiele. Praktisch eine neue Karte, Wochen statt Stunden
+- [x] Regel: Externe Server nie überlasten (Jan, 2026-12-14): Pipeline-Downloads höchstens 2 Anfragen/s über alle
+      Fäden, STAC 1/s, bei 429/5xx warten und bremsen, nach 6 Fehlern in Folge abbrechen (`Polite` in
+      `shade_tiles.py`)
+
 ## Als Nächstes
 
 - [x] **Filter „Gratwanderung“** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 99): Gratanteil je Route aus dem

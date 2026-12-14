@@ -7,3 +7,7 @@ ruff>=0.6
 osmium>=4.0
 numpy>=2.0  # way engine pilot (aerialpaths.py, DECISIONS Nr. 108)
 scipy>=1.13  # way engine pilot: Gauss filters, labels, distance transform
+rasterio>=1.4  # baked relief shading (shade_tiles.py, DECISIONS Nr. 115): swissALTI3D GeoTIFF, warp
+shapely>=2.0  # own data as vector tiles (overlay_tiles.py, Nr. 117)
+mapbox-vector-tile>=2.0  # same: MVT encoding
+pillow>=10  # WebP tiles of the baked relief

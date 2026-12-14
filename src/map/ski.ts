@@ -38,6 +38,7 @@ import {
 } from "../logic/ski";
 import { TRAIL_LAYERS } from "./tactical";
 import { liftHitAt, setSkiLiftsVisible } from "./lifts";
+import { useOverlay, viaOverlay } from "./overlay";
 import "../styles/ski.css";
 
 export type WinterKey = "pistes" | "skitours" | "wildlife";
@@ -356,24 +357,29 @@ export function attachSki(
       }
       p = Promise.resolve();
     } else if (k === "pistes") {
-      p = getJson("ski-pistes.json").then((d) => {
+      p = Promise.all([getJson("ski-pistes.json"), useOverlay(map)]).then(([d, baked]) => {
         if (!isSkiPistesData(d) || mapRef !== map) return;
         for (const r of d.pistes) pisteById.set(r.id, r);
         for (const a of d.areas) areaById.set(a.id, a);
-        map.addSource("ski-areas", { type: "geojson", data: d.areaGeo, attribution: OSM_ATTR });
-        map.addSource("ski-pistes", { type: "geojson", data: d.geo, attribution: OSM_ATTR });
-        map.addSource("ski-pistes-named", { type: "geojson", data: namedPistes(d, pisteById) });
-        for (const l of pisteLayers()) map.addLayer(l, areaBefore(map));
-        for (const l of pisteLineLayers()) map.addLayer(l, lineBefore(map));
+        // pre-built tiles (overlay.mbtiles) if the app has them, else GeoJSON cut at run time
+        if (!baked) {
+          map.addSource("ski-areas", { type: "geojson", data: d.areaGeo, attribution: OSM_ATTR });
+          map.addSource("ski-pistes", { type: "geojson", data: d.geo, attribution: OSM_ATTR });
+          map.addSource("ski-pistes-named", { type: "geojson", data: namedPistes(d, pisteById) });
+        }
+        const w = baked ? viaOverlay : <T extends object>(l: T) => l;
+        for (const l of pisteLayers()) map.addLayer(w(l), areaBefore(map));
+        for (const l of pisteLineLayers()) map.addLayer(w(l), lineBefore(map));
       });
     } else {
-      p = getJson("ski-tours.json").then((d) => {
+      p = Promise.all([getJson("ski-tours.json"), useOverlay(map)]).then(([d, baked]) => {
         if (!isSkiToursData(d) || mapRef !== map) return;
         tours = d;
-        map.addSource("ski-tours", { type: "geojson", data: d.geo, attribution: TOUR_ATTR });
+        if (!baked)
+          map.addSource("ski-tours", { type: "geojson", data: d.geo, attribution: TOUR_ATTR });
         // below the pistes, so a piste on a touring approach stays readable
         const before = map.getLayer("ski-piste-casing") ? "ski-piste-casing" : lineBefore(map);
-        for (const l of tourLayers()) map.addLayer(l, before);
+        for (const l of tourLayers()) map.addLayer(baked ? viaOverlay(l) : l, before);
       });
     }
     loading[k] = p

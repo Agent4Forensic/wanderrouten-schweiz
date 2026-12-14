@@ -637,3 +637,10 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 254. **Flüssig (Nr. 113):** „ResizeObserver loop completed with undelivered notifications“ erscheint auch in WebKit/Playwright. Die Warnung
   des Browsers ist harmlos (nichts geht verloren, die Beobachtung folgt im nächsten Bild). Die Quelle ist nicht
   eindeutig zugeordnet. Kandidat: `calmResize` setzt in ihrem Rückruf die Canvas-Grösse per CSS. Nicht geändert.
+255. **Relief gebacken (Nr. 115):** Schattierung aus swissALTI3D 2 m, fest aus Nordwest. In der App bei Eiger, Matterhorn, Säntis ansehen: Grate, Rinnen, Wände gut lesbar? Keine Blockkanten, kein Banding? Der Sonnenstand nach Monat im realistischen 3D-Modus wirkt nicht mehr auf die Schattierung. Akzeptabel?
+256. **Relief gebacken (Nr. 115):** Zoom 15 (512 px, 1,6 m/Pixel) macht 80 % der Dateigrösse (gesamt ≈ 4–5 GB). Standard-Paket bis Zoom 14 (≈ 1 GB) und Zoom 15 als Zusatz?
+257. **Relief gebacken (Nr. 115):** Unter Zoom 12 und ausserhalb fertiger Blöcke gilt weiter die Schattierung zur Laufzeit. Nach dem Vollauf gibt es Stufen 5–11 überall (`--coarse 5`).
+258. **Atomarer Wechsel (Nr. 116):** Gedeckte Sprünge fliegen nicht mehr (Schnitt plus Überblenden). Flug erhalten und nur am Ende decken? Schwellen 1,2 Bildschirme / 2,5 Zoomstufen, Obergrenze 1,5 s passend? HTML-Marker springen sofort.
+259. **Eigene Daten als Kachelsatz (Nr. 117):** Pisten, Skigebiete und Skitouren kommen aus dem Kachelsatz (Farben, Linienenden an Kachelrändern, Hervorhebung, Klick, Namen der Pisten gleich wie vorher?). Hütten, Haltestellen, Lifts, Gipfelwege, Routen-Übersicht noch GeoJSON.
+260. **Eigene Daten als Kachelsatz (Nr. 117):** Der Satz enthält Daten vom Bauzeitpunkt. Nach Änderungen an `data/*.json` neu bauen (30 s); in `pipeline/build.py` aufnehmen?
+261. **Server geschont:** swisstopo-Downloads mit 2 Anfragen/s (STAC 1/s). Eine veröffentlichte Grenze habe ich nicht gefunden (Fair Use). Bei Bedarf auf 1/s senken oder info@geo.admin.ch fragen.

@@ -5,6 +5,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
 type MlMap = maplibregl.Map;
 import { createStyle, SWISS_BOUNDS } from "./basemap";
+import { useBakedShade } from "./shade";
 import { addPlanLayers, styleOverlays } from "./overlays";
 import { addTacticalImages } from "./tactical";
 import { SHEET } from "./mask";
@@ -13,6 +14,7 @@ import { calmResize } from "./resize";
 import { preferDetail } from "./detail";
 import { startSphere, TERRAIN_LOD } from "./sphere";
 import { solidReliefQueries } from "./occlusion";
+import { installAtomic } from "./atomic";
 import { footerNote } from "../ui/about";
 
 export const prefersReducedMotion = (): boolean =>
@@ -131,6 +133,13 @@ export function createMap(container: HTMLElement): MlMap {
     trackResize: false,
   });
   calmResize(map, container);
+  // jumps of the view (search, route, home, fitBounds) appear as a whole: still image of the old view
+  // until the new one is loaded (Paket E, docs/fluessig-E.md); off with localStorage wr.atomic = "0"
+  try {
+    installAtomic(map);
+  } catch {
+    /* the map behaves as before */
+  }
   // 3D: clicks and hover do not reach symbols hidden behind a mountain (DECISIONS Nr. 105)
   solidReliefQueries(map);
   // fills and lines of the swisstopo map from finer tiles than the map zoom (DECISIONS Nr. 96):
@@ -149,6 +158,8 @@ export function createMap(container: HTMLElement): MlMap {
     });
   });
   map.once("load", () => {
+    // ready-made relief shading from the local file instead of computing it (DECISIONS Nr. 115)
+    void useBakedShade(map);
     startPrefetch(map);
     // 3D: allow more zoom levels side by side, so distant mountains keep their detail
     map.setSourceTileLodParams(...TERRAIN_LOD, "terrain");
