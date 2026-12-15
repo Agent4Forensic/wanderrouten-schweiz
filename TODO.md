@@ -83,6 +83,9 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
 
 ## Karte „wie ein Spiel“: gebacken, gebündelt, ohne Nachladen (Plan Jan, 2026-12-14)
 
+Nächster Termin: Wochenende 19./20.12. (Jan): Prüfliste Punkt 10 messen, danach Rest von C, D (Hosting-Entscheid
+Nr. 264), F und je nach Messung H.
+
 Ursache des Ruckelns (DECISIONS Nr. 105): Im WebKit-Webview übernimmt der Hauptthread jede Kachel (Dekodieren,
 Hochladen, Schattieren). Chromium mit derselben GPU läuft flüssig. Wirkt es nicht, kommt Paket H.
 
