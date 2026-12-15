@@ -12,5 +12,9 @@ Einmal in Ruhe durchklicken, etwa 30 Minuten. Was nicht passt, kurz notieren (Nu
 7. **Bahnen und Winter:** Seilbahn anklicken, Pisten, Lawinenbulletin, Hangneigung.
 8. **Karte:** Hover, Klickliste, Filter, Legende im Dunkelmodus.
 9. **Speicher:** Nach einer Stunde Nutzung läuft die App noch flüssig?
+10. **Ruckeln vorher/nachher (Paket G):** Gleiche Bewegung zweimal: Niesen, Zoom 15.7, Neigung 85°, langsam schwenken.
+    Einmal normal, einmal nach `tools/install-world.sh --remove` (Neustart der App), danach `tools/install-world.sh`.
+    Die Zeilen `Messung: Ruckeln beim Bewegen …` aus dem Terminal kopieren (Median, p90, „über 50 ms“).
+    Bleibt der Median über 30 ms, hilft nur noch Paket H1 (Chromium statt WebKitGTK).
 
 Offene Entscheide stehen in [ENTSCHEIDE-ZUR-PRUEFUNG.md](ENTSCHEIDE-ZUR-PRUEFUNG.md).

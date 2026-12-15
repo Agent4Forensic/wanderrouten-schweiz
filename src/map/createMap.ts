@@ -12,7 +12,7 @@ import { SHEET } from "./mask";
 import { registerTileCache, startPrefetch, tileRequest } from "./tilecache";
 import { calmResize } from "./resize";
 import { preferDetail } from "./detail";
-import { startSphere, TERRAIN_LOD } from "./sphere";
+import { applySourceLod, startSphere } from "./sphere";
 import { solidReliefQueries } from "./occlusion";
 import { installAtomic } from "./atomic";
 import { footerNote } from "../ui/about";
@@ -161,8 +161,8 @@ export function createMap(container: HTMLElement): MlMap {
     // ready-made relief shading from the local file instead of computing it (DECISIONS Nr. 115)
     void useBakedShade(map);
     startPrefetch(map);
-    // 3D: allow more zoom levels side by side, so distant mountains keep their detail
-    map.setSourceTileLodParams(...TERRAIN_LOD, "terrain");
+    // 3D: more zoom levels side by side for the relief, fewer tiles for the other big sources
+    applySourceLod(map);
     // the tiles around the camera decoded in memory before they are needed (DECISIONS Nr. 105)
     startSphere(map);
   });

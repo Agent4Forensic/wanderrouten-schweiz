@@ -12,7 +12,7 @@ import {
 } from "../logic/sphere";
 import type { AheadCam } from "../logic/simulator";
 import { isTauri } from "../platform/native";
-import { DETAIL_SRC, detailTileSize } from "./detail";
+import { DETAIL_SRC, NAMES_SRC, detailTileSize } from "./detail";
 
 type MlMap = maplibregl.Map;
 
@@ -117,6 +117,33 @@ const PARALLEL_ALONG =
 const AREA_LONLAT: [number, number, number, number] = [5.8, 45.7, 10.65, 47.9];
 /** level-of-detail parameters of the 3D relief (createMap.ts sets them on "terrain") */
 export const TERRAIN_LOD: [number, number] = [5, 4];
+/**
+ * Level-of-detail of the other big tile sources: fewer levels side by side and a low tile-count
+ * ratio (default 9.3 / 3), so steep views load far fewer, coarser distant tiles; the relief keeps the
+ * higher ratio because distant mountains need it. Sources not listed keep the default.
+ */
+const SOURCE_LOD: Record<string, [number, number]> = {
+  terrain: TERRAIN_LOD,
+  swissbase: [5, 2],
+  [NAMES_SRC]: [5, 2],
+  swissrelief: [5, 2],
+  hillshade: [4, 2],
+  shade: [4, 2],
+  overlay: [5, 2],
+};
+/** MapLibre's LOD parameters of a source, `undefined` for the default */
+export const lodOf = (id: string): [number, number] | undefined => SOURCE_LOD[id];
+/** sets {@link lodOf} on every listed source that exists (also for sources added later) */
+export function applySourceLod(
+  map: {
+    getSource(id: string): unknown;
+    setSourceTileLodParams(a: number, b: number, id?: string): void;
+  },
+  only?: string,
+): void {
+  for (const id of only ? [only] : Object.keys(SOURCE_LOD))
+    if (map.getSource(id)) map.setSourceTileLodParams(...SOURCE_LOD[id], id);
+}
 /** browser: the sphere loads from the network, keep it smaller; dev: measurements may set it */
 const BYTES =
   (import.meta.env.DEV && (globalThis as { __sphereBytes?: number }).__sphereBytes) ||
@@ -166,7 +193,7 @@ export function sourceOf(id: string, tm: ManagerLike, terrain: boolean): SphereS
       minzoom: s.minzoom ?? 0,
       maxzoom: s.maxzoom ?? 22,
       reparse: !!s.reparseOverscaled,
-      lod: TERRAIN_LOD,
+      lod: lodOf(id),
     };
   const detail = DETAIL_SRC.includes(id);
   return {
@@ -177,6 +204,7 @@ export function sourceOf(id: string, tm: ManagerLike, terrain: boolean): SphereS
     minzoom: s.minzoom ?? 0,
     maxzoom: s.maxzoom ?? 22,
     reparse: detail ? false : !!s.reparseOverscaled,
+    lod: lodOf(id),
   };
 }
 

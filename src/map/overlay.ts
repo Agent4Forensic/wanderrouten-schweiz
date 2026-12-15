@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { applySourceLod } from "./sphere";
 import { invoke, isTauri, tileSchemeUrl } from "../platform/native";
 
 type MlMap = maplibregl.Map;
@@ -81,7 +82,7 @@ export function useOverlay(map: MlMap): Promise<boolean> {
   return ready.then((st) => {
     if (!st) return false;
     register();
-    if (!map.getSource(OVERLAY_SOURCE))
+    if (!map.getSource(OVERLAY_SOURCE)) {
       map.addSource(OVERLAY_SOURCE, {
         type: "vector",
         tiles: [`${PROTOCOL}://{z}/{x}/{y}`],
@@ -89,6 +90,8 @@ export function useOverlay(map: MlMap): Promise<boolean> {
         maxzoom: st.maxZoom,
         attribution: "OpenStreetMap (ODbL), swisstopo, SAC",
       });
+      applySourceLod(map, OVERLAY_SOURCE);
+    }
     return true;
   });
 }

@@ -1,3 +1,4 @@
+import { ridgeLines } from "../logic/ridge";
 import { walkedProfile } from "../ui/profile";
 import * as maplibregl from "maplibre-gl";
 import type {
@@ -308,6 +309,7 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
   map.addSource("sel-pois", { type: "geojson", data: EMPTY, promoteId: "i" });
   map.addSource("profile-cursor", { type: "geojson", data: EMPTY });
   map.addSource("sel-marks", { type: "geojson", data: EMPTY });
+  map.addSource("sel-ridge", { type: "geojson", data: EMPTY });
 
   map.addLayer({
     id: L.area,
@@ -417,6 +419,18 @@ export function attachRouteLayers(map: MlMap, overview: OverviewData, legendEl: 
       "circle-stroke-color": HALO_DARK,
       "circle-stroke-width": 3,
       "circle-pitch-alignment": "map",
+    },
+  });
+  // ridge stretches of the selected route: calm bluish-grey band under the line, like the profile tint (Nr. 111)
+  map.addLayer({
+    id: "sel-ridge",
+    type: "line",
+    source: "sel-ridge",
+    layout: lineLayout,
+    paint: {
+      "line-color": "rgb(70, 78, 110)",
+      "line-width": zoomWidth(14, 18, 24),
+      "line-opacity": 0.28,
     },
   });
   // selected route, full resolution – always on top of the overview
@@ -731,6 +745,7 @@ function clearSelection(): void {
   src("sel-pois")?.setData(EMPTY);
   src("profile-cursor")?.setData(EMPTY);
   src("sel-marks")?.setData(EMPTY);
+  src("sel-ridge")?.setData(EMPTY);
 }
 
 function trackBounds(t: TrackFeature): maplibregl.LngLatBounds {
@@ -774,6 +789,18 @@ async function select(id: string | null): Promise<void> {
   selProfile = track.properties.profile ? walkedProfile(track.properties.profile, route) : null;
   selBounds = trackBounds(track);
   src("sel-track")?.setData(selectedLines(track));
+  const one = track.properties.profile;
+  src("sel-ridge")?.setData({
+    type: "FeatureCollection",
+    features:
+      one && route.ridge
+        ? ridgeLines(one, route.ridge.segments_km).map((c) => ({
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: c },
+          }))
+        : [],
+  });
   src("sel-pois")?.setData({
     type: "FeatureCollection",
     features: (track.properties.pois ?? []).map((p, i) => ({

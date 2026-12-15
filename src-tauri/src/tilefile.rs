@@ -58,8 +58,7 @@ impl TileFile {
         };
         let num = |k: &str| meta(&c, k).and_then(|v| v.parse::<u32>().ok());
         let ok = meta(&c, "format").as_deref() == Some(format)
-            && c.query_row("SELECT count(*) FROM tiles", [], |r| r.get::<_, i64>(0))
-                .is_ok();
+            && c.prepare("SELECT 1 FROM tiles LIMIT 1").is_ok(); // table exists, no full scan
         let raster = format != "pbf";
         let size = if raster { num("tile_size") } else { Some(0) };
         let (Some(min), Some(max), Some(size), true) = (num("minzoom"), num("maxzoom"), size, ok)
@@ -67,6 +66,7 @@ impl TileFile {
             tracing::warn!(?path, "Kachelsatz nicht lesbar");
             return none;
         };
+        tracing::info!(?path, ready = true, min, max, "Kachelsatz geöffnet");
         Self {
             status: TileFileStatus {
                 ready: true,

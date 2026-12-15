@@ -6,7 +6,7 @@ import { ownMode } from "../ownroute/mode";
 import { photoOverlayContent } from "../ui/photos";
 import { prefersReducedMotion } from "./createMap";
 import { isLookingAround, lookAround, lookEndedRecently, type LookTarget } from "./lookaround";
-import { attachSummitCrosses, summitHitAt } from "./peakcross";
+import { attachSummitCrosses, crossSummitAt, summitHitAt } from "./peakcross";
 import { PHOTOS_SHOWN } from "../logic/photos";
 
 type MlMap = maplibregl.Map;
@@ -56,7 +56,9 @@ function hitAt(map: MlMap, pt: maplibregl.Point): PeakHit | null {
 /** Named peak of the base map under `pt` (also in the planner "Eigene Route", DECISIONS Nr. 114). */
 export function peakAt(pt: maplibregl.Point): PeakHit | null {
   const map = mapRef ?? lookMap;
-  return map ? hitAt(map, pt) : null;
+  if (!map) return null;
+  const c = crossSummitAt(pt); // 3D cross under the click (DECISIONS Nr. 102)
+  return c ? { name: c.name, ele: c.ele, lon: c.lon, lat: c.lat } : hitAt(map, pt);
 }
 
 /** True if a click at this point opens a peak overlay (map/layers.ts then keeps the selection). */

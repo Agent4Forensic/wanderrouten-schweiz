@@ -1,5 +1,6 @@
 import * as maplibregl from "maplibre-gl";
 import { invoke, isTauri, tileSchemeUrl } from "../platform/native";
+import { applySourceLod } from "./sphere";
 
 type MlMap = maplibregl.Map;
 
@@ -56,6 +57,7 @@ export async function useBakedShade(map: MlMap): Promise<boolean> {
       maxzoom: st.maxZoom,
       attribution: "Relief: swisstopo swissALTI3D",
     });
+    applySourceLod(map, SOURCE);
     map.addLayer(
       {
         id: LAYER,

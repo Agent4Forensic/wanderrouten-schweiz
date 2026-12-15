@@ -2935,3 +2935,18 @@ Ich möchte einfach sehen, wie ist das Gefühl.“
       Skitouren** (`ski.ts`, mit GeoJSON-Rückfall). Hütten, Haltestellen, Lifts, Gipfelwege und Routen-Übersicht folgen nach
       Sichtprüfung (Weg je Quelle in `docs/fluessig-C.md`).
     - **Nicht gemessen:** Wirkung auf das Ruckeln; nicht in der App gesehen.
+
+118. **Günstige Pakete für flüssigere Karte** (Jan, 2026-12-15: „setze günstige Pakete um“)
+    - Paket F (günstige Form): Distanz-LOD von MapLibre (`setSourceTileLodParams`) für alle grossen Kachelquellen, Tabelle
+      `SOURCE_LOD` in `src/map/sphere.ts`: terrain `[5, 4]` (unverändert), swissbase/Namen/swissrelief/overlay `[5, 2]`,
+      hillshade/shade `[4, 2]`. Ferne Kacheln gröber, weniger Kacheln bei steiler Neigung. Eigenes Horizont-Culling
+      bewusst nicht gebaut.
+    - Rundum-Vorladen rechnet jetzt mit denselben LOD-Werten je Quelle (vorher Default für alles ausser terrain), damit
+      vorgeladene Kacheln die benutzten sind. Relief und Hillshade waren schon in der Quellenauswahl.
+    - Kachelsätze: `tilefile.rs` loggt beim Öffnen `Kachelsatz geöffnet` (Pfad, Zoom); Prüfung `SELECT 1 … LIMIT 1` statt
+      `count(*)` (kein Vollscan der 3,7 GB beim Start).
+    - Planer: Klick aufs 3D-Gipfelkreuz öffnet das Gipfelfenster (`crossSummitAt` in `peakcross.ts`).
+    - Gratabschnitte der gewählten Route auf der Karte (Layer `sel-ridge`, `ridgeLines` in `src/logic/ridge.ts`).
+    - Paket G als Punkt 10 in `docs/PRUEFLISTE-JAN.md` (Messung in WebKitGTK nur in Jans App möglich).
+    - **Grenze:** WebKitGTK dekodiert und lädt Kacheln weiter im Hauptthread hoch. Weniger Kacheln mildern, beheben nicht.
+      Bleibt der Median über 30 ms, ist H1 (Chromium) der Weg. Nicht in der App gemessen.

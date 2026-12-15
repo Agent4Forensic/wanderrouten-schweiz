@@ -524,6 +524,11 @@ function labelAt(map: MlMap, pt: maplibregl.Point): Summit | null {
 
 let labelsToo = false;
 
+/** The summit whose 3D cross is under `pt` (also in the planner, where crosses are not clickable themselves). */
+export function crossSummitAt(pt: { x: number; y: number }): Summit | null {
+  return crossAt(pt)?.s ?? null;
+}
+
 /** True if a click here belongs to a summit cross (or, without photos, a summit label). */
 export function summitHitAt(pt: maplibregl.Point): boolean {
   const map = mapRef;

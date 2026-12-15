@@ -3,7 +3,7 @@ import { DEFAULT_FILTERS, type Filters, type RouteRidge } from "../src/types";
 import { activeFilterCount, filterRoutes, isRidgeWalk } from "../src/logic/filter";
 import { persistableFilters, sanitizeFilters } from "../src/logic/filterstate";
 import { filterChips, removeChip } from "../src/logic/chips";
-import { ridgeText } from "../src/logic/ridge";
+import { ridgeLines, ridgeText } from "../src/logic/ridge";
 import { mkRoute } from "./fixtures";
 
 const f = (p: Partial<Filters>): Filters => ({ ...DEFAULT_FILTERS, ...p });
@@ -77,5 +77,29 @@ describe("ridgeText (Gratanteil im Detail)", () => {
     ).toBe("0.2 km (< 1 %)");
     expect(ridgeText({ ridge: null })).toBeNull();
     expect(ridgeText({})).toBeNull();
+  });
+});
+
+describe("ridgeLines", () => {
+  const p = { d: [0, 1000, 2000, 3000], lon: [0, 1, 2, 3], lat: [0, 0, 0, 0] };
+  it("cuts a km range with interpolated ends", () => {
+    expect(ridgeLines(p, [[0.5, 2.5]])).toEqual([
+      [
+        [0.5, 0],
+        [1, 0],
+        [2, 0],
+        [2.5, 0],
+      ],
+    ]);
+  });
+  it("handles a range inside one piece, beyond the end and empty", () => {
+    expect(ridgeLines(p, [[1.2, 1.4]])).toEqual([
+      [
+        [1.2, 0],
+        [1.4, 0],
+      ],
+    ]);
+    expect(ridgeLines(p, [[2.5, 9]])[0].at(-1)).toEqual([3, 0]);
+    expect(ridgeLines(p, [[5, 6]])).toEqual([]);
   });
 });

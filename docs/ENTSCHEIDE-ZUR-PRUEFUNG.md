@@ -644,3 +644,6 @@ Spalten: **Wo** (Datei, Funktion oder DECISIONS-Nr.), **Frage**, **Umgesetzt**, 
 259. **Eigene Daten als Kachelsatz (Nr. 117):** Pisten, Skigebiete und Skitouren kommen aus dem Kachelsatz (Farben, Linienenden an Kachelrändern, Hervorhebung, Klick, Namen der Pisten gleich wie vorher?). Hütten, Haltestellen, Lifts, Gipfelwege, Routen-Übersicht noch GeoJSON.
 260. **Eigene Daten als Kachelsatz (Nr. 117):** Der Satz enthält Daten vom Bauzeitpunkt. Nach Änderungen an `data/*.json` neu bauen (30 s); in `pipeline/build.py` aufnehmen?
 261. **Server geschont:** swisstopo-Downloads mit 2 Anfragen/s (STAC 1/s). Eine veröffentlichte Grenze habe ich nicht gefunden (Fair Use). Bei Bedarf auf 1/s senken oder info@geo.admin.ch fragen.
+262. **LOD (Nr. 118):** Ferne Kacheln gröber (`tileCountMaxMinRatio` 2 statt 3). Ferne Namen und Wege bei Neigung 70–85° noch genug? Werte in `SOURCE_LOD` (`src/map/sphere.ts`).
+263. **Gratlinie (Nr. 118):** Blaugraues Band unter der gewählten Route (Deckkraft 0,28). Sichtbar genug, nicht zu laut?
+264. **Paket D Download (Nr. 118):** Nicht umgesetzt. Die Auslieferung von `shade.mbtiles` (3,7 GB) braucht einen Entscheid zum Hosting (GitHub Releases, eigener Server, nur bis Zoom 14). Welcher Weg?

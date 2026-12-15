@@ -35,9 +35,6 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
       - Vermutete Ursachen: Strahlen für die Nahebene in jedem Frame (≈ 9 × 40 Bodenabfragen), feinere Kacheln zu
         Füssen.
       - Erst messen (Performance-Profil), dann die Strahlen z. B. nur bei Blickänderung > 2° neu rechnen.
-    - [ ] Vorladen rundum lädt die Basiskarte vor (swissbase beim Drehen 49–68 → 3–31 Ladevorgänge), aber noch
-          nicht Relief- und Hillshade-Kacheln (terrain ≈ 60–99, hillshade ≈ 130–210 je Drehung).
-          `sphereAlong`-Quellen prüfen.
     - [ ] Überlagerte Linien in Augenhöhe:
       - Eine Skitour- oder Routenlinie direkt unter dem Standort wird zum 5–8 m breiten Band (Niesen, violett).
         Grund: Die Linie wird in die z15-Reliefstruktur gezeichnet, ≈ 1.6 m je Pixel.
@@ -50,7 +47,6 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
         (Schätzung, abschaltbar); Mini-Höhenprofil im Simulator; „Unterwegs“ mit den Kategorien der Karte;
         Parkplatz-Gebühr/-Kapazität nur aus OSM; echte Gipfelkreuze im Infofenster und in „Unterwegs“
     - [ ] Im App-Fenster ansehen: Bänder ruhig genug? Grat-Tönung sichtbar genug? – Jan
-    - [ ] Gratabschnitte auch auf der Karte (Linie über `ridge.segments_km`, src/map/layers.ts)
     - [ ] Untergrund (Fels/Geröll/Wiese/Wald) auch auf signalisierten Wegen: Wege-Engine stuft heute nur nicht
           signalisierte Kanten über 900 m ein
     - [ ] Simulator: Position auch im grossen Höhenprofil der Seitenleiste mitlaufen lassen (Desktop, wenn offen)
@@ -74,7 +70,6 @@ Regel: Wird das Ruckeln in Augenhöhe nach einem Versuch nicht klar besser, Erge
   - [x] Kleine Kartenfehler (Nr. 114): Info-Fenster der Bahnen bleibt in der Karte (auch dunkel lesbar); Gipfelklick
         im Planer; Wege nur OSM sind auf der Karte (seit Nr. 108); Massstab nicht mehr verdeckt
     - [ ] Nahe am Gelände (Neigung 80°, Zermatt) heller, verschmierter Streifen am unteren Kartenrand – Helfer „Flüssig“
-    - [ ] Planer: Klick aufs 3D-Gipfelkreuz soll das Gipfelfenster öffnen (`crossAt` exportieren)
 - **Welle 4: Version 1.0 (fertig, 13.12.)**
   - [x] Volle Prüfung (749 Vitest, 283 pytest, cargo test/clippy, tsc, ESLint, Prettier, Vite-Build), Screenshots
         (Nr. 112), Version 1.0.0, Push; Tag v1.0.0 nur lokal (keine GitHub Actions auslösen)
@@ -98,8 +93,9 @@ Hochladen, Schattieren). Chromium mit derselben GPU läuft flüssig. Wirkt es ni
       (tippecanoe), GeoJSON-Quellen ersetzen; Wege, Höhenlinien, Fels und Geröll bleiben deutlich
 - [~] **D Rust-Auslieferung** (Rust erledigt; Download, Prüfsumme, Version offen) (≈ 70k): Download, Prüfsumme, Version, Tests
 - [x] **E Atomarer Wechsel** (Nr. 116; Sichtprüfung offen) (≈ 80k): alte Ansicht bleibt, bis alle Quellen der neuen fertig sind, dann überblenden
-- [ ] **F Horizont-Culling, LOD** (≈ 90k): ferne Kacheln gröber, verdeckte weglassen, Bäume/Labels ausdünnen
-- [ ] **G Messung, Doku** (≈ 60k): Vorher/Nachher mit dem Ruckel-Log
+- [~] **F Horizont-Culling, LOD** (LOD je Quelle erledigt, Nr. 118; offen: verdeckte Kacheln weglassen, Bäume/Labels
+      ausdünnen) (≈ 90k)
+- [ ] **G Messung** in Jans App: Prüfliste Punkt 10 (mit/ohne `tools/install-world.sh --remove`)
 - [ ] **H Engine oder Chromium** (≈ 300–500k, nur wenn A–G nicht reichen): zwei Wege, vorher Messung und Entscheid
   - H1 Webview wechseln: Chromium (CEF oder Electron) statt WebKitGTK/WKWebView. Gemessen ≤ 1 % Bilder > 33 ms.
     Aufwand: Rust-Kern (`wr-net`, `wr-store`) bleibt, Tauri-Befehle werden Brücke; Paketgrösse +100–150 MB
@@ -114,7 +110,7 @@ Hochladen, Schattieren). Chromium mit derselben GPU läuft flüssig. Wirkt es ni
 - [x] **Filter „Gratwanderung“** (Wunsch Jan, 2026-12-13, DECISIONS Nr. 99): Gratanteil je Route aus dem
       swisstopo-Höhenmodell (Gelände quer zum Weg beidseits abfallend), Schalter in der Filterleiste,
       „Gratanteil“ im Detail; 96 von 998 Routen.
-  - [x] Gratabschnitte im Höhenprofil hervorheben (Nr. 111); auf der Karte noch offen (siehe Welle 2)
+  - [x] Gratabschnitte im Höhenprofil (Nr. 111) und auf der Karte (Nr. 118)
   - [ ] Asymmetrische Grate (eine Flanke flach, z. B. Riederalp–Bettmerhorn) prüfen: eigene Regel oder bewusst nicht
   - [ ] Tunnel (OSM `tunnel=yes`) aus dem Gratanteil ausnehmen, falls eine Route betroffen ist (bisher keine bekannt)
   - [ ] Im App-Fenster ansehen (Schalter-Zeile mit 4 Knöpfen, Detailzeile) – Jan
